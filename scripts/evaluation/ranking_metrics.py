@@ -5,6 +5,7 @@ import json
 import math
 import re
 import sys
+import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
 from uuid import UUID
@@ -25,14 +26,14 @@ FIELDS = ("question_id", "claim_id", "judgment", "source")
 def questions(rows):
     result = {}
     def normalized(text):
-        return " ".join(text.casefold().split())
+        return "".join(c for c in unicodedata.normalize("NFKC", text).casefold() if c.isalnum())
     known_text = {normalized(row["question"]) for row in BASE_QUESTIONS}
     seen_text = set()
     for row in rows:
         qid = row["id"]
         require(re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,31}", qid) and qid not in result, "invalid question ID")
         split = row.get("split") or ("development" if qid in REGRESSIONS else "legacy")
-        require(split in {"development", "holdout", "legacy"}, "invalid split")
+        require(split in {"development", "regression", "holdout", "legacy"}, "invalid split")
         require(qid in LEGACY or split != "legacy", "new questions require a development or holdout split")
         require(qid not in REGRESSIONS or split == "development", "known failure belongs in development")
         question = normalized(row["question"])

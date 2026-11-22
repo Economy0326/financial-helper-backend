@@ -1,0 +1,8 @@
+id,question,gold_scope,gold_claim_ids,split,origin
+D01,사업 운영비로 받은 대출을 옮기려는데 얼마까지 가능한지 알고 싶어요.,,,development,draft
+D02,지금 남아 있는 전세대출보다 더 빌리면서 갈아탈 수 있나요?,,,development,draft
+D03,오픈뱅킹을 막으면 이미 연결해 둔 통장도 계속 쓸 수 있나요?,,,development,draft
+D04,거래를 차단하기로 했다면 어디에서 신청을 시작하나요?,,,development,draft
+D05,개인사업자 신용대출과 전세대출의 갈아타기 조건을 구분해 주세요.,,,development,draft
+D06,정책금융상품을 이용 중인 사업자도 같은 절차를 밟으면 되나요?,,,development,draft
+D07,다음 달에 대출 금리가 어느 정도까지 떨어질까요?,,,development,draft

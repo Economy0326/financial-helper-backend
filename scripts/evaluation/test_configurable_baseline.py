@@ -49,7 +49,98 @@ class ConfigurableBaselineTest(unittest.TestCase):
                 "--holdout", str(self.args.holdout), "--output-dir", str(self.root / operation)]
         if operation == "lock":
             args += ["--judgments", str(self.args.sheet)]
+        if getattr(self.args, "regression", None):
+            args += ["--regression", str(self.args.regression)]
         b.main(args)
+
+    def three_splits(self):
+        self.args.regression = self.root / "regression.csv"
+        dev = m.read_input(self.args.development)[0][0]
+        row = dict(dev, id="R01", split="regression", question="별도의 합성 회귀 입력")
+        m.write_csv(self.args.regression, row.keys(), [row])
+        self.args.contract["regression_sha256"] = b.digest(self.args.regression)
+        self.file.write_text(json.dumps(self.args.contract))
+        self.args.spec_sha256 = b.digest(self.file)
+        self.corpus["documents_by_claim"] = {item["claim"]: str(UUID(int=10 + i % 2)) for i, item in enumerate(self.items)}
+        self.args.corpus.write_text(json.dumps(self.corpus))
+        self.args.sheet = self.root / "sheet"
+
+    def test_three_way_sheet_and_capture_only_reviewed_selected_questions(self):
+        self.three_splits()
+        self.prepare()
+        talk = Mock(return_value=dict(trace=self.trace(), elapsed_ns=42))
+        self.args.capture_split = "regression"
+        self.args.product_reference = spec.PRODUCT_PAIR[0]
+        self.enterContext(patch.object(spec, "verify_product_reference", return_value=self.args.product_reference))
+        with self.assertRaisesRegex(ValueError, "complete human review"):
+            b.collect(self.services, self.args, self.root / "pending", talk)
+        self.inspect.assert_not_called()
+        for split in ("development", "regression", "holdout"):
+            path = self.args.sheet / (split + ".csv")
+            rows = m.read_input(path)[0]
+            self.assertEqual(len(rows), 3)
+            for i, row in enumerate(rows):
+                self.assertEqual((row["dataset_split"], row["judgment"], row["source_document_id"]),
+                                 (split, "UNJUDGED", self.corpus["documents_by_claim"][row["claim_id"]]))
+                positive = split != "holdout" and i == 0
+                row.update(judgment="RELEVANT" if positive else "IRRELEVANT", source="HUMAN",
+                           reason_code="DIRECT" if positive else "NO_EVIDENCE", review_status="REVIEWED")
+            # Synthetic review simulation in a private temporary directory only.
+            path.unlink()
+            m.write_csv(path, rows[0].keys(), rows)
+        self.args.lock = self.root / "reviewed-lock.json"
+        inputs = spec.split_questions(self.args.contract, self.args.development, self.args.holdout, self.args.regression)
+        self.args.lock.write_text(json.dumps(b.freeze(self.corpus, None, self.args.sheet, self.args.contract,
+                                                     inputs, self.args.spec_sha256)[-1]))
+        self.args.capture_split = "holdout"
+        with self.assertRaisesRegex(ValueError, "final release"):
+            b.collect(self.services, self.args, self.root / "early", talk)
+        talk.assert_not_called()
+        self.args.capture_split = "regression"
+        dest = self.root / "isolated-regression"
+        b.collect(self.services, self.args, dest, talk)
+        self.assertEqual([c.args[0]["question"] for c in talk.call_args_list], ["별도의 합성 회귀 입력"])
+        for path in dest.iterdir():
+            self.assertNotIn("H01", path.read_text(encoding="utf-8"))
+            self.assertNotIn("별도의", path.read_text(encoding="utf-8"))
+
+    def test_regression_cannot_repeat_another_split_or_an_archived_id(self):
+        self.three_splits()
+        row = m.read_input(self.args.regression)[0][0]
+        for change in (dict(id="Q01"), dict(id="H01"), dict(split="holdout"),
+                       dict(question="Private_SYNTHETIC input H01?!")):
+            with self.subTest(change=change):
+                path = self.root / "invalid.csv"
+                with path.open("w", encoding="utf-8", newline="") as handle:
+                    import csv
+                    writer = csv.DictWriter(handle, row.keys())
+                    writer.writeheader()
+                    writer.writerow(dict(row, **change))
+                with self.assertRaises(ValueError):
+                    spec.split_questions(dict(self.args.contract, regression_sha256=b.digest(path)),
+                                         self.args.development, self.args.holdout, path)
+
+    def test_mismatched_document_mapping_fails_before_sheet(self):
+        self.three_splits()
+        del self.corpus["documents_by_claim"][self.items[0]["claim"]]
+        with self.assertRaisesRegex(ValueError, "Claim/document"):
+            b.eligible(self.corpus, self.args.contract)
+
+    def test_product_pair_requires_clean_evaluator_only_replay(self):
+        with patch.object(spec.subprocess, "check_output", return_value=b"") as status, patch.object(spec.subprocess, "run") as diff:
+            for commit in spec.PRODUCT_PAIR:
+                diff.return_value.returncode = 0
+                self.assertEqual(spec.verify_product_reference(commit), commit)
+                self.assertIn(commit, diff.call_args.args[0])
+                self.assertEqual(diff.call_args.args[0][-1], ":(exclude)scripts/evaluation/**")
+            diff.return_value.returncode = 1
+            with self.assertRaises(ValueError):
+                spec.verify_product_reference(spec.PRODUCT_PAIR[0])
+            status.return_value = b"M tracked"
+            with self.assertRaises(ValueError):
+                spec.verify_product_reference(spec.PRODUCT_PAIR[0])
+            with self.assertRaises(ValueError):
+                spec.verify_product_reference("0"*40)
 
     def prepare(self):
         self.cli("sheet")

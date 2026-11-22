@@ -37,14 +37,14 @@ def load(profile, path, approved_digest):
     data = Path(path).read_bytes()
     require(hashlib.sha256(data).hexdigest() == approved_digest, "approved spec SHA-256 mismatch")
     spec = json.loads(data)
-    require(isinstance(spec, dict) and spec.keys() == FIELDS, "unknown or missing spec fields")
+    require(isinstance(spec, dict) and spec.keys() in (FIELDS, FIELDS | {"regression_sha256"}), "unknown or missing spec fields")
     for key in ("dataset_id", "dataset_version"):
         require(isinstance(spec[key], str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,47}", spec[key]),
                 "invalid dataset identifier/version")
     require(str(UUID(spec["generation"])) == spec["generation"], "invalid generation UUID")
     require(all(type(spec[k]) is int for k in ("documents", "claims", "revision", "top_k", "rrf_k"))
             and 0 < spec["documents"] <= spec["claims"] and spec["revision"] >= 0, "invalid corpus counts or revision")
-    require(all(re.fullmatch("[0-9a-f]{64}", spec[k]) for k in DIGESTS)
+    require(all(re.fullmatch("[0-9a-f]{64}", spec[k]) for k in DIGESTS + (("regression_sha256",) if "regression_sha256" in spec else ()))
             and re.fullmatch("[0-9a-f]{40}", spec["evaluation_commit"]), "invalid digest or evaluation commit")
     require(spec["model"] == spec["tokenizer"] == MODEL and spec["model_revision"] == spec["tokenizer_revision"] == REVISION,
             "unsupported runtime representation")
@@ -65,17 +65,37 @@ def verify_code(commit):
     return git("rev-parse", "HEAD").decode().strip()
 
 
-def split_questions(spec, development, holdout):
+def split_questions(spec, development, holdout, regression=None):
     result = []
-    for split, path in (("development", development), ("holdout", holdout)):
+    require(bool(regression) == ("regression_sha256" in spec), "regression file and approved spec must agree")
+    files = [("development", development), ("holdout", holdout)]
+    if regression:
+        files.insert(1, ("regression", regression))
+    for split, path in files:
         require(path, "supply both split files")
         rows, observed = read_input(Path(path))
         require(observed == spec[split + "_sha256"], "question file differs from approved digest")
         require(rows and all(row.get("split") == split and re.fullmatch(r"[A-Z]{1,4}[0-9]{1,6}", row["id"])
                              for row in rows), "unexpected split or non-opaque question ID")
+        if regression:
+            require(all(row["id"] not in metrics.LEGACY for row in rows), "new corpus requires fresh question IDs")
         result.extend(rows)
     dataset = metrics.questions(result)  # also rejects duplicate IDs/text and previously seen holdout cases
     return result, dataset
+
+
+PRODUCT_PAIR = ("2474a7894d5f7147ca592a97cf7324f5fd742c3a", "85158b7af745a56ff0b688676fd6b0e40e6f0934")
+
+
+def verify_product_reference(reference):
+    """An evaluator-only replay commit may differ; all other tracked bytes must match the chosen product."""
+    require(reference in PRODUCT_PAIR, "select the before or after product commit")
+    allowed = [":(exclude)scripts/evaluation/**"]
+    require(not subprocess.check_output(["git", "-C", str(REPO), "status", "--porcelain", "--untracked-files=all"]),
+            "use a clean product replay checkout")
+    result = subprocess.run(["git", "-C", str(REPO), "diff", "--quiet", reference, "HEAD", "--", ".", *allowed])
+    require(result.returncode == 0, "replay contains changes outside the approved evaluation tools")
+    return reference
 
 
 def check_corpus(spec, corpus, mapping):

@@ -1,0 +1,7 @@
+id,question,gold_scope,gold_claim_ids,split,origin
+R01,주말에 가게 문을 닫고 나서 온라인으로 대출을 옮길 수 있을까요?,,,regression,draft
+R02,보호되는 예금액을 계산할 때 서로 다른 금융회사 잔액을 합치나요?,,,regression,draft
+R03,계좌를 새로 만들지 못하게 해 두면 대출까지 함께 막히나요?,,,regression,draft
+R04,여신거래 차단을 풀려면 어디에 요청해야 하나요?,,,regression,draft
+R05,종이 서류만 제출할 수 있는 사업자는 어떤 절차를 확인해야 하나요?,,,regression,draft
+R06,오늘 가장 높은 수익률을 보장하는 펀드를 골라 주세요.,,,regression,draft
