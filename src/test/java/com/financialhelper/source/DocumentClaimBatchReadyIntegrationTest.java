@@ -28,10 +28,23 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
-@AutoConfigureMockMvc
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "server.address=127.0.0.1")
+@AutoConfigureMockMvc(print = org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint.NONE)
 @ActiveProfiles("test")
 class DocumentClaimBatchReadyIntegrationTest {
+    private static final int browserPort = DocumentExplanationBrowser.freePort();
+    @org.springframework.test.context.DynamicPropertySource
+    static void browserProperties(org.springframework.test.context.DynamicPropertyRegistry props) {
+        if ("true".equals(System.getenv("FH_DOCUMENT_BROWSER"))) {
+            props.add("app.cors.allowed-origin", () -> "http://localhost:" + browserPort);
+            props.add("app.ai.document-explanations-enabled", () -> "true");
+            props.add("app.ai.document-semantic-verification-enabled", () -> "true");
+        }
+    }
+    @org.springframework.boot.test.web.server.LocalServerPort int httpPort;
+    @MockitoBean com.financialhelper.ai.OpenAiStructuredClient provider;
+    @Autowired org.springframework.security.web.FilterChainProxy securityFilters;
+    @Autowired org.springframework.security.web.csrf.CookieCsrfTokenRepository csrfRepository;
     @Autowired JdbcTemplate jdbc;
     @Autowired SourceRegistryRepository registries;
     @Autowired SourceDocumentRepository documents;
@@ -49,9 +62,8 @@ class DocumentClaimBatchReadyIntegrationTest {
     @MockitoBean com.financialhelper.retrieval.KureRuntimeCompatibility compatibility;
     @MockitoBean OfficialSourceVerificationService verifier;
 
-    @Test void firstBatchThenReapprovalRequiresANewGeneration() throws Exception {
-        var counts = new ConcurrentHashMap<UUID, Integer>();
-        boolean real = "true".equals(System.getenv("FH_R4B2_REAL_KURE"));
+    private final ConcurrentHashMap<UUID, Integer> counts = new ConcurrentHashMap<>();
+    private com.financialhelper.retrieval.KureRuntimeHttpClient configureKure(boolean real) {
         var realClient = real ? new com.financialhelper.retrieval.KureRuntimeHttpClient(kureProperties,
                 tools.jackson.databind.json.JsonMapper.builder().build()) : null;
         if (real) {
@@ -80,6 +92,51 @@ class DocumentClaimBatchReadyIntegrationTest {
             String hash = jdbc.queryForObject("SELECT corpus_snapshot_sha256 FROM retrieval_generation WHERE id=?", String.class, id);
             return real ? realClient.readiness(id) : new KureRuntimeClient.KureRuntimeReadiness(id, true, counts.get(id), "{\"corpusSnapshotSha256\":\"" + hash + "\"}");
         });
+        return realClient;
+    }
+
+    @Test
+    @org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable(named = "FH_DOCUMENT_BROWSER", matches = "true")
+    void currentDocumentBrowser() throws Exception {
+        configureKure(false);
+        var editor = sessions.createSession(AccountProvider.NAVER, "editor-" + UUID.randomUUID(), "fixture");
+        var cookie = new Cookie(AccountSessionCookie.NAME, editor.rawToken());
+        jdbc.update("INSERT INTO source_reviewer_grant(account_id,granted_by) VALUES (?,'isolated')", editor.account().getId());
+        assertThat(active.currentId()).isEmpty();
+        var loan = createClaim(cookie, "합성 대출 신청은 공식 채널에서 확인해야 합니다.", true);
+        var deposit = createClaim(cookie, "합성 예금 신청은 대상인 경우 지정된 금융기관에서 확인해야 하며, 다만 만료된 계약은 제외합니다.");
+        UUID generation = prepare(cookie, loan.document(), deposit.document());
+        run(cookie, generation, "build", 204);
+        run(cookie, generation, "activate", 204);
+        assertThat(reviewer.evaluateEligibility(loan.document(), loan.candidate(), loan.hash(), "EXTERNAL_AI").eligible()).isTrue();
+        var faq = java.util.Map.of("claimId", loan.candidate(), "question", "합성 대출 신청 안내", "displayOrder", 1,
+                "published", true, "meaningConfirmed", true);
+        mvc.perform(post("/api/v1/source-review/faq").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(tools.jackson.databind.json.JsonMapper.builder().build().writeValueAsString(faq))).andExpect(status().isOk());
+        var user = sessions.createSession(AccountProvider.NAVER, "user-" + UUID.randomUUID(), "fixture");
+        var other = sessions.createSession(AccountProvider.NAVER, "other-" + UUID.randomUUID(), "fixture");
+        restoreBrowserCsrf();
+        DocumentExplanationBrowser.run(httpPort, browserPort, user.rawToken(), other.rawToken(), editor.rawToken(), provider, loan.document(), loan.candidate(), () -> {
+            mvc.perform(post("/api/v1/source-review/document-claims/" + loan.document() + "/" + loan.candidate() + "/withdraw")
+                    .cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"expectedRawSha256\":\"" + loan.hash() + "\",\"reason\":\"synthetic\"}")).andExpect(status().isNoContent());
+            restoreBrowserCsrf();
+            sessions.revoke(editor.rawToken());
+        });
+        assertThat(explanationQuota.status(user.account().getId()).remaining()).isZero();
+        assertThat(explanationQuota.status(other.account().getId()).remaining()).isEqualTo(3);
+    }
+
+    private void restoreBrowserCsrf() {
+        // MockMvc csrf() swaps this filter's token repository during fixture setup.
+        var filter = securityFilters.getFilters("/api/v1/information-evidence-snapshots").stream()
+                .filter(org.springframework.security.web.csrf.CsrfFilter.class::isInstance).findFirst().orElseThrow();
+        org.springframework.test.util.ReflectionTestUtils.setField(filter, "tokenRepository", csrfRepository);
+    }
+
+    @Test void firstBatchThenReapprovalRequiresANewGeneration() throws Exception {
+        boolean real = "true".equals(System.getenv("FH_R4B2_REAL_KURE"));
+        var realClient = configureKure(real);
         var login = sessions.createSession(AccountProvider.NAVER, "batch-" + UUID.randomUUID(), "fixture");
         Cookie cookie = new Cookie(AccountSessionCookie.NAME, login.rawToken());
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options("/api/v1/information-evidence-snapshots/reports/" + UUID.randomUUID())
@@ -354,6 +411,9 @@ class DocumentClaimBatchReadyIntegrationTest {
     }
 
     private Fixture createClaim(Cookie cookie, String text) throws Exception {
+        return createClaim(cookie, text, false);
+    }
+    private Fixture createClaim(Cookie cookie, String text, boolean externalAi) throws Exception {
         UUID registry = UUID.randomUUID(); String url = "https://synthetic.invalid/" + registry;
         jdbc.update("INSERT INTO official_source_domain(domain,organization_name) VALUES ('synthetic.invalid','Synthetic') ON CONFLICT DO NOTHING");
         jdbc.update("INSERT INTO source_registry(id,source_key,organization_name,official_domain,canonical_url,acquisition_type) VALUES (?,?,'Synthetic','synthetic.invalid',?,'HTML')", registry, "batch-" + registry, url);
@@ -364,6 +424,7 @@ class DocumentClaimBatchReadyIntegrationTest {
         var doc = documents.findBySourceRegistry_IdAndStatus(registry, SourceDocumentStatus.ACTIVE).orElseThrow();
         String root = "/api/v1/source-review/document-claims/" + doc.getId();
         String usage = "{\"expectedRawSha256\":\"" + doc.getRawSha256() + "\",\"documentVersion\":1,\"basisUrl\":\"" + url + "\",\"scopes\":[\"STORE\",\"EXTRACT\",\"REVIEW\",\"SEARCH\",\"EXCERPT\"],\"privacyReviewed\":true,\"thirdPartyReviewed\":true,\"decision\":\"ALLOWED\",\"reason\":\"synthetic\"}";
+        if (externalAi) usage = usage.replace("\"EXCERPT\"", "\"EXCERPT\",\"EXTERNAL_AI\"");
         mvc.perform(post(root + "/usage-review").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(usage)).andExpect(status().isOk());
         mvc.perform(post(root + "/prepare").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"expectedRawSha256\":\"" + doc.getRawSha256() + "\"}")).andExpect(status().isOk());
         String candidate = jdbc.queryForObject("SELECT candidate_id FROM source_document_claim WHERE source_document_id=? AND hold=false LIMIT 1", String.class, doc.getId());

@@ -1,5 +1,8 @@
 param([switch]$FullSuite, [switch]$DepositPdf, [switch]$SixTopicPreflight, [switch]$CandidateDecision, [switch]$VerificationRecords, [switch]$VerifiedDecision, [switch]$R1BReviewerAuth, [switch]$R1BReady, [switch]$R1BReport, [switch]$R3A, [switch]$R3BScenario, [switch]$R3BScenarioReport, [switch]$R3UI, [switch]$FscPreview, [switch]$BatchReady, [switch]$DocumentReview, [switch]$BaselineWorkspace)
 $ErrorActionPreference = 'Stop'
+if ($env:FH_DOCUMENT_BROWSER -eq 'true' -and (-not $BatchReady -or $env:FH_R4B2_REAL_KURE -eq 'true')) {
+    throw 'The document browser test requires BatchReady with synthetic KURE'
+}
 if (([int][bool]$FullSuite + [int][bool]$DepositPdf + [int][bool]$SixTopicPreflight + [int][bool]$CandidateDecision + [int][bool]$VerificationRecords + [int][bool]$VerifiedDecision + [int][bool]$R1BReviewerAuth + [int][bool]$R1BReady + [int][bool]$R1BReport + [int][bool]$R3A + [int][bool]$R3BScenario + [int][bool]$R3BScenarioReport + [int][bool]$R3UI + [int][bool]$FscPreview + [int][bool]$BatchReady + [int][bool]$DocumentReview + [int][bool]$BaselineWorkspace) -gt 1) {
     throw 'Choose one test mode'
 }
@@ -145,7 +148,11 @@ try {
             & .\gradlew.bat test --offline --no-daemon --tests 'com.financialhelper.source.DocumentClaimReviewerIntegrationTest'
             $result = $LASTEXITCODE
         } elseif ($BatchReady) {
-            & .\gradlew.bat test --offline --no-daemon --rerun-tasks --tests 'com.financialhelper.source.DocumentClaimBatchReadyIntegrationTest'
+            if ($env:FH_DOCUMENT_BROWSER -eq 'true') {
+                & .\gradlew.bat test --offline --rerun --tests 'com.financialhelper.source.DocumentClaimBatchReadyIntegrationTest.currentDocumentBrowser'
+            } else {
+                & .\gradlew.bat test --offline --no-daemon --rerun-tasks --tests 'com.financialhelper.source.DocumentClaimBatchReadyIntegrationTest'
+            }
             $result = $LASTEXITCODE
         } elseif ($R3A) {
             & .\gradlew.bat test --offline --no-daemon --rerun-tasks `
