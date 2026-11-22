@@ -53,6 +53,71 @@ class OfficialSourceRetrievalServiceTest {
     }
 
     @Test
+    void observesBothBranchesAndPreFilterRanksInOneProductRequest() {
+        var id = UUID.randomUUID();
+        var keep = UUID.randomUUID();
+        var drop = UUID.randomUUID();
+        var gen = mock(RetrievalGeneration.class);
+        when(gen.getId()).thenReturn(id);
+        when(gen.getStatus()).thenReturn(RetrievalGenerationStatus.READY);
+        when(activeGeneration.current()).thenReturn(Optional.of(gen));
+        var document = UUID.randomUUID();
+        var relevant = new RetrievalCorpusSnapshotService.EligibleChunk(keep, "기존 수수료를 비교하세요.", document, 1,
+                null, null, "{}", "합성 기관", "가상상품", null, null, null, "loc", "url", "fixture", null, true);
+        var unrelated = new RetrievalCorpusSnapshotService.EligibleChunk(drop, "서류를 제출하세요.", UUID.randomUUID(), 1,
+                null, null, "{}", "합성 기관", "다른상품", null, null, null, "loc", "url", "fixture", null, true);
+        when(corpusSnapshot.readyChunks(id)).thenReturn(List.of(relevant, unrelated));
+        String question = "가상상품 수수료가 있나요?";
+        when(kureRuntime.query(new KureRuntimeClient.KureRuntimeQueryRequest(id, question, 100, java.util.Set.of(keep, drop))))
+                .thenReturn(new KureRuntimeClient.KureRuntimeQueryResult(id, List.of(
+                        new KureRuntimeClient.KureRuntimeQueryResult.Hit(drop, 1, .9, id),
+                        new KureRuntimeClient.KureRuntimeQueryResult.Hit(keep, 2, .7, id))));
+        var chunk = mock(SourceChunk.class);
+        when(chunk.getId()).thenReturn(keep);
+        when(keywordSearch.searchDocumentClaims(question, 100, id)).thenReturn(List.of(chunk));
+        var snapshots = mock(DocumentClaimSnapshotService.class);
+        // Snapshot validation can invalidate a FOUND retrieval. Observe the actual downstream response.
+        when(snapshots.preview(org.mockito.ArgumentMatchers.argThat(r -> r.status() == RetrievalStatus.FOUND),
+                org.mockito.ArgumentMatchers.eq(question))).thenReturn(new DocumentClaimSnapshotService.Response(null, "STALE", List.of()));
+        var ids = java.util.Map.of(keep, "a".repeat(64), drop, "b".repeat(64));
+        var request = new DocumentClaimSnapshotController.Request(question);
+        var controller = controller(snapshots);
+        var trace = DocumentSearchTrace.observe(controller, request, id, ids);
+        assertThat(trace.generation()).isEqualTo(id);
+        assertThat(trace.eligible()).extracting(DocumentSearchTrace.ClaimChunk::chunk).containsExactly(keep, drop);
+        assertThat(trace.keyword().ranks()).containsExactly(new DocumentSearchTrace.Rank(1, trace.eligible().getFirst()));
+        assertThat(trace.semantic().ranks()).containsExactly(new DocumentSearchTrace.Rank(1, trace.eligible().getLast()),
+                new DocumentSearchTrace.Rank(2, trace.eligible().getFirst()));
+        assertThat(trace.rrf()).isEqualTo(trace.eligible());
+        assertThat(trace.accepted()).containsExactly(trace.eligible().getFirst());
+        assertThat(trace.excluded()).containsExactly(trace.eligible().getLast());
+        assertThat(trace.productStatus()).isEqualTo(controller.search(request, new org.springframework.mock.web.MockHttpServletResponse()).status())
+                .isEqualTo("STALE");
+        assertThat(trace.evidence()).isEmpty();
+
+        when(kureRuntime.query(org.mockito.ArgumentMatchers.any())).thenThrow(new RuntimeException(new java.net.http.HttpTimeoutException("fixture")));
+        var timeout = DocumentSearchTrace.observe(controller, request, id, ids);
+        assertThat(timeout.semantic().failure()).isEqualTo(DocumentSearchStages.Failure.TIMEOUT);
+        assertThat(timeout.keyword().failure()).isEqualTo(DocumentSearchStages.Failure.NONE);
+    }
+
+    @Test
+    void missingGenerationLeavesUnvisitedStagesUnobserved() {
+        var trace = DocumentSearchTrace.observe(controller(new DocumentClaimSnapshotService(null, null, null)),
+                new DocumentClaimSnapshotController.Request("합성 질문"), UUID.randomUUID(), java.util.Map.of());
+        assertThat(trace.productStatus()).isEqualTo("NO_MATCH");
+        assertThat(trace.eligible()).isNull();
+        assertThat(trace.rrf()).isNull();
+    }
+
+    private DocumentClaimSnapshotController controller(DocumentClaimSnapshotService snapshots) {
+        var properties = mock(com.financialhelper.account.AccountProperties.class, org.mockito.Mockito.RETURNS_DEEP_STUBS);
+        when(properties.limits().maxSituationCharacters()).thenReturn(1000);
+        return new DocumentClaimSnapshotController(service, snapshots, mock(com.financialhelper.account.AccountSessionService.class),
+                properties, null, null);
+    }
+
+    @Test
     void generationSwitchDuringSearchReturnsUnavailableWithoutEvidence() {
         UUID generationId = UUID.randomUUID(), chunkId = UUID.randomUUID();
         var generation = mock(RetrievalGeneration.class);

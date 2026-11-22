@@ -28,10 +28,15 @@ public class DocumentClaimSnapshotController {
     }
     @PostMapping
     public DocumentClaimSnapshotService.Response search(@Valid @RequestBody Request request, HttpServletResponse response) {
+        return search(request, response, null);
+    }
+
+    DocumentClaimSnapshotService.Response search(Request request, HttpServletResponse response, DocumentSearchStages stages) {
         long start = System.nanoTime();
         response.setHeader("Cache-Control", "no-store");
         validateQuestion(request.question());
-        var result = search.searchDocumentClaims(request.question());
+        var result = stages == null ? search.searchDocumentClaims(request.question())
+                : search.searchDocumentClaims(request.question(), stages);
         if (request.selection() != null && result.status() != RetrievalStatus.TEMPORARILY_UNAVAILABLE) {
             var selection = request.selection();
             String selectedTitle = selection.title(), selectedExcerpt = selection.excerpt();

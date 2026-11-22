@@ -112,11 +112,15 @@ public class OfficialSourceRetrievalService {
 
     /** Generic document claims only; membership and rights are resolved by the server. */
     public OfficialSearchResponse searchDocumentClaims(String question) {
+        return searchDocumentClaims(question, null);
+    }
+
+    OfficialSearchResponse searchDocumentClaims(String question, DocumentSearchStages stages) {
         if (question == null || question.isBlank())
             throw new IllegalArgumentException("question is required");
         com.financialhelper.consultation.ConsultationInputPrivacy.requireSafe(question);
         try {
-            return searchInternal(new OfficialSearchRequest(question, null, null, null, null, List.of(), 10), false, null, true);
+            return searchInternal(new OfficialSearchRequest(question, null, null, null, null, List.of(), 10), false, null, true, stages);
         } catch (UnknownRetrievalCandidateException changed) {
             // A concurrent activation or revocation invalidates the detached result.
             return new OfficialSearchResponse(UUID.randomUUID(), RetrievalStatus.TEMPORARILY_UNAVAILABLE, false,
@@ -137,11 +141,12 @@ public class OfficialSourceRetrievalService {
 
     private OfficialSearchResponse searchInternal(OfficialSearchRequest request, boolean storeContext,
                                                   Set<UUID> reviewedChunkIds) {
-        return searchInternal(request, storeContext, reviewedChunkIds, false);
+        return searchInternal(request, storeContext, reviewedChunkIds, false, null);
     }
 
     private OfficialSearchResponse searchInternal(OfficialSearchRequest request, boolean storeContext,
-                                                  Set<UUID> reviewedChunkIds, boolean documentClaimMode) {
+                                                  Set<UUID> reviewedChunkIds, boolean documentClaimMode,
+                                                  DocumentSearchStages stages) {
         long timingStart = System.nanoTime();
         if (request == null) {
             throw new IllegalArgumentException("request must not be null");
@@ -194,6 +199,8 @@ public class OfficialSourceRetrievalService {
         List<RetrievalCorpusSnapshotService.EligibleChunk> corpus = scopedCorpus.stream()
                 .filter(chunk -> isTemporallyApplicable(chunk, request.incidentDate()))
                 .toList();
+        if (stages != null) stages.eligible(generation.getId(), corpus.stream()
+                .map(RetrievalCorpusSnapshotService.EligibleChunk::sourceChunkId).toList());
         if (corpus.isEmpty()) {
             List<String> gaps = temporalUnknown
                     ? List.of("TEMPORAL_APPLICABILITY_UNKNOWN")
@@ -212,6 +219,8 @@ public class OfficialSourceRetrievalService {
         boolean semanticFailed = false;
         boolean keywordFailed = false;
 
+        var semanticFailure = DocumentSearchStages.Failure.NONE;
+        var keywordFailure = DocumentSearchStages.Failure.NONE;
         long semanticStart = System.nanoTime();
         try {
             KureRuntimeClient.KureRuntimeQueryResult result = kureRuntime.query(
@@ -236,6 +245,7 @@ public class OfficialSourceRetrievalService {
             semantic = List.copyOf(semanticHits);
         } catch (RuntimeException exception) {
             semanticFailed = true;
+            if (stages != null) semanticFailure = DocumentSearchStages.Failure.from(exception);
             log.warn("Official retrieval semantic branch unavailable. category={}, type={}",
                     semanticFailureCategory(exception), exception.getClass().getSimpleName());
         }
@@ -264,15 +274,21 @@ public class OfficialSourceRetrievalService {
             keyword = List.copyOf(keywordHits);
         } catch (RuntimeException exception) {
             keywordFailed = true;
+            if (stages != null) keywordFailure = DocumentSearchStages.Failure.from(exception);
             log.warn("Official retrieval keyword branch unavailable. category=KEYWORD_RETRIEVAL_FAILED, type={}",
                     exception.getClass().getSimpleName());
         }
 
         long keywordNanos = System.nanoTime() - keywordStart;
+        if (stages != null) {
+            stages.branch(ReciprocalRankFusion.Branch.SEMANTIC, semantic, semanticFailure);
+            stages.branch(ReciprocalRankFusion.Branch.KEYWORD, keyword, keywordFailure);
+        }
         long fusionStart = System.nanoTime();
         List<ReciprocalRankFusion.FusedHit> fused = ReciprocalRankFusion.fuse(
                 semantic, keyword, documentClaimMode ? 100 : request.limit());
         List<ReciprocalRankFusion.FusedHit> exploration = fused;
+        if (stages != null) stages.fused(fused.stream().map(ReciprocalRankFusion.FusedHit::sourceChunkId).toList());
         long fusionNanos = System.nanoTime() - fusionStart;
         long relevanceStart = System.nanoTime();
         boolean unconfirmedSemantic = false;
@@ -291,6 +307,8 @@ public class OfficialSourceRetrievalService {
                         : corroborated.contains(hit.sourceChunkId());
             }).toList();
             unconfirmedSemantic = relevanceFiltered.size() < fused.size();
+            if (stages != null) stages.relevance(relevanceFiltered.stream()
+                    .map(ReciprocalRankFusion.FusedHit::sourceChunkId).toList());
             fused = relevanceFiltered.stream()
                     .limit(request.limit()).toList();
         }
