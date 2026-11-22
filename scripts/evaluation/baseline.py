@@ -11,6 +11,8 @@ from uuid import UUID
 
 sys.dont_write_bytecode = True
 import ranking_metrics as metrics
+import baseline_spec
+from baseline_spec import fingerprint
 from evaluation_run import MODEL, REPO, REVISION, check_port, digest, output_path, output_run, read_input, require, write_json
 from isolated_services import Services, request
 
@@ -25,10 +27,6 @@ PROTOCOL = dict(version=1, fixed_k=3, rrf_k=60, branch_limit=100, fusion_limit=1
 GENERATION = UUID("ae25453b-0d2c-46a2-9c9d-3234c6d7cd51")
 
 
-def fingerprint(value):
-    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-
-
 def pilot(holdout):
     existing = {row["id"]: row for row in metrics.BASE_QUESTIONS}
     new = read_input(holdout)[0]
@@ -40,20 +38,24 @@ def pilot(holdout):
     return rows, dataset
 
 
-def eligible(corpus):
+def eligible(corpus, contract=None):
     mapping = metrics.corpus_map(corpus["eligible"])
-    require(len(mapping) == 41 and str(UUID(corpus["generation"])) == corpus["generation"], "expected frozen v3 corpus")
+    if contract is None:
+        require(len(mapping) == 41 and corpus["generation"] == str(GENERATION) and corpus["revision"] == 3,
+                "expected archived-v3 corpus")
+    else:
+        baseline_spec.check_corpus(contract, corpus, mapping)
     return mapping
 
 
-def review_sheet(mapping):
-    for row in metrics.template(IDS, set(mapping.values())):
+def review_sheet(mapping, ids=IDS):
+    for row in metrics.template(ids, set(mapping.values())):
         yield dict(row, reason_code="", review_status="PENDING")
 
 
-def freeze(corpus, holdout, sheet):
-    mapping = eligible(corpus)
-    rows, dataset = pilot(holdout)
+def freeze(corpus, holdout, sheet, contract=None, split_inputs=None, spec_sha256=None):
+    mapping = eligible(corpus, contract)
+    rows, dataset = pilot(holdout) if contract is None else split_inputs
     require(all(not rep or rep in mapping.values() for _, _, rep in dataset.values()), "representative outside corpus")
     reviews, review_hash = read_input(sheet)
     for row in reviews:
@@ -70,6 +72,9 @@ def freeze(corpus, holdout, sheet):
                 retrieval_files={name: digest(REPO / "src" / tree / "java/com/financialhelper/retrieval" / name)
                                  for tree, name in (("test", "DocumentSearchTrace.java"), ("test", "IsolatedRetrievalBaselineTest.java"),
                                                     ("main", "ReciprocalRankFusion.java"))})
+    if contract is not None:
+        spec.update(profile="new-baseline", approved_spec_sha256=spec_sha256,
+                    evaluation_commit=contract["evaluation_commit"], protocol=dict(PROTOCOL, order=list(dataset)))
     return rows, dataset, labels, spec
 
 
@@ -113,8 +118,10 @@ def observe_environment(services, args, talk):
     services.guard()
     mapping = services.claim_map()
     identity = talk(dict(op="identify", generation=services.generation))
-    require(len(mapping) == 41 and set(identity["chunks"]) == mapping.keys() and identity["documents"] == 5,
-            "expected five documents and 41 eligible v3 claims")
+    contract = getattr(args, "contract", None)
+    documents, claims = (contract["documents"], contract["claims"]) if contract else (5, 41)
+    require(len(mapping) == claims and set(identity["chunks"]) == mapping.keys() and identity["documents"] == documents,
+            "document or eligible v3 Claim set differs from baseline")
     require(identity["rrfK"] == PROTOCOL["rrf_k"], "RRF parameter changed")
     readiness = request(services.runtime, services.kure + f"/v1/generations/{services.generation}/readiness")
     manifest = json.loads(readiness["indexMetadataJson"])
@@ -131,32 +138,49 @@ def observe_environment(services, args, talk):
     settings = services.sql("SELECT current_setting('server_version'), current_setting('default_text_search_config'), "
                             "datcollate, datctype FROM pg_database WHERE datname=current_database()")
     services.guard()
-    return dict(generation=services.generation, revision=args.generation_revision, model=MODEL,
+    corpus = dict(generation=services.generation, revision=args.generation_revision, model=MODEL,
                 model_revision=REVISION, tokenizer_revision=REVISION, index_manifest_sha256=fingerprint(manifest),
                 index_files_sha256=artifact, runtime_sha256=fingerprint(runtime),
                 postgres_config_sha256=fingerprint([image_id, settings]),
                 worker_config_sha256=fingerprint(identity["worker"]),
                 eligible=[dict(chunk=c, claim=mapping[c]) for c in sorted(mapping)])
+    if contract is not None:
+        for source in (runtime, manifest):
+            require((source["modelIdentifier"], source["modelRevision"], source["tokenizerIdentifier"], source["tokenizerRevision"])
+                    == (contract["model"], contract["model_revision"], contract["tokenizer"], contract["tokenizer_revision"]),
+                    "runtime or index representation differs from spec")
+        corpus.update(documents=identity["documents"], tokenizer=runtime["tokenizerIdentifier"])
+    return corpus
 
 
 def collect(services, args, folder, talk=exchange):
     # Validate output, inputs and explicit opt-in before any Docker/HTTP operation.
     destination = output_path(folder)
     require(args.mode in {"inspect", "capture"}, "unknown operation")
+    contract = getattr(args, "contract", None)
+    split_inputs = None
+    provenance = {}
     if args.mode == "capture":
         require(args.approved, "capture requires separate approval")
+    if contract is not None:
+        split_inputs = baseline_spec.split_questions(contract, args.development, args.holdout)
+        provenance = dict(profile="new-baseline", spec_sha256=args.spec_sha256, dataset_id=contract["dataset_id"],
+                          dataset_version=contract["dataset_version"], evaluation_commit=contract["evaluation_commit"],
+                          product_commit=baseline_spec.verify_code(contract["evaluation_commit"]),
+                          relevance_sha256=digest(REPO / "src/main/java/com/financialhelper/retrieval/DocumentClaimRelevance.java"))
+    if args.mode == "capture":
         expected = json.loads(args.corpus.read_bytes())
-        rows, dataset, labels, spec = freeze(expected, args.holdout, args.sheet)
+        rows, dataset, labels, spec = freeze(expected, args.holdout, args.sheet, contract, split_inputs, provenance.get("spec_sha256"))
         require(json.loads(args.lock.read_bytes()) == spec, "evaluation lock mismatch")
     actual = observe_environment(services, args, talk)
+    mapping = eligible(actual, contract)
     if args.mode == "inspect":
-        with output_run(destination, "baseline-inspection", {}, {}):
+        with output_run(destination, "baseline-inspection", {}, provenance):
             write_json(destination / "corpus.json", actual)
         return
     require(actual == expected, "runtime differs from frozen environment")
-    mapping = eligible(actual)
     records = {}
-    with output_run(destination, "baseline-capture", {"lock": fingerprint(spec)}, {"generation": actual["generation"]}) as failures:
+    with output_run(destination, "baseline-capture", {"lock": fingerprint(spec)}, dict(provenance, generation=actual["generation"])) as failures:
         with (destination / "traces.jsonl").open("x", encoding="utf-8") as raw:
             for row in rows:
                 services.guard()
@@ -177,6 +201,9 @@ def collect(services, args, folder, talk=exchange):
                 raw.write(json.dumps(record) + "\n")
                 records[row["id"]] = record
         require(actual == observe_environment(services, args, talk), "environment changed during capture")
+        if contract is not None:
+            require(baseline_spec.verify_code(contract["evaluation_commit"]) == provenance["product_commit"],
+                    "product HEAD changed during capture")
         results = metrics.evaluate(dataset, labels, records, actual["generation"], mapping)
         for row in results:
             row["judgment_status"] = "NOT_YET_JUDGED" if "UNJUDGED" in labels[row["question_id"]].values() else "REVIEWED"
@@ -199,34 +226,52 @@ def worker(port):
     args = SimpleNamespace(mode=env["FH_BASELINE_MODE"], isolation_id=run, backend_port=port, kure_port=kure_port,
                            generation=UUID(env["FH_BASELINE_GENERATION"]), generation_revision=int(env["FH_BASELINE_REVISION"]),
                            approved=env.get("FH_APPROVE_BASELINE_CAPTURE") == "true")
-    require(args.generation == GENERATION and args.generation_revision == 3, "unexpected archived v3 baseline")
+    args.spec_sha256 = env.get("FH_BASELINE_SPEC_SHA256")
+    args.contract = baseline_spec.load(env.get("FH_BASELINE_PROFILE", "archived-v3"), env.get("FH_BASELINE_SPEC"), args.spec_sha256)
+    if args.contract is None:
+        require(args.generation == GENERATION and args.generation_revision == 3, "unexpected archived v3 baseline")
+    else:
+        require(str(args.generation) == args.contract["generation"] and args.generation_revision == args.contract["revision"],
+                "requested generation differs from spec")
+        args.development, args.holdout = Path(env["FH_BASELINE_DEVELOPMENT"]), Path(env["FH_BASELINE_HOLDOUT"])
     if args.mode == "capture":
         args.holdout, args.sheet, args.corpus, args.lock = [Path(env["FH_BASELINE_" + key])
                                                            for key in ("HOLDOUT", "SHEET", "CORPUS", "LOCK")]
     collect(Services(args), args, env["FH_BASELINE_OUTPUT"])
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("sheet", "lock"):
         p = commands.add_parser(name)
         p.add_argument("--corpus", type=Path, required=True)
         p.add_argument("--output-dir", required=True, type=output_path)
+        p.add_argument("--profile", choices=["archived-v3", "new-baseline"], default="archived-v3")
+        p.add_argument("--spec", type=Path)
+        p.add_argument("--spec-sha256", help="SHA-256 of the separately approved spec bytes")
+        p.add_argument("--development", type=Path)
+        p.add_argument("--holdout", type=Path, required=name == "lock")
         if name == "lock":
-            p.add_argument("--holdout", type=Path, required=True)
             p.add_argument("--judgments", type=Path, required=True)
     commands.add_parser("worker").add_argument("port", type=int)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.command == "worker":
         worker(args.port)
         return
     corpus = json.loads(args.corpus.read_bytes())
-    mapping = eligible(corpus)
-    spec = freeze(corpus, args.holdout, args.judgments)[-1] if args.command == "lock" else None
+    contract = baseline_spec.load(args.profile, args.spec, args.spec_sha256)
+    mapping = eligible(corpus, contract)
+    inputs = None
+    if contract is not None:
+        baseline_spec.verify_code(contract["evaluation_commit"])
+        inputs = baseline_spec.split_questions(contract, args.development, args.holdout)
+    else:
+        require(not args.development, "development input requires new-baseline")
+    spec = freeze(corpus, args.holdout, args.judgments, contract, inputs, args.spec_sha256)[-1] if args.command == "lock" else None
     with output_run(args.output_dir, args.command, {"corpus": digest(args.corpus)}, {}):
         if spec is None:
-            metrics.write_csv(args.output_dir / "judgments.csv", FIELDS, review_sheet(mapping))
+            metrics.write_csv(args.output_dir / "judgments.csv", FIELDS, review_sheet(mapping, inputs[1] if inputs else IDS))
         else:
             write_json(args.output_dir / "lock.json", spec)
 

@@ -110,3 +110,57 @@ finally { Remove-Item Env:FH_APPROVE_BASELINE_CAPTURE -ErrorAction SilentlyConti
 전후 실행은 동일한 `lock.json`, 판정표, 질문, 환경을 사용하고 출력 폴더만 분리한다. Git SHA는 각 `run.json`에서 확인한다. `result.json`의 실패 여부와 문항별 오류를 먼저 보고, 세 원시 순위와 필터 이후·제품 최종 지표는 각각 해석한다. 상태가 FAILED인 실행은 완전한 비교 기준선으로 사용하지 않는다.
 
 `traces.jsonl`의 `elapsed_ns`는 JVM 안에서 컨트롤러 호출과 계측에 걸린 시간이다. Docker·사전 검사·파이프 전송·점수 계산 시간은 제외한다. 같은 호스트와 CPU 설정, 유휴 조건, 질문 순서를 사용하며 첫 요청을 포함한다. 표본 10건의 지연은 탐색적 관측으로 해석한다. 기본 tmpfs는 256 MiB이므로 비공개 복원본과 복원된 DB가 함께 들어갈 여유도 사전에 확인한다.
+
+## 새 격리 Corpus 사용
+
+기존 명령은 기본 프로필 `archived-v3`를 사용한다. 새 평가에는 `new-baseline`을 명시한다. 운영자가 사전에 권한을 확인한 문서의 검토·승인·READY를 격리 환경에서 완료하고 실제 적격 집합을 확보한다. 개발 질문과 독립 Holdout은 별도 UTF-8 CSV로 작성한다. 두 파일 모두 `id,question,gold_scope,gold_claim_ids,split,origin` 열을 사용한다. ID는 D01, H01처럼 익명 코드로 정하고, 각 파일의 모든 행에 각각 `development`, `holdout`을 표시한다. Holdout의 `origin`은 작성 이력을 확인한 뒤 `independent`로 기입한다.
+
+### 승인할 JSON 명세
+
+| 필드 | 형식 및 확인 대상 |
+| --- | --- |
+| `dataset_id`, `dataset_version` | 공개 가능한 식별 문자열. 영문·숫자로 시작하고 점·밑줄·하이픈을 포함할 수 있음 |
+| `documents`, `claims` | READY 후 제품이 허용하는 서로 다른 문서 수와 적격 v3 Claim 수 |
+| `eligible_sha256` | 소문자 표준 Chunk UUID를 키, 64자리 Claim ID를 값으로 갖는 JSON 객체의 지문. 페어의 대응까지 고정 |
+| `generation`, `revision` | 표준 UUID 문자열과 DB의 정수 activation revision |
+| `model`, `tokenizer`, `model_revision`, `tokenizer_revision` | 현재 제품이 지원하는 두 식별자 `nlpai-lab/KURE-v2`와 고정 revision `3431f86d399d666083890dbb882aced6708873bc` |
+| `index_manifest_sha256`, `index_files_sha256` | 파싱한 KURE manifest JSON의 지문, Generation 디렉터리 전체의 파일 해시 목록 지문 |
+| `development_sha256`, `holdout_sha256` | 각 CSV 파일 **바이트**의 SHA-256. 순서와 줄바꿈까지 고정 |
+| `rrf_k`, `tie_break`, `top_k` | 현재 제품 RRF의 정수 60, `chunk_uuid_ascending`, 평가 지표의 정수 3 |
+| `evaluation_commit` | 이 실행기와 점수 계산·계측 코드를 포함하는 실제 Git 커밋 SHA 40자리 |
+
+JSON 지문은 `baseline_spec.fingerprint(value)`로 계산한다. 키를 정렬하고 공백 없이 직렬화한 UTF-8 JSON에 SHA-256을 적용한다. `baseline.index_fingerprint(directory)`는 상대 POSIX 경로를 키로, 각 파일 **바이트**의 SHA-256을 값으로 갖는 객체의 지문을 계산한다. 준비 담당자는 승인된 격리 프로비저닝 결과에서 이 값을 얻는다. 검토자는 전체 명세를 확인하고 **명세 파일 자체 바이트의 SHA-256**을 별도로 승인한다.
+
+### 실행 절차
+
+아래 명령은 격리 Corpus 구성과 해당 단계의 승인이 끝난 뒤 Backend 루트의 격리 셸에서 사용한다. `$work`는 사용자만 접근할 수 있는 Git 외부 기존 디렉터리다. 새 모드에서는 과거 DB 복원본을 요구하지 않는다.
+
+```powershell
+$env:FH_BASELINE_PROFILE = 'new-baseline'
+$env:FH_BASELINE_SPEC = Join-Path $work 'approved-spec.json'
+$env:FH_BASELINE_SPEC_SHA256 = Read-Host '검토자가 별도로 승인한 명세 SHA-256'
+$spec = Get-Content -Raw -Encoding utf8 -LiteralPath $env:FH_BASELINE_SPEC | ConvertFrom-Json
+$env:FH_BASELINE_GENERATION = $spec.generation
+$env:FH_BASELINE_REVISION = [string]$spec.revision
+$env:FH_BASELINE_DEVELOPMENT = Join-Path $work 'development.csv'
+$env:FH_BASELINE_HOLDOUT = Join-Path $work 'holdout.csv'
+$env:FH_BASELINE_MODE = 'inspect'
+$env:FH_BASELINE_OUTPUT = Join-Path $work 'inspect'
+.\gradlew.bat test --rerun --offline --tests '*IsolatedRetrievalBaselineTest'
+if ($LASTEXITCODE -ne 0) { throw 'Inspection failed' }
+$env:FH_BASELINE_CORPUS = Join-Path $env:FH_BASELINE_OUTPUT 'corpus.json'
+$inputs = @('--profile','new-baseline','--spec',$env:FH_BASELINE_SPEC,'--spec-sha256',$env:FH_BASELINE_SPEC_SHA256,
+            '--corpus',$env:FH_BASELINE_CORPUS,'--development',$env:FH_BASELINE_DEVELOPMENT,'--holdout',$env:FH_BASELINE_HOLDOUT)
+python -B scripts/evaluation/baseline.py sheet @inputs --output-dir "$work\sheet"
+```
+
+검토자는 두 분할의 질문 각각과 모든 적격 Claim을 대조한다. 검토한 판정표 사본을 `reviewed.csv`로 저장한다. 보류가 남은 문항의 다중 정답 지표는 집계에서 제외되므로 최종 비교 전에 판정 범위와 분모를 확인한다.
+
+```powershell
+$env:FH_BASELINE_SHEET = Join-Path $work 'reviewed.csv'
+python -B scripts/evaluation/baseline.py lock @inputs --judgments "$env:FH_BASELINE_SHEET" --output-dir "$work\lock"
+if ($LASTEXITCODE -ne 0) { throw 'Lock failed' }
+$env:FH_BASELINE_LOCK = Join-Path $work 'lock\lock.json'
+```
+
+실제 검색 승인을 받은 뒤 위 파일럿의 `capture` 명령을 실행한다. 개선 전에는 새 `before` 폴더, 개선 후에는 새 `after` 폴더를 선택한다. 양쪽에 같은 명세·승인 해시·입력·판정표·잠금 파일을 전달한다. `run.json`의 `evaluation_commit`은 승인된 평가 구현, `product_commit`은 실제 제품 HEAD, `relevance_sha256`은 실행 시점 관련성 규칙 파일의 지문이다. 평가 구현이 바뀌면 이전 잠금으로 실행할 수 없다. 비교할 때는 두 폴더의 잠금과 성공 여부를 먼저 확인하고 동일 분할·동일 단계의 결과끼리 대조한다.
