@@ -9,6 +9,10 @@ interface DocumentSearchStages {
     void branch(ReciprocalRankFusion.Branch branch, List<ReciprocalRankFusion.RankedHit> hits, Failure failure);
     void fused(List<UUID> chunks);
     void relevance(List<UUID> accepted);
+    void decision(UUID chunk, DocumentClaimRelevance.Reason reason);
+    void event(Event event, UUID chunk);
+
+    enum Event { AMBIGUOUS_SCOPE, READY_RECHECK_DROPPED, FINAL_READY_RECHECK_FAILED, ACTIVE_GENERATION_CHANGED }
 
     enum Failure {
         NONE, ERROR, TIMEOUT;

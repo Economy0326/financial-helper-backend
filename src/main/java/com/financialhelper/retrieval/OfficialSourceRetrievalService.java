@@ -300,11 +300,12 @@ public class OfficialSourceRetrievalService {
             corpus.forEach(chunk -> approvedDocumentText.merge(chunk.sourceDocumentId(), chunk.title() + " " + chunk.body(), (a, b) -> a + " " + b));
             var relevanceFiltered = fused.stream().filter(hit -> {
                 var chunk = eligible.get(hit.sourceChunkId());
-                if (chunk == null) return false;
-                return knownPurpose
-                        ? !DocumentClaimRelevance.matchedPurposesInSection(request.query(), chunk.title(), chunk.body(), chunk.parentSection()).isEmpty()
-                          || DocumentClaimRelevance.generalProcedureReference(request.query(), chunk.title(), approvedDocumentText.get(chunk.sourceDocumentId()), chunk.body())
-                        : corroborated.contains(hit.sourceChunkId());
+                var reason = chunk == null ? DocumentClaimRelevance.Reason.NOT_IN_ELIGIBLE_SET
+                        : DocumentClaimRelevance.candidateReason(knownPurpose, corroborated.contains(hit.sourceChunkId()),
+                                request.query(), chunk.title(), chunk.body(), chunk.parentSection(),
+                                approvedDocumentText.get(chunk.sourceDocumentId()));
+                if (stages != null) stages.decision(hit.sourceChunkId(), reason);
+                return reason.accepted();
             }).toList();
             unconfirmedSemantic = relevanceFiltered.size() < fused.size();
             if (stages != null) stages.relevance(relevanceFiltered.stream()
@@ -381,6 +382,7 @@ public class OfficialSourceRetrievalService {
         }
         // An empty surviving branch cannot prove absence while the other branch failed.
         if (ambiguousScope) {
+            if (stages != null) stages.event(DocumentSearchStages.Event.AMBIGUOUS_SCOPE, null);
             status = degraded ? RetrievalStatus.TEMPORARILY_UNAVAILABLE : RetrievalStatus.NEEDS_CLARIFICATION;
             gaps.add("QUESTION_SCOPE_UNCLEAR");
         } else if (fused.isEmpty() && (semanticFailed || keywordFailed)) {
@@ -399,13 +401,19 @@ public class OfficialSourceRetrievalService {
         Map<UUID, OfficialEvidenceCandidate> candidateById = new HashMap<>();
         List<OfficialEvidenceCandidate> candidates = new ArrayList<>();
         UUID finalGeneration = activeGeneration.currentId().orElseThrow(UnknownRetrievalCandidateException::new);
-        if (!generation.getId().equals(finalGeneration)) throw new UnknownRetrievalCandidateException();
+        if (!generation.getId().equals(finalGeneration)) {
+            if (stages != null) stages.event(DocumentSearchStages.Event.ACTIVE_GENERATION_CHANGED, null);
+            throw new UnknownRetrievalCandidateException();
+        }
         Set<UUID> returnedIds = fused.stream().map(ReciprocalRankFusion.FusedHit::sourceChunkId).collect(java.util.stream.Collectors.toSet());
         Set<UUID> stillEligible = fused.isEmpty() ? Set.of() : corpusSnapshot.readyChunks(generation.getId(), returnedIds).stream()
                 .map(RetrievalCorpusSnapshotService.EligibleChunk::sourceChunkId).collect(java.util.stream.Collectors.toSet());
         int rank = 1;
         for (ReciprocalRankFusion.FusedHit hit : fused) {
-            if (!stillEligible.contains(hit.sourceChunkId())) continue;
+            if (!stillEligible.contains(hit.sourceChunkId())) {
+                if (stages != null) stages.event(DocumentSearchStages.Event.READY_RECHECK_DROPPED, hit.sourceChunkId());
+                continue;
+            }
             RetrievalCorpusSnapshotService.EligibleChunk chunk = eligible.get(hit.sourceChunkId());
             UUID candidateId = UUID.randomUUID();
             OfficialEvidenceCandidate candidate = new OfficialEvidenceCandidate(
@@ -431,9 +439,15 @@ public class OfficialSourceRetrievalService {
         if (!candidates.isEmpty()) {
             Set<UUID> beforeReturn = corpusSnapshot.readyChunks(generation.getId(), candidates.stream().map(OfficialEvidenceCandidate::sourceChunkId).collect(java.util.stream.Collectors.toSet())).stream()
                     .map(RetrievalCorpusSnapshotService.EligibleChunk::sourceChunkId).collect(java.util.stream.Collectors.toSet());
-            if (!beforeReturn.containsAll(candidates.stream().map(OfficialEvidenceCandidate::sourceChunkId).toList())
-                    || !generation.getId().equals(activeGeneration.currentId().orElse(null)))
+            if (!beforeReturn.containsAll(candidates.stream().map(OfficialEvidenceCandidate::sourceChunkId).toList())) {
+                if (stages != null) candidates.stream().map(OfficialEvidenceCandidate::sourceChunkId)
+                        .filter(id -> !beforeReturn.contains(id)).forEach(id -> stages.event(DocumentSearchStages.Event.FINAL_READY_RECHECK_FAILED, id));
                 throw new UnknownRetrievalCandidateException();
+            }
+            if (!generation.getId().equals(activeGeneration.currentId().orElse(null))) {
+                if (stages != null) stages.event(DocumentSearchStages.Event.ACTIVE_GENERATION_CHANGED, null);
+                throw new UnknownRetrievalCandidateException();
+            }
         }
         if (documentClaimMode) log.info("Document retrieval timing ms: corpus_eligibility_db={} kure={} keyword_db={} rrf={} relevance={} final_validation_and_response={} total={}",
                 eligibilityNanos / 1_000_000, semanticNanos / 1_000_000, keywordNanos / 1_000_000,

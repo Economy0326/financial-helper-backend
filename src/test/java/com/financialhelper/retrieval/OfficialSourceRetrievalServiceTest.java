@@ -91,6 +91,13 @@ class OfficialSourceRetrievalServiceTest {
         assertThat(trace.rrf()).isEqualTo(trace.eligible());
         assertThat(trace.accepted()).containsExactly(trace.eligible().getFirst());
         assertThat(trace.excluded()).containsExactly(trace.eligible().getLast());
+        assertThat(trace.decisions()).containsExactly(
+                new DocumentSearchTrace.Decision(keep, DocumentClaimRelevance.Reason.PURPOSE_MATCH),
+                new DocumentSearchTrace.Decision(drop, DocumentClaimRelevance.Reason.CONTEXT_ANCHOR_MISMATCH));
+        var ordinary = service.searchDocumentClaims(question);
+        assertThat(ordinary.candidates()).extracting(OfficialEvidenceCandidate::sourceChunkId)
+                .containsExactlyElementsOf(trace.accepted().stream().map(DocumentSearchTrace.ClaimChunk::chunk).toList());
+        assertThat(trace.events()).isEmpty();
         assertThat(trace.productStatus()).isEqualTo(controller.search(request, new org.springframework.mock.web.MockHttpServletResponse()).status())
                 .isEqualTo("STALE");
         assertThat(trace.evidence()).isEmpty();
@@ -133,6 +140,9 @@ class OfficialSourceRetrievalServiceTest {
         assertThat(result.status()).isEqualTo(RetrievalStatus.TEMPORARILY_UNAVAILABLE);
         assertThat(result.candidates()).isEmpty();
         assertThat(result.coverageGaps()).contains("EVIDENCE_CHANGED_DURING_SEARCH");
+        var observer = mock(DocumentSearchStages.class);
+        assertThat(service.searchDocumentClaims("합성 대출 신청", observer).status()).isEqualTo(result.status());
+        org.mockito.Mockito.verify(observer).event(DocumentSearchStages.Event.ACTIVE_GENERATION_CHANGED, null);
     }
 
     @Test
@@ -181,6 +191,12 @@ class OfficialSourceRetrievalServiceTest {
         assertThat(ambiguous.candidates()).extracting(OfficialEvidenceCandidate::sourceChunkId)
                 .containsExactlyInAnyOrder(firstId, secondId);
         assertThat(ambiguous.coverageGaps()).contains("QUESTION_SCOPE_UNCLEAR");
+        var observer = mock(DocumentSearchStages.class);
+        var observed = service.searchDocumentClaims("기존", observer);
+        assertThat(observed.status()).isEqualTo(ambiguous.status());
+        assertThat(observed.candidates()).extracting(OfficialEvidenceCandidate::sourceChunkId)
+                .containsExactlyElementsOf(ambiguous.candidates().stream().map(OfficialEvidenceCandidate::sourceChunkId).toList());
+        org.mockito.Mockito.verify(observer).event(DocumentSearchStages.Event.AMBIGUOUS_SCOPE, null);
         assertThat(service.searchDocumentClaims("?기존!").status()).isEqualTo(RetrievalStatus.NEEDS_CLARIFICATION);
         var contextual = service.searchDocumentClaims("합성 상품 기존 조건");
         assertThat(contextual.status()).isEqualTo(RetrievalStatus.NEEDS_CLARIFICATION);
@@ -206,6 +222,13 @@ class OfficialSourceRetrievalServiceTest {
         when(keywordSearch.searchDocumentClaims(anyString(), anyInt(), org.mockito.ArgumentMatchers.any(UUID.class))).thenReturn(List.of());
         assertThat(service.searchDocumentClaims("가상상품 수수료가 있나요?").status()).isEqualTo(RetrievalStatus.FOUND);
         assertThat(service.searchDocumentClaims("다른상품 수수료가 있나요?").status()).isEqualTo(RetrievalStatus.NO_MATCH);
+        var observer = mock(DocumentSearchStages.class);
+        var ids = java.util.Set.of(chunkId);
+        org.mockito.Mockito.doReturn(List.of(), List.of(chunk), List.of()).when(corpusSnapshot).readyChunks(generationId, ids);
+        assertThat(service.searchDocumentClaims("가상상품 수수료가 있나요?", observer).status()).isEqualTo(RetrievalStatus.NO_MATCH);
+        org.mockito.Mockito.verify(observer).event(DocumentSearchStages.Event.READY_RECHECK_DROPPED, chunkId);
+        assertThat(service.searchDocumentClaims("가상상품 수수료가 있나요?", observer).status()).isEqualTo(RetrievalStatus.TEMPORARILY_UNAVAILABLE);
+        org.mockito.Mockito.verify(observer).event(DocumentSearchStages.Event.FINAL_READY_RECHECK_FAILED, chunkId);
     }
 
     @Test

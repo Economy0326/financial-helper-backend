@@ -25,6 +25,12 @@ FIELDS = (*metrics.FIELDS, "reason_code", "review_status")
 PROTOCOL = dict(version=1, fixed_k=3, rrf_k=60, branch_limit=100, fusion_limit=100, product_limit=10,
                 tie_break="chunk_uuid_ascending", request="anonymous_initial_question", order=list(IDS))
 GENERATION = UUID("ae25453b-0d2c-46a2-9c9d-3234c6d7cd51")
+PASS_REASONS = {"PURPOSE_MATCH", "GENERAL_PROCEDURE", "KEYWORD_CONFIRMED"}
+DROP_REASONS = {"MISSING_INPUT", "NO_KNOWN_PURPOSE", "QUESTION_NUMBER_MISMATCH", "NO_ANCHOR",
+                "RESTRICTION_TITLE_MISMATCH", "CONTEXT_ANCHOR_MISMATCH", "MULTI_SUBJECT_UNRESOLVED",
+                "AMOUNT_EXPRESSION_MISSING", "AMOUNT_DIGIT_MISSING", "METHOD_EVIDENCE_MISSING",
+                "PURPOSE_EVIDENCE_MISSING", "KEYWORD_NOT_CONFIRMED", "NOT_IN_ELIGIBLE_SET"}
+EVENTS = {"AMBIGUOUS_SCOPE", "READY_RECHECK_DROPPED", "FINAL_READY_RECHECK_FAILED", "ACTIVE_GENERATION_CHANGED"}
 
 
 def pilot(holdout):
@@ -86,7 +92,7 @@ def exchange(message):
 
 def check_trace(trace, generation, mapping):
     require(set(trace) == {"generation", "eligible", "keyword", "semantic", "rrf", "accepted", "excluded",
-                           "productStatus", "evidence"}, "unexpected trace fields")
+                           "decisions", "events", "productStatus", "evidence"}, "unexpected trace fields")
     groups = [trace[k] or [] for k in ("eligible", "rrf", "accepted", "excluded")]
     for key in ("keyword", "semantic"):
         branch = trace[key]
@@ -98,6 +104,24 @@ def check_trace(trace, generation, mapping):
     require(all(set(item) == {"chunk", "claim"} for group in groups for item in group), "unexpected candidate fields")
     require(trace["generation"] == generation and trace["eligible"] is not None, "request lost the frozen generation")
     metrics.decode(trace, generation, mapping)
+    accepted = {item["chunk"] for item in trace["accepted"] or []}
+    decisions = trace["decisions"]
+    require(isinstance(decisions, list) and all(isinstance(d, dict) and set(d) == {"chunk", "reason"}
+            for d in decisions), "unexpected decision fields")
+    require([d["chunk"] for d in decisions] == [item["chunk"] for item in trace["rrf"] or []],
+            "decisions must follow the observed RRF order")
+    for d in decisions:
+        allowed = PASS_REASONS if d["chunk"] in accepted else DROP_REASONS
+        require(d["reason"] in allowed, "unknown or inconsistent relevance reason")
+    events = trace["events"]
+    require(isinstance(events, list), "invalid trace events")
+    for event in events:
+        require(isinstance(event, dict) and set(event) == {"code", "chunk"} and event["code"] in EVENTS,
+                "unexpected checkpoint fields or code")
+        if event["code"] in {"READY_RECHECK_DROPPED", "FINAL_READY_RECHECK_FAILED"}:
+            require(event["chunk"] in mapping, "unknown rechecked chunk")
+        else:
+            require(event["chunk"] is None, "unexpected chunk for request event")
 
 
 def index_fingerprint(directory):
@@ -162,9 +186,12 @@ def collect(services, args, folder, talk=exchange):
     provenance = {}
     if args.mode == "capture":
         require(args.approved, "capture requires separate approval")
+        split = getattr(args, "capture_split", "development")
+        require(split in {"development", "holdout"}, "select one capture split")
+        provenance["capture_split"] = split
     if contract is not None:
         split_inputs = baseline_spec.split_questions(contract, args.development, args.holdout)
-        provenance = dict(profile="new-baseline", spec_sha256=args.spec_sha256, dataset_id=contract["dataset_id"],
+        provenance.update(profile="new-baseline", spec_sha256=args.spec_sha256, dataset_id=contract["dataset_id"],
                           dataset_version=contract["dataset_version"], evaluation_commit=contract["evaluation_commit"],
                           product_commit=baseline_spec.verify_code(contract["evaluation_commit"]),
                           relevance_sha256=digest(REPO / "src/main/java/com/financialhelper/retrieval/DocumentClaimRelevance.java"))
@@ -172,6 +199,9 @@ def collect(services, args, folder, talk=exchange):
         expected = json.loads(args.corpus.read_bytes())
         rows, dataset, labels, spec = freeze(expected, args.holdout, args.sheet, contract, split_inputs, provenance.get("spec_sha256"))
         require(json.loads(args.lock.read_bytes()) == spec, "evaluation lock mismatch")
+        dataset = {qid: entry for qid, entry in dataset.items() if entry[0] == split}
+        rows = [row for row in rows if row["id"] in dataset]
+        require(rows, "selected split has no questions")
     actual = observe_environment(services, args, talk)
     mapping = eligible(actual, contract)
     if args.mode == "inspect":
@@ -209,7 +239,8 @@ def collect(services, args, folder, talk=exchange):
             row["judgment_status"] = "NOT_YET_JUDGED" if "UNJUDGED" in labels[row["question_id"]].values() else "REVIEWED"
         metrics.write_csv(destination / "metrics.csv", results[0].keys(), results)
         write_json(destination / "summary.json", metrics.summarize(results))
-        write_json(destination / "lock.json", spec)
+        # run.json already records the digest of the full external lock. Its order
+        # contains IDs from both splits, so do not copy it into split-specific results.
     require(not failures, "baseline capture contains failed requests or branches")
 
 
@@ -235,6 +266,7 @@ def worker(port):
                 "requested generation differs from spec")
         args.development, args.holdout = Path(env["FH_BASELINE_DEVELOPMENT"]), Path(env["FH_BASELINE_HOLDOUT"])
     if args.mode == "capture":
+        args.capture_split = env.get("FH_BASELINE_SPLIT", "development")
         args.holdout, args.sheet, args.corpus, args.lock = [Path(env["FH_BASELINE_" + key])
                                                            for key in ("HOLDOUT", "SHEET", "CORPUS", "LOCK")]
     collect(Services(args), args, env["FH_BASELINE_OUTPUT"])

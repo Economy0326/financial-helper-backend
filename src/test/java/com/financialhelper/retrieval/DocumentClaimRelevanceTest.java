@@ -4,6 +4,30 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class DocumentClaimRelevanceTest {
+    // Counterexamples pin current behavior, including false negatives and false positives.
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource(delimiter = '|', value = {
+            "가상상품 금액은?|가상상품|운전자금은 7억 원 이하입니다.|AMOUNT_EXPRESSION_MISSING",
+            "가상상품에 가입하면 어떻게 되나요?|가상상품|기존 거래가 중단됩니다.|METHOD_EVIDENCE_MISSING",
+            "가상상품 한도는?|가상상품|한도는 남은 잔액 이내입니다.|AMOUNT_DIGIT_MISSING",
+            "가상은행 가상상품 한도는?|가상은행 가상상품|한도는 7만 원입니다.|PURPOSE_MATCH",
+            "가상상품 한도는?|가상상품|한도 안내는 3월에 게시합니다.|PURPOSE_MATCH",
+            "가상상품 한도는?|가상상품|한도 문의는 기관 번호 123으로 합니다.|PURPOSE_MATCH",
+            "가상상품 한도는?|별도상품|별도상품 한도는 7만 원입니다.|CONTEXT_ANCHOR_MISMATCH",
+            "가상상품에 가입하면 어떻게 되나요?|가상상품|앱에서 신청합니다.|PURPOSE_MATCH",
+            "가상상품 한도는?|가상상품·별도상품|한도는 남은 잔액 이내입니다.|MULTI_SUBJECT_UNRESOLVED",
+            "가상상품 7억 한도는?|별도상품|일반 안내입니다.|QUESTION_NUMBER_MISMATCH",
+            "가상상품 가입하면 어떤 거래가 차단되나요?|별도상품|가상상품 신규 거래가 차단됩니다.|RESTRICTION_TITLE_MISMATCH",
+            "가상상품 앱은?|별도상품|일반 안내입니다.|KEYWORD_NOT_CONFIRMED",
+            "가상상품 서류와 한도는?|가상상품|자료를 제출합니다.|PURPOSE_MATCH",
+            "가상상품은 어떻게 신청하나요?|가상상품·별도상품|앱에서 신청합니다.|GENERAL_PROCEDURE"
+    })
+    void recordsCurrentDecision(String question, String title, String body, DocumentClaimRelevance.Reason expected) {
+        var actual = DocumentClaimRelevance.candidateReason(DocumentClaimRelevance.hasKnownPurpose(question),
+                false, question, title, body, null, title + " " + body);
+        assertThat(actual).isEqualTo(expected);
+    }
+
     @Test void purposesComeFromApprovedTextAndDoNotDuplicateMethod() {
         assertThat(DocumentClaimRelevance.availablePurposes("앱에서 신청하고 필요한 서류를 제출합니다."))
                 .contains("신청", "필요 서류").doesNotContain("방법");

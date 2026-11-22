@@ -101,6 +101,7 @@ $env:FH_BASELINE_LOCK = Join-Path $work 'lock\lock.json'
 
 ```powershell
 $env:FH_BASELINE_MODE = 'capture'
+$env:FH_BASELINE_SPLIT = 'development'
 $env:FH_APPROVE_BASELINE_CAPTURE = 'true'
 $env:FH_BASELINE_OUTPUT = Join-Path $work 'before'
 try { .\gradlew.bat test --rerun --offline --tests '*IsolatedRetrievalBaselineTest' }
@@ -164,3 +165,19 @@ $env:FH_BASELINE_LOCK = Join-Path $work 'lock\lock.json'
 ```
 
 실제 검색 승인을 받은 뒤 위 파일럿의 `capture` 명령을 실행한다. 개선 전에는 새 `before` 폴더, 개선 후에는 새 `after` 폴더를 선택한다. 양쪽에 같은 명세·승인 해시·입력·판정표·잠금 파일을 전달한다. `run.json`의 `evaluation_commit`은 승인된 평가 구현, `product_commit`은 실제 제품 HEAD, `relevance_sha256`은 실행 시점 관련성 규칙 파일의 지문이다. 평가 구현이 바뀌면 이전 잠금으로 실행할 수 없다. 비교할 때는 두 폴더의 잠금과 성공 여부를 먼저 확인하고 동일 분할·동일 단계의 결과끼리 대조한다.
+
+### 개발 결과와 독립 검증 분리
+
+`capture`는 공통 잠금을 검증한 뒤 선택한 분할만 검색·채점한다. 기본은 `development`이며, 독립 검증 때만 `FH_BASELINE_SPLIT=holdout`을 지정한다. 각 실행은 별도 비공개 디렉터리를 사용한다. 결과에는 공통 잠금의 지문(`run.json`의 `input_sha256.lock`)과 분할이 기록된다. 전체 순서와 판정표는 보관 담당자가 관리한다.
+
+이미 결과를 확인한 30문항은 회귀 검증에 사용한다. Q03·Q16·Q25는 개발 사례이고 H01~H03은 파일럿이다. 최종 검증은 현재 Corpus가 다루는 주제에서 새 독립 문항 10~15개 이상을 목표로 한다. 순위를 보지 않은 사람이 자연스러운 표현으로 작성하고, 답변 가능·미지원, 상품·기관·시점·예외를 구별하는 사례를 포함한다. 적격 Claim이 N개이면 최종 검증의 전수 판정량은 10N~15N쌍이다. 작성과 판정을 마친 뒤 질문·분할·정답을 첫 검색 전에 잠근다.
+
+개발자는 개발 분할만 비교한다. 후보 변경 커밋을 확정한 뒤 보관 담당자가 고정된 개선 전·후 커밋에서 같은 잠금으로 Holdout을 각각 한 번 실행하고 결과를 함께 공개한다. Holdout 결과를 보고 다시 튜닝했다면 그 문항은 이후 독립 검증에 사용할 수 없다.
+
+### 후보별 진단과 후속 실험
+
+`decisions`는 RRF 순서대로 각 Chunk에 판단 코드 하나를 기록한다. 목적을 감지한 경우 숫자·앵커·복수 대상 검사를 기존 순서로 적용하고, 최초로 막힌 필수 조건을 기록한다. 목적이 여러 개면 하나라도 근거가 있는 후보는 통과한다. 모두 실패한 경우 기존 목적 순서의 첫 실패를 기록한다. 일반 절차 예외를 통과하면 최종 후보 코드는 `GENERAL_PROCEDURE`다. 목적 미감지 경로에서는 키워드 후보 포함 여부를 기록한다. Claim ID는 같은 실행의 적격 Chunk–Claim 대응표로 찾는다.
+
+`events`는 후보 필터 이후의 모호성 및 READY·Generation 재확인 결과를 기록한다. READY 자격을 잃은 후보는 Chunk ID를 남기고, 요청 전체의 모호성·Generation 변경은 Chunk를 비워 둔다. Snapshot 단계의 최종 상태는 `productStatus`에 기록한다. `STALE`만으로 개별 승인 철회나 판본 변경을 단정할 수 없다. 비교 검색이나 구체화가 후속 후보를 바꿀 수 있으므로 RRF 단계에서 탈락한 후보를 최종 응답의 탈락과 동일시하지 않는다.
+
+후속 ablation은 격리 환경의 개발 문항에서만 수행한다. 동일한 적격 집합·질문·RRF 순위를 기준으로 금액 표현, 숫자 요구, 방법과 효과, 복수 대상, 키워드 확인을 한 조건씩 가상 변경한다. 최초 탈락 사유는 실험 대상 선택에 쓰고, 효과는 대조 실행에서 측정한다. 날짜·기관 번호를 금액으로 채택하거나 다른 상품 근거를 노출하는지 부정 사례로 먼저 확인한다. 개발 결과가 유효할 때 기존 문항 회귀와 잠근 Holdout 평가로 진행한다.

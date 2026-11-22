@@ -58,7 +58,8 @@ class ConfigurableBaselineTest(unittest.TestCase):
     def trace(self):
         return dict(generation=self.corpus["generation"], eligible=self.items, keyword=dict(ranks=[], failure="NONE"),
                     semantic=dict(ranks=[dict(rank=1, candidate=self.items[0])], failure="NONE"), rrf=self.items[:1],
-                    accepted=self.items[:1], excluded=[], productStatus="READY_CANDIDATES", evidence=[self.items[0]["claim"]])
+                    accepted=self.items[:1], excluded=[], decisions=[dict(chunk=self.items[0]["chunk"], reason="PURPOSE_MATCH")],
+                    events=[], productStatus="READY_CANDIDATES", evidence=[self.items[0]["claim"]])
 
     def test_before_and_after_use_one_lock_and_report_distinct_product_commits(self):
         self.prepare()
@@ -68,15 +69,42 @@ class ConfigurableBaselineTest(unittest.TestCase):
             run = self.root / name
             talk = Mock(return_value=dict(trace=self.trace(), elapsed_ns=123))
             b.collect(self.services, self.args, run, talk)
-            self.assertEqual(talk.call_count, 2)
+            self.assertEqual([call.args[0]["question"] for call in talk.call_args_list], ["PRIVATE_SYNTHETIC_INPUT_D01"])
             meta = json.loads((run / "run.json").read_bytes())
             self.assertEqual((meta["evaluation_commit"], meta["product_commit"]), ("1"*40, sha))
-            self.assertEqual((run / "lock.json").read_bytes(), self.args.lock.read_bytes())
+            self.assertEqual(meta["input_sha256"]["lock"], b.fingerprint(json.loads(self.args.lock.read_bytes())))
             summaries = json.loads((run / "summary.json").read_bytes())
             self.assertTrue(all(row["metrics"]["recall"]["n"] == 0 for row in summaries))
-            holdout = next(s for s in summaries if (s["split"], s["stage"]) == ("holdout", "product"))
-            self.assertEqual(holdout["metrics"]["unsupported_answer"], {"mean": 1, "n": 1})
-            self.assertTrue(all("PRIVATE_SYNTHETIC" not in path.read_text() for path in run.iterdir()))
+            self.assertEqual({s["split"] for s in summaries}, {"development"})
+            for path in run.iterdir():
+                self.assertNotIn("PRIVATE_SYNTHETIC", path.read_text())
+                self.assertNotIn("H01", path.read_text())
+
+    def test_explicit_holdout_uses_only_locked_holdout_questions(self):
+        self.prepare()
+        self.args.capture_split = "holdout"
+        out = self.root / "sealed"
+        talk = Mock(return_value=dict(trace=self.trace(), elapsed_ns=1))
+        b.collect(self.services, self.args, out, talk)
+        self.assertEqual([call.args[0]["question"] for call in talk.call_args_list], ["PRIVATE_SYNTHETIC_INPUT_H01"])
+        summaries = json.loads((out / "summary.json").read_bytes())
+        self.assertEqual({s["split"] for s in summaries}, {"holdout"})
+        product = next(row for row in summaries if row["stage"] == "product")
+        self.assertEqual(product["metrics"]["unsupported_answer"], {"mean": 1, "n": 1})
+
+    def test_diagnostic_payload_is_allowlisted_and_matches_observed_partition(self):
+        self.prepare()
+        item = self.trace()["decisions"][0]
+        for n, change in enumerate((dict(decisions=[dict(item, reason="PRIVATE_SYNTHETIC")]),
+                                    dict(decisions=[dict(item, excerpt="PRIVATE_SYNTHETIC")]),
+                                    dict(decisions=[dict(item, reason="NO_ANCHOR")]),
+                                    dict(decisions=[]), dict(events=["PRIVATE_SYNTHETIC"]),
+                                    dict(events=[dict(code="READY_RECHECK_DROPPED", chunk="PRIVATE_SYNTHETIC")]),
+                                    dict(events=[dict(code="AMBIGUOUS_SCOPE", chunk=None, excerpt="PRIVATE_SYNTHETIC")]))):
+            out = self.root / str(n)
+            with self.assertRaises(ValueError):
+                b.collect(self.services, self.args, out, Mock(return_value=dict(trace=self.trace() | change, elapsed_ns=1)))
+            self.assertEqual((out / "traces.jsonl").read_bytes(), b"")
 
     def test_mismatch_in_observed_identity_blocks_before_first_search(self):
         self.prepare()

@@ -91,7 +91,8 @@ class BaselinePreparationTest(unittest.TestCase):
         items = self.corpus["eligible"]
         return dict(generation=str(b.GENERATION), eligible=items, keyword=dict(ranks=[], failure="NONE"),
                     semantic=dict(ranks=[dict(rank=1, candidate=items[0])], failure="NONE"), rrf=items[:1],
-                    accepted=items[:1], excluded=[], productStatus="READY_CANDIDATES", evidence=[items[0]["claim"]])
+                    accepted=items[:1], excluded=[], decisions=[dict(chunk=items[0]["chunk"], reason="PURPOSE_MATCH")],
+                    events=[], productStatus="READY_CANDIDATES", evidence=[items[0]["claim"]])
 
     def test_trace_output_rejects_extra_data_or_invalid_id(self):
         for item in (dict(self.corpus["eligible"][0], excerpt=self.private), self.corpus["eligible"][1] | dict(claim="a"*64)):
@@ -109,8 +110,8 @@ class BaselinePreparationTest(unittest.TestCase):
             self.args.mode = "capture"
             out = self.root / "capture"
             b.collect(self.services, self.args, out, talk)
-        self.assertEqual(talk.call_count, 10)
-        self.assertEqual(len((out / "traces.jsonl").read_text().splitlines()), 10)
+        self.assertEqual(talk.call_count, len(b.DEV))
+        self.assertEqual([json.loads(line)["question_id"] for line in (out / "traces.jsonl").read_text().splitlines()], list(b.DEV))
         self.assertIn("NOT_YET_JUDGED", (out / "metrics.csv").read_text())
         for path in out.iterdir():
             self.assertNotIn(self.private, path.read_text())

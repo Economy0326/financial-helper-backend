@@ -35,14 +35,34 @@ final class DocumentClaimRelevance {
     }
 
     static List<String> matchedPurposesInSection(String question, String title, String body, String section) {
-        if (question == null || title == null || body == null) return List.of();
+        return match(question, title, body, section).purposes();
+    }
+
+    enum Reason {
+        PURPOSE_MATCH, GENERAL_PROCEDURE, KEYWORD_CONFIRMED,
+        MISSING_INPUT, NO_KNOWN_PURPOSE, QUESTION_NUMBER_MISMATCH, NO_ANCHOR,
+        RESTRICTION_TITLE_MISMATCH, CONTEXT_ANCHOR_MISMATCH, MULTI_SUBJECT_UNRESOLVED,
+        AMOUNT_EXPRESSION_MISSING, AMOUNT_DIGIT_MISSING, METHOD_EVIDENCE_MISSING,
+        PURPOSE_EVIDENCE_MISSING, KEYWORD_NOT_CONFIRMED, NOT_IN_ELIGIBLE_SET;
+
+        boolean accepted() {
+            return this == PURPOSE_MATCH || this == GENERAL_PROCEDURE || this == KEYWORD_CONFIRMED;
+        }
+    }
+
+    record Match(List<String> purposes, Reason reason) {
+        static Match rejected(Reason reason) { return new Match(List.of(), reason); }
+    }
+
+    static Match match(String question, String title, String body, String section) {
+        if (question == null || title == null || body == null) return Match.rejected(Reason.MISSING_INPUT);
         String q = question.toLowerCase(Locale.ROOT);
         String heading = section == null ? "" : section;
         String searchContext = compact(title + " " + heading + " " + body);
         List<Purpose> purposes = matchingPurposes(q);
-        if (purposes.isEmpty()) return List.of();
+        if (purposes.isEmpty()) return Match.rejected(Reason.NO_KNOWN_PURPOSE);
         var numeric = WORD.matcher(q);
-        while (numeric.find()) if (numeric.group().matches(".*\\d.*") && !compact(body).contains(compact(numeric.group()))) return List.of();
+        while (numeric.find()) if (numeric.group().matches(".*\\d.*") && !compact(body).contains(compact(numeric.group()))) return Match.rejected(Reason.QUESTION_NUMBER_MISMATCH);
         int purposeStart = purposes.stream().mapToInt(p -> {
             var match = p.query().matcher(q);
             return match.find() ? match.start() : q.length();
@@ -52,7 +72,7 @@ final class DocumentClaimRelevance {
         while (matcher.find()) {
             String token = matcher.group();
             if (token.matches(".*\\d.*")) {
-                if (!compact(body).contains(compact(token))) return List.of();
+                if (!compact(body).contains(compact(token))) return Match.rejected(Reason.QUESTION_NUMBER_MISMATCH);
                 continue;
             }
             if (token.matches(".*(신청|가입|해제|해지|수수료|비용|한도|금액|얼마|제외|예외|서류|준비물|시간|어디|어떤|어떻게|필요한|하나요|있나요|쓰나요|가능하|되나요).*")) continue;
@@ -60,23 +80,48 @@ final class DocumentClaimRelevance {
             token = token.replaceFirst("(에서도|에게도|으로는|에는|에도|에서|으로|에게|이라면|이라도|이면|하면|은|는|이|가|을|를|의|에|도)$", "");
             if (token.length() >= 2) anchors.add(token);
         }
-        if (anchors.isEmpty()) return List.of();
+        if (anchors.isEmpty()) return Match.rejected(Reason.NO_ANCHOR);
         // Restrictions must be attributable to the named subject in the title;
         // a passing mention of another service in the body is not enough.
         if (purposes.stream().anyMatch(p -> p.label().equals("이용 제한"))
-                && anchors.stream().filter(anchor -> compact(title).contains(compact(anchor))).count() < Math.min(2, anchors.size())) return List.of();
+                && anchors.stream().filter(anchor -> compact(title).contains(compact(anchor))).count() < Math.min(2, anchors.size())) return Match.rejected(Reason.RESTRICTION_TITLE_MISMATCH);
         int required = Math.min(2, anchors.size());
-        if (anchors.stream().filter(anchor -> searchContext.contains(compact(anchor))).count() < required) return List.of();
+        if (anchors.stream().filter(anchor -> searchContext.contains(compact(anchor))).count() < required) return Match.rejected(Reason.CONTEXT_ANCHOR_MISMATCH);
         // A title enumerating subjects is insufficient to assign an individual
         // claim to one of them: require the claim text itself to identify it.
         boolean singleSubjectSection = !heading.isBlank()
                 && !Pattern.compile("(?:와|과)\\s+|\\s+(?:및|또는)\\s+|[·,/]").matcher(heading).find()
                 && anchors.stream().allMatch(anchor -> compact(heading).contains(compact(anchor)));
         if (Pattern.compile("(?:와|과)\\s+|\\s+(?:및|또는)\\s+|[·,/]").matcher(title).find()
-                && !singleSubjectSection && !anchors.stream().allMatch(anchor -> compact(body).contains(compact(anchor)))) return List.of();
-        return purposes.stream().filter(p -> p.evidence().matcher(body).find())
-                .filter(p -> !p.label().equals("금액·한도") || body.matches("(?s).*\\d.*"))
-                .map(Purpose::label).toList();
+                && !singleSubjectSection && !anchors.stream().allMatch(anchor -> compact(body).contains(compact(anchor)))) return Match.rejected(Reason.MULTI_SUBJECT_UNRESOLVED);
+        List<String> matched = new ArrayList<>();
+        Reason firstFailure = null;
+        for (var purpose : purposes) {
+            Reason failure;
+            if (!purpose.evidence().matcher(body).find()) {
+                failure = switch (purpose.label()) {
+                    case "금액·한도" -> Reason.AMOUNT_EXPRESSION_MISSING;
+                    case "방법" -> Reason.METHOD_EVIDENCE_MISSING;
+                    default -> Reason.PURPOSE_EVIDENCE_MISSING;
+                };
+            } else if (purpose.label().equals("금액·한도") && !body.matches("(?s).*\\d.*")) {
+                failure = Reason.AMOUNT_DIGIT_MISSING;
+            } else {
+                matched.add(purpose.label());
+                continue;
+            }
+            if (firstFailure == null) firstFailure = failure;
+        }
+        return matched.isEmpty() ? Match.rejected(firstFailure) : new Match(List.copyOf(matched), Reason.PURPOSE_MATCH);
+    }
+
+    static Reason candidateReason(boolean knownPurpose, boolean keywordHit, String question, String title,
+                                  String body, String section, String approvedDocumentText) {
+        if (!knownPurpose) return keywordHit ? Reason.KEYWORD_CONFIRMED : Reason.KEYWORD_NOT_CONFIRMED;
+        Reason reason = match(question, title, body, section).reason();
+        if (!reason.accepted() && generalProcedureReference(question, title, approvedDocumentText, body))
+            return Reason.GENERAL_PROCEDURE;
+        return reason;
     }
 
     static List<String> requestedPurposes(String question) {
