@@ -4,17 +4,17 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class DocumentClaimRelevanceTest {
-    // Counterexamples pin current behavior, including false negatives and false positives.
+    // The same inputs are used to compare the original and revised product decisions.
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource(delimiter = '|', value = {
-            "가상상품 금액은?|가상상품|운전자금은 7억 원 이하입니다.|AMOUNT_EXPRESSION_MISSING",
-            "가상상품에 가입하면 어떻게 되나요?|가상상품|기존 거래가 중단됩니다.|METHOD_EVIDENCE_MISSING",
-            "가상상품 한도는?|가상상품|한도는 남은 잔액 이내입니다.|AMOUNT_DIGIT_MISSING",
+            "가상상품 금액은?|가상상품|운전자금은 7억 원 이하입니다.|PURPOSE_MATCH",
+            "가상상품에 가입하면 어떻게 되나요?|가상상품|기존 거래가 중단됩니다.|PURPOSE_MATCH",
+            "가상상품 한도는?|가상상품|한도는 남은 잔액 이내입니다.|PURPOSE_MATCH",
             "가상은행 가상상품 한도는?|가상은행 가상상품|한도는 7만 원입니다.|PURPOSE_MATCH",
-            "가상상품 한도는?|가상상품|한도 안내는 3월에 게시합니다.|PURPOSE_MATCH",
-            "가상상품 한도는?|가상상품|한도 문의는 기관 번호 123으로 합니다.|PURPOSE_MATCH",
+            "가상상품 한도는?|가상상품|한도 안내는 3월에 게시합니다.|AMOUNT_EXPRESSION_MISSING",
+            "가상상품 한도는?|가상상품|한도 문의는 기관 번호 123으로 합니다.|AMOUNT_EXPRESSION_MISSING",
             "가상상품 한도는?|별도상품|별도상품 한도는 7만 원입니다.|CONTEXT_ANCHOR_MISMATCH",
-            "가상상품에 가입하면 어떻게 되나요?|가상상품|앱에서 신청합니다.|PURPOSE_MATCH",
+            "가상상품에 가입하면 어떻게 되나요?|가상상품|앱에서 신청합니다.|PURPOSE_EVIDENCE_MISSING",
             "가상상품 한도는?|가상상품·별도상품|한도는 남은 잔액 이내입니다.|MULTI_SUBJECT_UNRESOLVED",
             "가상상품 7억 한도는?|별도상품|일반 안내입니다.|QUESTION_NUMBER_MISMATCH",
             "가상상품 가입하면 어떤 거래가 차단되나요?|별도상품|가상상품 신규 거래가 차단됩니다.|RESTRICTION_TITLE_MISMATCH",
@@ -26,6 +26,42 @@ class DocumentClaimRelevanceTest {
         var actual = DocumentClaimRelevance.candidateReason(DocumentClaimRelevance.hasKnownPurpose(question),
                 false, question, title, body, null, title + " " + body);
         assertThat(actual).isEqualTo(expected);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource(delimiter = '|', value = {
+            "새봄대출 한도는?|새봄대출|새봄대출은 10억 원 이하입니다.|true",
+            "새봄대출 한도는?|새봄대출|잔여 대출 금액 이내로 제한됩니다.|true",
+            "새봄대출 한도는?|새봄대출|한도 변경은 2027년 1월에 시행됩니다.|false",
+            "새봄대출 한도는?|새봄대출|한도 안내 행사의 참가비는 3만 원 이하입니다.|false",
+            "새봄대출 한도는?|새봄대출|이체 수수료는 5천 원 이하입니다.|false",
+            "새봄대출 한도는?|새봄대출|누적 취급액은 10억 원입니다.|false",
+            "새봄대출 한도는?|새봄대출|가을대출의 한도는 3억 원입니다.|false",
+            "새봄대출 한도는?|새봄대출·가을대출|두 상품의 한도는 각각 1억 원과 2억 원입니다.|false",
+            "새봄대출 한도는?|새봄대출·가을대출|새봄대출과 가을대출의 한도는 각각 1억 원과 2억 원입니다.|false",
+            "새봄대출 한도는?|새봄대출·가을대출|새봄대출은 2억 원 이하입니다.|true",
+            "새봄은행 새봄대출 한도는?|새봄은행 새봄대출|가을은행의 한도는 3억 원입니다.|false",
+            "별빛서비스에 가입한 후 기존 계좌는 어떻게 되나요?|별빛서비스|기존 계좌의 출금이 중단됩니다.|true",
+            "별빛서비스에 가입한 후 기존 계좌는 어떻게 되나요?|별빛서비스|영업점에서 가입을 신청합니다.|false",
+            "별빛서비스 가입 방법은?|별빛서비스|앱에서 가입을 신청합니다.|true",
+            "별빛서비스 가입 방법은?|별빛서비스|가입하면 기존 계좌의 거래가 중단됩니다.|false",
+            "별빛서비스 가입 방법은?|별빛서비스|신청 후 기존 계좌의 출금이 중단됩니다.|false",
+            "별빛서비스에 가입하면 기존 계좌는 어떻게 되나요?|별빛서비스|신규 계좌의 개설이 제한됩니다.|false"
+    })
+    void financialBoundary(String question, String title, String body, boolean shouldPass) {
+        var reason = DocumentClaimRelevance.candidateReason(DocumentClaimRelevance.hasKnownPurpose(question),
+                false, question, title, body, null, title + " " + body);
+        assertThat(reason.accepted()).as("candidate reason %s", reason).isEqualTo(shouldPass);
+    }
+
+    @Test void coverageAndSelectionUseTheSameEvidenceBoundaries() {
+        String question = "새봄대출의 한도는?";
+        for (String body : java.util.List.of("대출은 2억 원 이하입니다.", "잔여 대출 금액 이내로 제한됩니다.")) {
+            assertThat(DocumentClaimRelevance.purposesCoveredByEvidence(question, body)).contains("금액·한도");
+            assertThat(DocumentClaimRelevance.availablePurposes(body)).contains("금액·한도");
+        }
+        assertThat(DocumentClaimRelevance.availablePurposes("한도 공지는 4월에 게시됩니다.")).doesNotContain("금액·한도");
+        assertThat(DocumentClaimRelevance.purposesCoveredByEvidence("별빛서비스 가입 방법은?", "가입하면 거래가 중단됩니다.")).isEmpty();
     }
 
     @Test void purposesComeFromApprovedTextAndDoNotDuplicateMethod() {
