@@ -8,10 +8,38 @@ import java.util.regex.Pattern;
 /** A conservative, deterministic check over the document title and approved claim text only. */
 final class DocumentClaimRelevance {
     private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}]+");
+    private static final Pattern NUMBER_TOKEN = Pattern.compile("[\\p{L}\\p{N}]+(?:\\.\\d[\\p{L}\\p{N}]*)*");
+    private static final Pattern NUMBER_COMMA = Pattern.compile("(?<=\\d),(?=\\d)");
+    private static final String WON = "(?<![\\d.,])[0-9]+(?:,[0-9]{3})*(?:\\.[0-9]+)?\\s*(?:조|억|천만|백만|십만|만|천|백)?\\s*원";
+    private static final String BOUND = "(?:이하|이내|미만|이상|초과|까지)";
+    private static final Pattern SENTENCE_BREAK = Pattern.compile("[;!?\\n]|\\.(?!\\d)");
+    private static final Pattern OTHER_AMOUNT = Pattern.compile("수수료|참가비|연회비|이용료|보증료|누적\\s*취급액");
+    private static final Pattern SUBJECT_LIST = Pattern.compile("(?:와|과)\\s+|\\s+(?:및|또는)\\s+|[·,/]");
+    private static final Pattern AMOUNT_CRITERION = Pattern.compile(
+            "(?:한도|금액)(?:는|은|가|이|:)?\\s*(?:최대\\s*)?" + WON + "(?!금|인|가)"
+            + "|(?:대출|상품|자금)(?:이|가|은|는)?\\s*(?:최대\\s*)?" + WON + "\\s*" + BOUND
+            + "|" + WON + "\\s*" + BOUND + "(?:의|인)?\\s*(?:(?:운전|시설)자금(?:대출)?|신용대출|자금|대출)(?=[을를은는이가]|\\s*$)"
+            + "|^\\s*" + WON + "\\s*" + BOUND + "(?:입니다|이다)?[.\\s]*$"
+            + "|(?:(?:잔여|남은)\\s*(?:대출\\s*)?(?:금액|잔액)|(?:기존\\s*)?대출\\s*잔액)\\s*(?:이내|이하|까지)");
+    private static final Pattern NAMED_SUBJECT = Pattern.compile(
+            "(?<![\\p{L}\\p{N}])([가-힣A-Za-z0-9]+?(대출|상품|계좌|은행|금고|조합|기관|예금|적금))(?=$|[^\\p{L}\\p{N}]|[이가은는을를의와과에])");
+    private static final String AFTER = "\\s*(?:을\\s*)?(?:하면|한\\s*(?:후|뒤)|(?:이후|후)|시(?=\\s|에는|에도|$))";
+    private static final String APPLICATION = "(?:신청|가입)(?!시)(?!(?:\\s*(?:을\\s*)?신청)?" + AFTER + ")";
+    private static final String ACTION_SUFFIX = "(?!" + AFTER + "|\\s*(?:이|가|은|는)?\\s*(?:중단|차단|제한|정지))";
+    private static final Pattern AFTER_ENROLLMENT = Pattern.compile("(?:신청|가입)" + AFTER);
+    private static final String OUTCOME = "어떻게\\s*(?:되|돼|됩|바뀌|달라)";
+    private static final Pattern ASKS_OUTCOME = Pattern.compile(OUTCOME);
+    private static final Pattern EFFECT_QUESTION = Pattern.compile(AFTER_ENROLLMENT.pattern()
+            + "(?:에는|에도|에)?\\s*(?:(?:(?:기존(?:에)?|이미)\\s*)?(?:등록(?:된|한|해\\s*둔)?\\s*)?"
+            + "(?:계좌|거래|출금|이체|조회|이용)(?:은|는|이|가)?\\s*)?" + OUTCOME);
+    private static final Pattern ACCOUNT_CLAUSE = Pattern.compile("[,;.!?\\n]|(?<=(?:되|하|있으)(?:며|지만|고))\\s+");
+    private static final Pattern ACCOUNT_EFFECT = Pattern.compile("(?:계좌|거래|출금|이체|조회|등록).{0,24}"
+            + "(?:(?:제한|중단|차단|정지)(?:됩|된|되|합|하|한)|불가(?:능)?(?:합|하|한|입))");
+    private static final Pattern OTHER_STATE = Pattern.compile("해제|해지|(?:가입|신청)\\s*전");
     private record Purpose(String label, Pattern query, Pattern evidence) {}
     private static final List<Purpose> PURPOSES = List.of(
-            purpose("신청", "신청(?!하면|시|후)|가입(?!하면|시|후)", "신청|가입|접수"),
-            purpose("방법", "어떻게|방법|절차", "신청|접수|절차"),
+            purpose("신청", APPLICATION, "(?:" + APPLICATION + "|접수)" + ACTION_SUFFIX),
+            purpose("방법", "어떻게|방법|절차", "(?:신청|접수|절차)" + ACTION_SUFFIX),
             purpose("해제", "해제|해지", "해제|해지"),
             purpose("비용", "수수료|비용", "수수료|비용"),
             purpose("금액·한도", "한도|금액|얼마", "한도|금액"),
@@ -23,6 +51,38 @@ final class DocumentClaimRelevance {
 
     private static Purpose purpose(String label, String query, String evidence) {
         return new Purpose(label, Pattern.compile(query), Pattern.compile(evidence));
+    }
+
+    // Use the existing restriction purpose in the response; its anchor starts at enrollment.
+    private static final Purpose ENROLLMENT_EFFECT = new Purpose("이용 제한", EFFECT_QUESTION, ACCOUNT_EFFECT);
+
+    private static boolean evidenceMatches(Purpose purpose, String body, String question) {
+        if (purpose.label().equals("금액·한도")) {
+            return SENTENCE_BREAK.splitAsStream(body).anyMatch(sentence ->
+                    !OTHER_AMOUNT.matcher(sentence).find() && AMOUNT_CRITERION.matcher(sentence).find());
+        }
+        if (purpose == ENROLLMENT_EFFECT) {
+            boolean existing = question.contains("기존") || question.contains("이미");
+            return SENTENCE_BREAK.splitAsStream(body).filter(sentence -> !OTHER_STATE.matcher(sentence).find())
+                    .flatMap(ACCOUNT_CLAUSE::splitAsStream)
+                    .anyMatch(clause -> ACCOUNT_EFFECT.matcher(clause).find() && (!existing
+                            || (!clause.contains("신규") && !clause.contains("새로")
+                            && (clause.contains("기존") || clause.contains("이미 등록")))));
+        }
+        return purpose.evidence().matcher(body).find();
+    }
+
+    private static boolean conflictingAmountSubject(String question, String body, String scopedText) {
+        var requested = NAMED_SUBJECT.matcher(question);
+        while (requested.find()) {
+            if (scopedText != null && !scopedText.contains(compact(requested.group(1)))) return true;
+            var subjects = NAMED_SUBJECT.matcher(body);
+            while (subjects.find()) {
+                if (requested.group(2).equals(subjects.group(2)) && !requested.group(1).equals(subjects.group(1)))
+                    return true;
+            }
+        }
+        return false;
     }
 
     static boolean supports(String question, String title, String body) {
@@ -61,8 +121,12 @@ final class DocumentClaimRelevance {
         String searchContext = compact(title + " " + heading + " " + body);
         List<Purpose> purposes = matchingPurposes(q);
         if (purposes.isEmpty()) return Match.rejected(Reason.NO_KNOWN_PURPOSE);
-        var numeric = WORD.matcher(q);
-        while (numeric.find()) if (numeric.group().matches(".*\\d.*") && !compact(body).contains(compact(numeric.group()))) return Match.rejected(Reason.QUESTION_NUMBER_MISMATCH);
+        var numeric = NUMBER_TOKEN.matcher(NUMBER_COMMA.matcher(q).replaceAll(""));
+        while (numeric.find()) {
+            String token = numeric.group();
+            if (token.matches(".*\\d.*") && !containsNumberToken(body, token))
+                return Match.rejected(Reason.QUESTION_NUMBER_MISMATCH);
+        }
         int purposeStart = purposes.stream().mapToInt(p -> {
             var match = p.query().matcher(q);
             return match.find() ? match.start() : q.length();
@@ -71,10 +135,7 @@ final class DocumentClaimRelevance {
         List<String> anchors = new ArrayList<>();
         while (matcher.find()) {
             String token = matcher.group();
-            if (token.matches(".*\\d.*")) {
-                if (!compact(body).contains(compact(token))) return Match.rejected(Reason.QUESTION_NUMBER_MISMATCH);
-                continue;
-            }
+            if (token.matches(".*\\d.*")) continue; // Already checked against the evidence above.
             if (token.matches(".*(신청|가입|해제|해지|수수료|비용|한도|금액|얼마|제외|예외|서류|준비물|시간|어디|어떤|어떻게|필요한|하나요|있나요|쓰나요|가능하|되나요).*")) continue;
             if (token.equals("이용") || token.matches("기능(이|은|을|의|도)?")) continue;
             token = token.replaceFirst("(에서도|에게도|으로는|에는|에도|에서|으로|에게|이라면|이라도|이면|하면|은|는|이|가|을|를|의|에|도)$", "");
@@ -90,22 +151,26 @@ final class DocumentClaimRelevance {
         // A title enumerating subjects is insufficient to assign an individual
         // claim to one of them: require the claim text itself to identify it.
         boolean singleSubjectSection = !heading.isBlank()
-                && !Pattern.compile("(?:와|과)\\s+|\\s+(?:및|또는)\\s+|[·,/]").matcher(heading).find()
+                && !SUBJECT_LIST.matcher(heading).find()
                 && anchors.stream().allMatch(anchor -> compact(heading).contains(compact(anchor)));
-        if (Pattern.compile("(?:와|과)\\s+|\\s+(?:및|또는)\\s+|[·,/]").matcher(title).find()
+        boolean multipleSubjects = SUBJECT_LIST.matcher(title).find();
+        if (multipleSubjects
                 && !singleSubjectSection && !anchors.stream().allMatch(anchor -> compact(body).contains(compact(anchor)))) return Match.rejected(Reason.MULTI_SUBJECT_UNRESOLVED);
         List<String> matched = new ArrayList<>();
         Reason firstFailure = null;
         for (var purpose : purposes) {
             Reason failure;
-            if (!purpose.evidence().matcher(body).find()) {
+            if (purpose.label().equals("금액·한도") && multipleSubjects && body.contains("각각")) {
+                failure = Reason.MULTI_SUBJECT_UNRESOLVED;
+            } else if (purpose.label().equals("금액·한도") && conflictingAmountSubject(q, body, searchContext)) {
+                failure = Reason.CONTEXT_ANCHOR_MISMATCH;
+            } else if (!evidenceMatches(purpose, body, q)) {
                 failure = switch (purpose.label()) {
-                    case "금액·한도" -> Reason.AMOUNT_EXPRESSION_MISSING;
+                    case "금액·한도" -> purpose.evidence().matcher(body).find() && !body.matches("(?s).*\\d.*")
+                            ? Reason.AMOUNT_DIGIT_MISSING : Reason.AMOUNT_EXPRESSION_MISSING;
                     case "방법" -> Reason.METHOD_EVIDENCE_MISSING;
                     default -> Reason.PURPOSE_EVIDENCE_MISSING;
                 };
-            } else if (purpose.label().equals("금액·한도") && !body.matches("(?s).*\\d.*")) {
-                failure = Reason.AMOUNT_DIGIT_MISSING;
             } else {
                 matched.add(purpose.label());
                 continue;
@@ -131,25 +196,30 @@ final class DocumentClaimRelevance {
 
     private static List<Purpose> matchingPurposes(String question) {
         List<Purpose> matched = PURPOSES.stream().filter(p -> p.query().matcher(question).find()).toList();
+        if (matched.size() == 1 && matched.getFirst().label().equals("방법")
+                && AFTER_ENROLLMENT.matcher(question).find() && ASKS_OUTCOME.matcher(question).find()) {
+            return EFFECT_QUESTION.matcher(question).find() ? List.of(ENROLLMENT_EFFECT) : List.of();
+        }
         return matched.size() > 1 ? matched.stream().filter(p -> !p.label().equals("방법")).toList() : matched;
     }
 
     static boolean hasKnownPurpose(String question) {
-        return question != null && PURPOSES.stream().anyMatch(p -> p.query().matcher(question).find());
+        // A conditional enrollment question with an unsupported effect must not fall back to keyword-only evidence.
+        return question != null && (AFTER_ENROLLMENT.matcher(question).find()
+                || PURPOSES.stream().anyMatch(p -> p.query().matcher(question).find()));
     }
 
     static List<String> purposesCoveredByEvidence(String question, String body) {
         if (question == null || body == null) return List.of();
-        return matchingPurposes(question).stream().filter(p -> p.evidence().matcher(body).find())
-                .filter(p -> !p.label().equals("금액·한도") || body.matches("(?s).*\\d.*"))
+        return matchingPurposes(question).stream().filter(p -> evidenceMatches(p, body, question))
+                .filter(p -> !p.label().equals("금액·한도") || !conflictingAmountSubject(question, body, null))
                 .map(Purpose::label).toList();
     }
 
     /** Labels are existing general question purposes, supported by this approved text. */
     static List<String> availablePurposes(String body) {
         if (body == null) return List.of();
-        var labels = PURPOSES.stream().filter(p -> p.evidence().matcher(body).find())
-                .filter(p -> !p.label().equals("금액·한도") || body.matches("(?s).*\\d.*"))
+        var labels = PURPOSES.stream().filter(p -> evidenceMatches(p, body, ""))
                 .map(Purpose::label).distinct().toList();
         return labels.contains("신청") ? labels.stream().filter(label -> !label.equals("방법")).toList() : labels;
     }
@@ -157,7 +227,7 @@ final class DocumentClaimRelevance {
     /** Return general procedural evidence as a document reference, not a product eligibility decision. */
     static boolean generalProcedureReference(String question, String title, String approvedDocumentText, String body) {
         if (question == null || title == null || approvedDocumentText == null || body == null) return false;
-        if (!Pattern.compile("(?:와|과)\\s+|\\s+(?:및|또는)\\s+|[·,/]").matcher(title).find()) return false;
+        if (!SUBJECT_LIST.matcher(title).find()) return false;
         List<String> requested = requestedPurposes(question);
         if (requested.isEmpty() || requested.stream().anyMatch(p -> !List.of("신청", "방법", "필요 서류").contains(p))) return false;
         if (Pattern.compile("[0-9,]|제외|예외|한도|금액|기간|조건|이상|이하|초과|미만|대상|제한|차단|불가|전용|일부|만\\s*(?:신청|가능|해당|이용|제공)").matcher(body).find()) return false;
@@ -173,6 +243,13 @@ final class DocumentClaimRelevance {
             }
         }
         return PURPOSES.stream().filter(p -> requested.contains(p.label())).anyMatch(p -> p.evidence().matcher(body).find());
+    }
+
+    private static boolean containsNumberToken(String body, String token) {
+        String start = Character.isDigit(token.charAt(0)) ? "(?<!\\d)(?<!\\d\\.)" : "";
+        String end = Character.isDigit(token.charAt(token.length() - 1)) ? "(?!\\d|\\.\\d)" : "";
+        String text = NUMBER_COMMA.matcher(body.toLowerCase(Locale.ROOT)).replaceAll("").replaceAll("\\s+", "");
+        return Pattern.compile(start + Pattern.quote(token) + end).matcher(text).find();
     }
 
     private static String compact(String value) { return value.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]", ""); }

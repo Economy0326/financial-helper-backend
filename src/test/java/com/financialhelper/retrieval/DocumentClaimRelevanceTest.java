@@ -64,6 +64,29 @@ class DocumentClaimRelevanceTest {
         assertThat(DocumentClaimRelevance.purposesCoveredByEvidence("별빛서비스 가입 방법은?", "가입하면 거래가 중단됩니다.")).isEmpty();
     }
 
+    @Test void incidentalAmountsAndOtherAccountStatesCannotSupplyTheRequestedLimitOrEffect() {
+        assertThat(DocumentClaimRelevance.supports("새봄대출 한도는?", "새봄대출", "5천 원 이하의 대출 수수료를 면제합니다.")).isFalse();
+        assertThat(DocumentClaimRelevance.supports("새봄대출 한도는?", "새봄대출", "5천 원 이하의 대출 이자를 지원합니다.")).isFalse();
+        assertThat(DocumentClaimRelevance.supports("초록 대출 한도는?", "초록·보라 대출", "초록 및 보라 대출 한도는 각각 2억 원과 3억 원입니다.")).isFalse();
+        String workingCapital = "2억 원 이하의 운전자금대출을 취급합니다.";
+        assertThat(DocumentClaimRelevance.supports("운전자금대출 금액은?", "운전자금대출", workingCapital)).isTrue();
+        assertThat(DocumentClaimRelevance.supports("새봄대출 금액은?", "새봄대출", workingCapital)).isFalse();
+        assertThat(DocumentClaimRelevance.match("새봄대출 1억 한도는?", "새봄대출", "새봄대출은 11억 원 이하입니다.", null).reason())
+                .isEqualTo(DocumentClaimRelevance.Reason.QUESTION_NUMBER_MISMATCH);
+        assertThat(DocumentClaimRelevance.supports("새봄은행 일반 대출 한도는?", "가을은행 일반 대출", "대출 한도는 2억 원입니다.")).isFalse();
+        String question = "별빛서비스에 가입하면 기존 계좌는 어떻게 되나요?";
+        assertThat(DocumentClaimRelevance.supports(question, "별빛서비스", "기존 계좌는 유지되며 신규 계좌의 개설이 제한됩니다.")).isFalse();
+        assertThat(DocumentClaimRelevance.supports(question, "별빛서비스", "신규 등록은 차단되며 기존 계좌의 출금도 중단됩니다.")).isTrue();
+        assertThat(DocumentClaimRelevance.supports(question, "별빛서비스", "기존 계좌의 거래 중단을 예방하기 위한 안내입니다.")).isFalse();
+        assertThat(DocumentClaimRelevance.supports(question, "별빛서비스", "해제 후 기존 계좌의 거래가 중단됩니다.")).isFalse();
+        assertThat(DocumentClaimRelevance.supports("별빛서비스 가입 방법은?", "별빛서비스", "가입하면 신규 계좌 신청이 제한됩니다.")).isFalse();
+        for (String unsupported : java.util.List.of("별빛서비스 가입 후 환율 전망은?", "별빛서비스에 가입하면 환율은 어떻게 되나요?")) {
+            String body = "앱에서 가입을 신청합니다.";
+            assertThat(DocumentClaimRelevance.candidateReason(DocumentClaimRelevance.hasKnownPurpose(unsupported),
+                    true, unsupported, "별빛서비스", body, null, body)).isEqualTo(DocumentClaimRelevance.Reason.NO_KNOWN_PURPOSE);
+        }
+    }
+
     @Test void purposesComeFromApprovedTextAndDoNotDuplicateMethod() {
         assertThat(DocumentClaimRelevance.availablePurposes("앱에서 신청하고 필요한 서류를 제출합니다."))
                 .contains("신청", "필요 서류").doesNotContain("방법");

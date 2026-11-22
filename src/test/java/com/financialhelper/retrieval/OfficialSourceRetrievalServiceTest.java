@@ -52,8 +52,13 @@ class OfficialSourceRetrievalServiceTest {
                 kureRuntime, sourceChunkRepository);
     }
 
-    @Test
-    void observesBothBranchesAndPreFilterRanksInOneProductRequest() {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource(delimiter = '|', value = {
+            "가상상품 수수료가 있나요?|기존 수수료를 비교하세요.|다른상품|서류를 제출하세요.|CONTEXT_ANCHOR_MISMATCH",
+            "가상상품 한도는?|운전자금은 2억 원 이하입니다.|가상상품|한도 변경은 3월에 공지합니다.|AMOUNT_EXPRESSION_MISSING"
+    })
+    void observesBothBranchesAndPreFilterRanksInOneProductRequest(String question, String acceptedBody, String otherTitle,
+            String rejectedBody, DocumentClaimRelevance.Reason rejection) {
         var id = UUID.randomUUID();
         var keep = UUID.randomUUID();
         var drop = UUID.randomUUID();
@@ -62,12 +67,11 @@ class OfficialSourceRetrievalServiceTest {
         when(gen.getStatus()).thenReturn(RetrievalGenerationStatus.READY);
         when(activeGeneration.current()).thenReturn(Optional.of(gen));
         var document = UUID.randomUUID();
-        var relevant = new RetrievalCorpusSnapshotService.EligibleChunk(keep, "기존 수수료를 비교하세요.", document, 1,
+        var relevant = new RetrievalCorpusSnapshotService.EligibleChunk(keep, acceptedBody, document, 1,
                 null, null, "{}", "합성 기관", "가상상품", null, null, null, "loc", "url", "fixture", null, true);
-        var unrelated = new RetrievalCorpusSnapshotService.EligibleChunk(drop, "서류를 제출하세요.", UUID.randomUUID(), 1,
-                null, null, "{}", "합성 기관", "다른상품", null, null, null, "loc", "url", "fixture", null, true);
+        var unrelated = new RetrievalCorpusSnapshotService.EligibleChunk(drop, rejectedBody, UUID.randomUUID(), 1,
+                null, null, "{}", "합성 기관", otherTitle, null, null, null, "loc", "url", "fixture", null, true);
         when(corpusSnapshot.readyChunks(id)).thenReturn(List.of(relevant, unrelated));
-        String question = "가상상품 수수료가 있나요?";
         when(kureRuntime.query(new KureRuntimeClient.KureRuntimeQueryRequest(id, question, 100, java.util.Set.of(keep, drop))))
                 .thenReturn(new KureRuntimeClient.KureRuntimeQueryResult(id, List.of(
                         new KureRuntimeClient.KureRuntimeQueryResult.Hit(drop, 1, .9, id),
@@ -93,7 +97,7 @@ class OfficialSourceRetrievalServiceTest {
         assertThat(trace.excluded()).containsExactly(trace.eligible().getLast());
         assertThat(trace.decisions()).containsExactly(
                 new DocumentSearchTrace.Decision(keep, DocumentClaimRelevance.Reason.PURPOSE_MATCH),
-                new DocumentSearchTrace.Decision(drop, DocumentClaimRelevance.Reason.CONTEXT_ANCHOR_MISMATCH));
+                new DocumentSearchTrace.Decision(drop, rejection));
         var ordinary = service.searchDocumentClaims(question);
         assertThat(ordinary.candidates()).extracting(OfficialEvidenceCandidate::sourceChunkId)
                 .containsExactlyElementsOf(trace.accepted().stream().map(DocumentSearchTrace.ClaimChunk::chunk).toList());
