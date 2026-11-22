@@ -1,0 +1,4 @@
+id,question,gold_scope,gold_claim_ids,origin,split
+H01,,answerable,,independent,holdout
+H02,,answerable,,independent,holdout
+H03,,no_approved_answer,,independent,holdout

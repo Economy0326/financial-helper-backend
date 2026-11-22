@@ -32,3 +32,81 @@ python -B scripts/evaluation/ranking_metrics.py score --corpus <적격ID.json> -
 | 미지원 질문의 확정 답변 | 미지원 문항의 유효 최종 응답 중 실제 근거를 반환한 비율 |
 
 다중 정답 지표는 적격 집합 전체를 판정한 답변 가능 문항만 집계한다. 유효하게 관측한 빈 순위는 0점이다. 오류·타임아웃·미실행은 결측으로 보존한다. 최종 자격이 바뀐 STALE과 Generation 미확인도 제품 지표에서 제외한다. 질문별 통과·차단 수, 단계별 상태 빈도와 지표별 실제 분모 `n`을 함께 확인한다. 전후 비교에서는 동일 문항·분할·적격 집합·실행 조건을 맞추고 누락·장애 분모를 대조한다.
+
+## 개선 전 기준선 파일럿
+
+| 분할 | 질문 | 사람이 살필 경계 |
+| --- | --- | --- |
+| 개발 | Q01 개인사업자 대출 이용 시간 | 명확한 질문의 시간·영업일 조건 |
+| 개발 | Q03 개인사업자 대출 갈아타기 금액 | 알려진 차단 사례. 상품과 자금 용도가 같은지 확인 |
+| 개발 | Q06 여신거래 안심차단 신청·해제 | 두 절차를 각각 뒷받침하는 복수 근거 검토 |
+| 개발 | Q14 상호금융권 예금보호 한도 | 금액이 같아도 기관 범위가 다른 근거 구분 |
+| 개발 | Q16 오픈뱅킹 차단 가입 후 기존 계좌 | 알려진 차단 사례. 신청 절차와 가입 효과 구분 |
+| 개발 | Q25 주담대·전세대출 갈아타기 한도 | 알려진 차단 사례. 상대 한도와 두 상품의 범위 구분 |
+| 개발 | Q29 비트코인 가격 전망 | 승인된 근거로 답할 수 없는 질문 |
+| 독립 검증 | H01, H02, H03 | 개발에 쓰지 않은 독립 질문. 답변 가능한 단일 목적 1개, 복수 조건 1개, 미지원 1개 |
+
+7 × 41 = 287개 개발 판정, 3 × 41 = 123개 holdout 판정이다. 기존 30개 전수는 1,230개이고 이 파일럿의 신규 3개까지 전부 포함하면 1,353개다. holdout 담당자는 과거 검색 결과와 개발용 오답 분석을 보지 않고 문항을 작성한다. `pilot_holdout_template.csv` 사본의 빈 질문을 비공개 위치에서 채운다. 문장 중복 검사는 독립 작성 여부를 증명하지 않으므로 작성 이력은 담당자가 확인한다.
+
+**판정 방법.** 순위를 보지 않고 원문·문맥·조건·예외를 읽는다. 질문의 일부 목적을 직접 뒷받침하는 Claim도 관련으로 판정할 수 있다. 단위·기관·상품·시점이 일치하는지 확인한다. 견해가 갈리면 합의할 때까지 보류한다. 검토 파일의 열은 `question_id,claim_id,judgment,source,reason_code,review_status`다.
+
+| 검토 상태 | 판정과 근거 기입 |
+| --- | --- |
+| PENDING / DEFERRED | UNJUDGED. 출처와 사유 코드는 비운다 |
+| REVIEWED | RELEVANT 또는 IRRELEVANT, 출처 HUMAN. 직접 근거 DIRECT, 적용 조건 CONDITION, 예외 EXCEPTION, 상품·목적·기관 불일치 WRONG_PRODUCT / WRONG_PURPOSE / WRONG_INSTITUTION, 조건 불일치 CONDITION_MISMATCH, 근거 없음 NO_EVIDENCE 중 선택 |
+
+**격리 환경 준비.** 다음 명령은 실측 승인을 받은 뒤 Windows Backend 저장소 루트에서 실행한다. Docker Desktop에 `postgres:16-alpine`, Java 21, Python 3.11 이상과 psutil, KURE 런타임 패키지, 로컬에 캐시된 고정 모델이 필요하다.
+
+```powershell
+powershell.exe -NoProfile -File .\scripts\local\run-synthetic-card-evidence-test.ps1 -BaselineWorkspace
+```
+
+새 셸에는 라벨이 붙은 tmpfs DB의 접속 환경변수와 임시 CPU KURE 주소가 설정된다. 셸 종료 시 이 실행에서 만든 컨테이너·인덱스가 정리된다. 이 세션에서만 다음 준비를 수행한다.
+
+1. 보관 담당자가 확인한 **비공개 평가 전용 DB 복원본**을 확보한다. 2026-11-20의 스키마, 문서·권리·검토 결정·인덱싱 매핑과 활성 포인터가 같은 자료여야 한다. 개인 계정·상담·세션을 담은 시연 DB 전체 백업을 기본 입력으로 쓰지 않는다. 승인된 PostgreSQL custom-format 아카이브라면 아래 명령으로 새 컨테이너에만 복원할 수 있다. `FH_PRIVATE_DB_ARCHIVE`는 보관자가 지정한 파일 경로다.
+
+```powershell
+docker cp "$env:FH_PRIVATE_DB_ARCHIVE" "${env:FH_TEST_CONTAINER_ID}:/var/lib/postgresql/data/baseline.dump"
+if ($LASTEXITCODE -ne 0) { throw 'Archive copy failed' }
+docker exec $env:FH_TEST_CONTAINER_ID pg_restore --exit-on-error --single-transaction --no-owner --no-acl -U $env:TEST_DB_USERNAME -d $env:POSTGRES_DB /var/lib/postgresql/data/baseline.dump
+if ($LASTEXITCODE -ne 0) { throw 'Isolated restore failed' }
+```
+
+2. 보관된 같은 Generation의 KURE 디렉터리 사본을 `$env:FH_BASELINE_INDEX_ROOT\<Generation UUID>`에 둔다. 매니페스트와 실제 인덱스 파일 모두 필요하다. 원본과 사본은 물리적으로 분리한다. 복원본이 없거나 준비 중 오류가 나면 이 셸을 종료한다. 새 READY 실행으로 과거 기준선을 대체할 수 없다.
+3. 아래 `$work`는 현재 사용자만 접근할 수 있는 기존 Git 외부 디렉터리로 지정한다. 출력 하위 폴더는 실행마다 새로 만든다. inspect는 검색 없이 실제 Spring 적격 집합과 KURE 준비 상태를 확인한다. Flyway는 꺼진 상태이고 스키마는 validate로 확인한다.
+
+```powershell
+$work = Read-Host '비공개 평가 디렉터리의 절대 경로'
+$env:FH_BASELINE_GENERATION = 'ae25453b-0d2c-46a2-9c9d-3234c6d7cd51'
+$env:FH_BASELINE_REVISION = '3'
+$env:FH_BASELINE_MODE = 'inspect'
+$env:FH_BASELINE_OUTPUT = Join-Path $work 'inspect'
+.\gradlew.bat test --rerun --offline --tests '*IsolatedRetrievalBaselineTest'
+if ($LASTEXITCODE -ne 0) { throw 'Environment inspection failed' }
+$env:FH_BASELINE_CORPUS = Join-Path $env:FH_BASELINE_OUTPUT 'corpus.json'
+python -B scripts/evaluation/baseline.py sheet --corpus "$env:FH_BASELINE_CORPUS" --output-dir "$work\sheet"
+```
+
+4. `sheet\judgments.csv` 사본을 사람이 검토해 `reviewed.csv`로 보관한다. 독립 문항 파일을 `holdout.csv`로 준비한다. 입력 잠금에는 두 입력과 환경, 점수 계산 코드, RRF, 계측기 해시가 들어간다. 평가 전에 남은 보류 항목을 확인한다. 해당 문항의 다중 정답 지표는 `NOT_YET_JUDGED`, 집계 분모가 0이면 JSON 값은 `null`이다.
+
+```powershell
+$env:FH_BASELINE_HOLDOUT = Join-Path $work 'holdout.csv'
+$env:FH_BASELINE_SHEET = Join-Path $work 'reviewed.csv'
+python -B scripts/evaluation/baseline.py lock --corpus "$env:FH_BASELINE_CORPUS" --holdout "$env:FH_BASELINE_HOLDOUT" --judgments "$env:FH_BASELINE_SHEET" --output-dir "$work\lock"
+if ($LASTEXITCODE -ne 0) { throw 'Input lock failed' }
+$env:FH_BASELINE_LOCK = Join-Path $work 'lock\lock.json'
+```
+
+5. **실측 승인 후** 아래 명령을 실행한다. Gradle 테스트 JVM 안에서 익명 컨트롤러와 제품 검색 경로를 호출한다. Python은 Docker·DB·두 서비스·Generation을 검증하고 전용 파이프로 그 JVM과만 통신한다. 각 요청 전후에 프로세스와 revision을 확인한다. 기존 REST 평가의 독립 FTS SQL은 사용하지 않는다.
+
+```powershell
+$env:FH_BASELINE_MODE = 'capture'
+$env:FH_APPROVE_BASELINE_CAPTURE = 'true'
+$env:FH_BASELINE_OUTPUT = Join-Path $work 'before'
+try { .\gradlew.bat test --rerun --offline --tests '*IsolatedRetrievalBaselineTest' }
+finally { Remove-Item Env:FH_APPROVE_BASELINE_CAPTURE -ErrorAction SilentlyContinue }
+```
+
+전후 실행은 동일한 `lock.json`, 판정표, 질문, 환경을 사용하고 출력 폴더만 분리한다. Git SHA는 각 `run.json`에서 확인한다. `result.json`의 실패 여부와 문항별 오류를 먼저 보고, 세 원시 순위와 필터 이후·제품 최종 지표는 각각 해석한다. 상태가 FAILED인 실행은 완전한 비교 기준선으로 사용하지 않는다.
+
+`traces.jsonl`의 `elapsed_ns`는 JVM 안에서 컨트롤러 호출과 계측에 걸린 시간이다. Docker·사전 검사·파이프 전송·점수 계산 시간은 제외한다. 같은 호스트와 CPU 설정, 유휴 조건, 질문 순서를 사용하며 첫 요청을 포함한다. 표본 10건의 지연은 탐색적 관측으로 해석한다. 기본 tmpfs는 256 MiB이므로 비공개 복원본과 복원된 DB가 함께 들어갈 여유도 사전에 확인한다.

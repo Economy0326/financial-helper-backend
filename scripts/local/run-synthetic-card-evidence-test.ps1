@@ -1,6 +1,6 @@
-param([switch]$FullSuite, [switch]$DepositPdf, [switch]$SixTopicPreflight, [switch]$CandidateDecision, [switch]$VerificationRecords, [switch]$VerifiedDecision, [switch]$R1BReviewerAuth, [switch]$R1BReady, [switch]$R1BReport, [switch]$R3A, [switch]$R3BScenario, [switch]$R3BScenarioReport, [switch]$R3UI, [switch]$FscPreview, [switch]$BatchReady, [switch]$DocumentReview)
+param([switch]$FullSuite, [switch]$DepositPdf, [switch]$SixTopicPreflight, [switch]$CandidateDecision, [switch]$VerificationRecords, [switch]$VerifiedDecision, [switch]$R1BReviewerAuth, [switch]$R1BReady, [switch]$R1BReport, [switch]$R3A, [switch]$R3BScenario, [switch]$R3BScenarioReport, [switch]$R3UI, [switch]$FscPreview, [switch]$BatchReady, [switch]$DocumentReview, [switch]$BaselineWorkspace)
 $ErrorActionPreference = 'Stop'
-if (([int][bool]$FullSuite + [int][bool]$DepositPdf + [int][bool]$SixTopicPreflight + [int][bool]$CandidateDecision + [int][bool]$VerificationRecords + [int][bool]$VerifiedDecision + [int][bool]$R1BReviewerAuth + [int][bool]$R1BReady + [int][bool]$R1BReport + [int][bool]$R3A + [int][bool]$R3BScenario + [int][bool]$R3BScenarioReport + [int][bool]$R3UI + [int][bool]$FscPreview + [int][bool]$BatchReady + [int][bool]$DocumentReview) -gt 1) {
+if (([int][bool]$FullSuite + [int][bool]$DepositPdf + [int][bool]$SixTopicPreflight + [int][bool]$CandidateDecision + [int][bool]$VerificationRecords + [int][bool]$VerifiedDecision + [int][bool]$R1BReviewerAuth + [int][bool]$R1BReady + [int][bool]$R1BReport + [int][bool]$R3A + [int][bool]$R3BScenario + [int][bool]$R3BScenarioReport + [int][bool]$R3UI + [int][bool]$FscPreview + [int][bool]$BatchReady + [int][bool]$DocumentReview + [int][bool]$BaselineWorkspace) -gt 1) {
     throw 'Choose one test mode'
 }
 if ($R1BReviewerAuth -or $R1BReady -or $R1BReport -or $R3A -or $R3BScenario -or $R3BScenarioReport -or $R3UI -or $FscPreview -or $BatchReady -or $DocumentReview) {
@@ -13,6 +13,21 @@ if ($DepositPdf -and (-not $env:DEPOSIT_PDF_PREFLIGHT_PATH -or
     throw 'DEPOSIT_PDF_PREFLIGHT_PATH must point to a verified local PDF'
 }
 $run = [guid]::NewGuid().ToString('N')
+if ($BaselineWorkspace) {
+    $tempDirectory = Get-Item -LiteralPath $env:TEMP -ErrorAction Stop
+    for ($dir = $tempDirectory; $null -ne $dir; $dir = $dir.Parent) {
+        if (($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+            (Test-Path -LiteralPath (Join-Path $dir.FullName '.git')) -or
+            ((Test-Path -LiteralPath (Join-Path $dir.FullName 'HEAD')) -and
+             (Test-Path -LiteralPath (Join-Path $dir.FullName 'objects')))) {
+            throw 'Baseline TEMP must be outside Git and use an unlinked directory'
+        }
+    }
+    $env:DOCKER_HOST = 'npipe:////./pipe/docker_engine'
+    Remove-Item Env:DOCKER_CONTEXT, Env:FH_BASELINE_MODE, Env:FH_APPROVE_BASELINE_CAPTURE -ErrorAction SilentlyContinue
+    $env:AI_ENABLED = 'false'
+    $env:LAW_OPEN_API_ENABLED = 'false'
+}
 $name = 'fh-isolated-' + $run
 $env:POSTGRES_DB = 'fh_test_' + $run
 $env:POSTGRES_USER = 'fh_user_' + $run.Substring(0, 12)
@@ -53,20 +68,19 @@ try {
         Start-Sleep -Seconds 1
     }
     if (-not $ready) { throw 'Temporary PostgreSQL did not become ready' }
-    if ($DepositPdf -or $SixTopicPreflight -or (($R3UI -or $BatchReady) -and $env:FH_R4B2_REAL_KURE -eq 'true')) {
-        $indexRoot = Join-Path $env:TEMP ('fh-isolated-kure-' + $run)
-        New-Item -ItemType Directory -Path $indexRoot -ErrorAction Stop | Out-Null
+    if ($BaselineWorkspace -or $DepositPdf -or $SixTopicPreflight -or (($R3UI -or $BatchReady) -and $env:FH_R4B2_REAL_KURE -eq 'true')) {
+        $indexRoot = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP ('fh-isolated-kure-' + $run)) -ErrorAction Stop).FullName
         $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
         $listener.Start()
         $kurePort = $listener.LocalEndpoint.Port
         $listener.Stop()
         $kureOut = Join-Path $indexRoot 'runtime.out'
         $kureErr = Join-Path $indexRoot 'runtime.err'
-        if (($R3UI -or $BatchReady) -and $env:FH_R4B2_REAL_KURE -eq 'true') {
+        if ($BaselineWorkspace -or (($R3UI -or $BatchReady) -and $env:FH_R4B2_REAL_KURE -eq 'true')) {
             $env:HF_HUB_OFFLINE = '1'; $env:TRANSFORMERS_OFFLINE = '1'; $env:KURE_DEVICE = 'cpu'
         }
         $kureProcess = Start-Process -FilePath (Get-Command python.exe).Source `
-            -ArgumentList @('retrieval_runtime/runtime.py','--host','127.0.0.1','--port',"$kurePort",'--index-root',$indexRoot) `
+            -ArgumentList @('retrieval_runtime/runtime.py','--host','127.0.0.1','--port',"$kurePort",'--index-root',('"' + $indexRoot + '"')) `
             -WorkingDirectory (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path `
             -WindowStyle Hidden -RedirectStandardOutput $kureOut -RedirectStandardError $kureErr -PassThru
         $kureReady = $false
@@ -87,7 +101,12 @@ try {
     }
     Push-Location (Join-Path $PSScriptRoot '../..')
     try {
-        if ($FullSuite) {
+        if ($BaselineWorkspace) {
+            $env:FH_BASELINE_INDEX_ROOT = $indexRoot
+            Write-Output 'Isolated baseline workspace ready. Provision the approved private fixture in this shell; exit releases this workspace.'
+            & powershell.exe -NoLogo -NoProfile
+            $result = $LASTEXITCODE
+        } elseif ($FullSuite) {
             & .\gradlew.bat test --no-daemon
             $result = $LASTEXITCODE
             if ($result -eq 0) {
