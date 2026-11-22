@@ -12,10 +12,12 @@ from evaluation_run import MODEL, REVISION, REPO, read_input, require
 
 DIGESTS = ("eligible_sha256", "index_manifest_sha256", "index_files_sha256",
            "development_sha256", "holdout_sha256")
+THREE_SPLIT_DIGESTS = ("regression_sha256", "documents_by_claim_sha256")
 IDENTITY = ("generation", "revision", "documents", "claims", "model", "model_revision",
             "tokenizer", "tokenizer_revision", *DIGESTS[:3])
 FIELDS = {*IDENTITY, *DIGESTS, "dataset_id", "dataset_version", "evaluation_commit", "rrf_k", "tie_break", "top_k"}
 EVALUATOR_FILES = (
+    "scripts/evaluation/trace_diagnostics.py",
     "scripts/evaluation/baseline.py", "scripts/evaluation/baseline_spec.py", "scripts/evaluation/ranking_metrics.py",
     "docs/evaluation-v3-20261120/evaluation_run.py", "docs/evaluation-v3-20261120/isolated_services.py",
     "src/test/java/com/financialhelper/retrieval/IsolatedRetrievalBaselineTest.java",
@@ -37,14 +39,15 @@ def load(profile, path, approved_digest):
     data = Path(path).read_bytes()
     require(hashlib.sha256(data).hexdigest() == approved_digest, "approved spec SHA-256 mismatch")
     spec = json.loads(data)
-    require(isinstance(spec, dict) and spec.keys() in (FIELDS, FIELDS | {"regression_sha256"}), "unknown or missing spec fields")
+    require(isinstance(spec, dict) and spec.keys() in (FIELDS, FIELDS.union(THREE_SPLIT_DIGESTS)), "unknown or missing spec fields")
     for key in ("dataset_id", "dataset_version"):
         require(isinstance(spec[key], str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,47}", spec[key]),
                 "invalid dataset identifier/version")
     require(str(UUID(spec["generation"])) == spec["generation"], "invalid generation UUID")
     require(all(type(spec[k]) is int for k in ("documents", "claims", "revision", "top_k", "rrf_k"))
             and 0 < spec["documents"] <= spec["claims"] and spec["revision"] >= 0, "invalid corpus counts or revision")
-    require(all(re.fullmatch("[0-9a-f]{64}", spec[k]) for k in DIGESTS + (("regression_sha256",) if "regression_sha256" in spec else ()))
+    digests = DIGESTS + (THREE_SPLIT_DIGESTS if "regression_sha256" in spec else ())
+    require(all(re.fullmatch("[0-9a-f]{64}", spec[k]) for k in digests)
             and re.fullmatch("[0-9a-f]{40}", spec["evaluation_commit"]), "invalid digest or evaluation commit")
     require(spec["model"] == spec["tokenizer"] == MODEL and spec["model_revision"] == spec["tokenizer_revision"] == REVISION,
             "unsupported runtime representation")

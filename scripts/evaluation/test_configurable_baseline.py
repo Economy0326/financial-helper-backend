@@ -54,20 +54,33 @@ class ConfigurableBaselineTest(unittest.TestCase):
         b.main(args)
 
     def three_splits(self):
+        # Invented documents for executor smoke only. The simulated trace supplies rankings;
+        # there is no model, SQL query or source text in the public observation format.
+        documents = (("합성 모형 A의 접수 창구는 동쪽입니다.", "합성 모형 A는 휴일에 접수하지 않습니다."),
+                     ("합성 모형 B는 서쪽 창구에서 처리합니다.",))
+        excerpts = [text for document in documents for text in document]
+        self.items = [dict(item, claim=b.fingerprint(text)) for item, text in zip(self.items, excerpts, strict=True)]
+        self.corpus["eligible"] = self.items
+        self.args.contract["eligible_sha256"] = b.fingerprint(m.corpus_map(self.items))
         self.args.regression = self.root / "regression.csv"
         dev = m.read_input(self.args.development)[0][0]
         row = dict(dev, id="R01", split="regression", question="별도의 합성 회귀 입력")
         m.write_csv(self.args.regression, row.keys(), [row])
         self.args.contract["regression_sha256"] = b.digest(self.args.regression)
+        self.corpus["documents_by_claim"] = {b.fingerprint(text): str(UUID(int=10 + i))
+                                             for i, document in enumerate(documents) for text in document}
+        self.args.contract["documents_by_claim_sha256"] = b.fingerprint(self.corpus["documents_by_claim"])
         self.file.write_text(json.dumps(self.args.contract))
         self.args.spec_sha256 = b.digest(self.file)
-        self.corpus["documents_by_claim"] = {item["claim"]: str(UUID(int=10 + i % 2)) for i, item in enumerate(self.items)}
         self.args.corpus.write_text(json.dumps(self.corpus))
         self.args.sheet = self.root / "sheet"
 
     def test_three_way_sheet_and_capture_only_reviewed_selected_questions(self):
         self.three_splits()
-        self.prepare()
+        self.cli("sheet")
+        with self.assertRaisesRegex(ValueError, "complete human review"):
+            self.cli("lock")
+        self.assertFalse(self.args.lock.exists())
         talk = Mock(return_value=dict(trace=self.trace(), elapsed_ns=42))
         self.args.capture_split = "regression"
         self.args.product_reference = spec.PRODUCT_PAIR[0]
@@ -79,10 +92,10 @@ class ConfigurableBaselineTest(unittest.TestCase):
             path = self.args.sheet / (split + ".csv")
             rows = m.read_input(path)[0]
             self.assertEqual(len(rows), 3)
-            for i, row in enumerate(rows):
+            for row in rows:
                 self.assertEqual((row["dataset_split"], row["judgment"], row["source_document_id"]),
                                  (split, "UNJUDGED", self.corpus["documents_by_claim"][row["claim_id"]]))
-                positive = split != "holdout" and i == 0
+                positive = split != "holdout" and row["claim_id"] == self.items[0]["claim"]
                 row.update(judgment="RELEVANT" if positive else "IRRELEVANT", source="HUMAN",
                            reason_code="DIRECT" if positive else "NO_EVIDENCE", review_status="REVIEWED")
             # Synthetic review simulation in a private temporary directory only.
@@ -98,11 +111,34 @@ class ConfigurableBaselineTest(unittest.TestCase):
         talk.assert_not_called()
         self.args.capture_split = "regression"
         dest = self.root / "isolated-regression"
-        b.collect(self.services, self.args, dest, talk)
+        with patch.object(b.diagnostics, "resource_sample", side_effect=[{"kure": (2, 30)}, {"kure": (2.5, 34)}]):
+            b.collect(self.services, self.args, dest, talk)
+        report = json.loads((dest / "diagnostics.jsonl").read_bytes())
+        self.assertEqual(report["resources"]["kure"]["cpu_seconds"], .5)
+        self.assertEqual(report["expected_claims"], [self.items[0]["claim"]])
+        self.assertFalse(report["unrelated_confirmation"])
         self.assertEqual([c.args[0]["question"] for c in talk.call_args_list], ["별도의 합성 회귀 입력"])
         for path in dest.iterdir():
-            self.assertNotIn("H01", path.read_text(encoding="utf-8"))
-            self.assertNotIn("별도의", path.read_text(encoding="utf-8"))
+            content = path.read_text(encoding="utf-8")
+            for marker in ("H01", "별도의", "합성 모형"):
+                self.assertNotIn(marker, content)
+                self.assertNotIn(json.dumps(marker, ensure_ascii=True)[1:-1], content)
+        replay = ["diagnose", "--profile", "new-baseline", "--spec", str(self.file), "--spec-sha256", self.args.spec_sha256,
+                  "--corpus", str(self.args.corpus), "--judgments", str(self.args.sheet), "--development", str(self.args.development),
+                  "--regression", str(self.args.regression), "--holdout", str(self.args.holdout), "--capture-dir", str(dest)]
+        out = self.root / "replay"
+        with patch.object(b, "Services", side_effect=AssertionError("offline only")):
+            b.main(replay + ["--split", "regression", "--output-dir", str(out)])
+            replayed = json.loads((out / "diagnostics.jsonl").read_bytes())
+            self.assertEqual(replayed, {k: v for k, v in report.items() if k != "resources"})
+            for split in ("holdout", "development"):
+                with self.assertRaises(ValueError):
+                    b.main(replay + ["--split", split, "--output-dir", str(self.root / "denied")])
+            with (dest / "traces.jsonl").open("a") as handle:
+                handle.write("\n")
+            with self.assertRaisesRegex(ValueError, "traces changed"):
+                b.main(replay + ["--split", "regression", "--output-dir", str(self.root / "denied")])
+            self.assertFalse((self.root / "denied").exists())
 
     def test_regression_cannot_repeat_another_split_or_an_archived_id(self):
         self.three_splits()
@@ -122,7 +158,12 @@ class ConfigurableBaselineTest(unittest.TestCase):
 
     def test_mismatched_document_mapping_fails_before_sheet(self):
         self.three_splits()
-        del self.corpus["documents_by_claim"][self.items[0]["claim"]]
+        docs = self.corpus["documents_by_claim"]
+        a, b_id = self.items[0]["claim"], self.items[2]["claim"]
+        docs[a], docs[b_id] = docs[b_id], docs[a]
+        with self.assertRaisesRegex(ValueError, "Claim/document"):
+            b.eligible(self.corpus, self.args.contract)
+        del docs[a]
         with self.assertRaisesRegex(ValueError, "Claim/document"):
             b.eligible(self.corpus, self.args.contract)
 

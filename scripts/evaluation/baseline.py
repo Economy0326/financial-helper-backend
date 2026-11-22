@@ -11,6 +11,7 @@ from uuid import UUID
 
 sys.dont_write_bytecode = True
 import ranking_metrics as metrics
+import trace_diagnostics as diagnostics
 import baseline_spec
 from baseline_spec import fingerprint
 from evaluation_run import MODEL, REPO, REVISION, check_port, digest, output_path, output_run, read_input, require, write_json
@@ -54,7 +55,8 @@ def eligible(corpus, contract=None):
         if "regression_sha256" in contract:
             documents = corpus["documents_by_claim"]
             require(documents.keys() == set(mapping.values()) and len(set(documents.values())) == contract["documents"]
-                    and all(str(UUID(doc)) == doc for doc in documents.values()), "invalid Claim/document mapping")
+                    and all(str(UUID(doc)) == doc for doc in documents.values())
+                    and fingerprint(documents) == contract["documents_by_claim_sha256"], "invalid Claim/document mapping")
     return mapping
 
 
@@ -89,6 +91,8 @@ def freeze(corpus, holdout, sheet, contract=None, split_inputs=None, spec_sha256
             require(row["review_status"] == "REVIEWED" and row["reason_code"] in REASONS.get(row["judgment"], ()),
                     "missing or inconsistent review reason or status")
     labels = metrics.judgments(reviews, dataset, set(mapping.values()))
+    if three_way:
+        require(all("UNJUDGED" not in group.values() for group in labels.values()), "complete human review before lock or capture")
     spec = dict(protocol=PROTOCOL, environment_sha256=fingerprint(corpus), questions_sha256=fingerprint(rows),
                 judgments_sha256=review_hash, scorer_sha256=digest(Path(metrics.__file__)),
                 runner_sha256=digest(Path(__file__)),
@@ -226,7 +230,6 @@ def collect(services, args, folder, talk=exchange):
         require(json.loads(args.lock.read_bytes()) == spec, "evaluation lock mismatch")
         if three_way:
             provenance["product_reference"] = baseline_spec.verify_product_reference(getattr(args, "product_reference", None))
-            require(all("UNJUDGED" not in group.values() for group in labels.values()), "complete human review before capture")
         dataset = {qid: entry for qid, entry in dataset.items() if entry[0] == split}
         rows = [row for row in rows if row["id"] in dataset]
         require(rows, "selected split has no questions")
@@ -242,11 +245,16 @@ def collect(services, args, folder, talk=exchange):
                           judgments_sha256=spec["judgments_sha256"], model_revision=actual["model_revision"],
                           generation_revision=actual["revision"], output_path_sha256=fingerprint(str(destination)))
     records = {}
+    resources = {}
     with output_run(destination, "baseline-capture", {"lock": fingerprint(spec)}, dict(provenance, generation=actual["generation"])) as failures:
         with (destination / "traces.jsonl").open("x", encoding="utf-8") as raw:
             for row in rows:
                 services.guard()
+                if three_way:
+                    before = diagnostics.resource_sample(services)
                 reply = talk(dict(op="search", question=row["question"], generation=actual["generation"], mapping=mapping))
+                if three_way:
+                    resources[row["id"]] = diagnostics.resource_usage(before, diagnostics.resource_sample(services))
                 services.guard()
                 require(type(reply.get("elapsed_ns")) is int and reply["elapsed_ns"] >= 0, "invalid observation duration")
                 if "failure" in reply:
@@ -271,9 +279,47 @@ def collect(services, args, folder, talk=exchange):
             row["judgment_status"] = "NOT_YET_JUDGED" if "UNJUDGED" in labels[row["question_id"]].values() else "REVIEWED"
         metrics.write_csv(destination / "metrics.csv", results[0].keys(), results)
         write_json(destination / "summary.json", metrics.summarize(results))
+        if three_way:
+            reports = [dict(diagnostics.question_report(q, labels[q], records[q], actual["generation"], mapping),
+                            resources=resources[q]) for q in dataset]
+            diagnostics.write_reports(destination, reports, digest(destination / "traces.jsonl"))
         # run.json already records the digest of the full external lock. Its order
         # contains IDs from both splits, so do not copy it into split-specific results.
     require(not failures, "baseline capture contains failed requests or branches")
+
+
+def diagnose(args, corpus, mapping, contract, inputs):
+    """Replay saved observations without constructing Services or sending a search."""
+    require(contract and "regression_sha256" in contract, "diagnosis requires a three-way baseline")
+    require(args.split != "holdout" or args.release_holdout, "holdout requires separate final release")
+    _, dataset, labels, lock = freeze(corpus, None, args.judgments, contract, inputs, args.spec_sha256)
+    run = json.loads((args.capture_dir / "run.json").read_bytes())
+    require(run["scope"] == "baseline-capture" and run["capture_split"] == args.split
+            and run["input_sha256"]["lock"] == fingerprint(lock) and run["spec_sha256"] == args.spec_sha256
+            and run["product_reference"] in baseline_spec.PRODUCT_PAIR, "capture identity or split mismatch")
+    path = args.capture_dir / "traces.jsonl"
+    raw_hash = digest(path)
+    require(raw_hash == json.loads((args.capture_dir / "diagnostic_summary.json").read_bytes())["traces_sha256"],
+            "saved traces changed")
+    selected = [q for q in dataset if dataset[q][0] == args.split]
+    reports = []
+    with path.open(encoding="utf-8") as handle:
+        for line in handle:
+            row = json.loads(line)
+            require(len(reports) < len(selected) and row.get("question_id") == selected[len(reports)]
+                    and type(row.get("elapsed_ns")) is int and row["elapsed_ns"] >= 0, "unexpected observation ID/order or timing")
+            if "trace" in row:
+                require(set(row) == {"question_id", "elapsed_ns", "trace"}, "unexpected observation fields")
+                check_trace(row["trace"], corpus["generation"], mapping)
+            else:
+                require(set(row) == {"question_id", "elapsed_ns", "failure"} and row["failure"] in {"ERROR", "TIMEOUT"},
+                        "invalid failed observation")
+            q = row["question_id"]
+            reports.append(diagnostics.question_report(q, labels[q], row, corpus["generation"], mapping))
+    require(len(reports) == len(selected), "incomplete saved capture")
+    with output_run(args.output_dir, "offline-diagnosis", dict(lock=fingerprint(lock), traces=raw_hash),
+                    dict(capture_split=args.split, product_reference=run["product_reference"])):
+        diagnostics.write_reports(args.output_dir, reports, raw_hash)
 
 
 def worker(port):
@@ -310,7 +356,7 @@ def worker(port):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("sheet", "lock"):
+    for name in ("sheet", "lock", "diagnose"):
         p = commands.add_parser(name)
         p.add_argument("--corpus", type=Path, required=True)
         p.add_argument("--output-dir", required=True, type=output_path)
@@ -319,9 +365,13 @@ def main(argv=None):
         p.add_argument("--spec-sha256", help="SHA-256 of the separately approved spec bytes")
         p.add_argument("--development", type=Path)
         p.add_argument("--regression", type=Path)
-        p.add_argument("--holdout", type=Path, required=name == "lock")
-        if name == "lock":
+        p.add_argument("--holdout", type=Path, required=name != "sheet")
+        if name != "sheet":
             p.add_argument("--judgments", type=Path, required=True)
+        if name == "diagnose":
+            p.add_argument("--capture-dir", type=Path, required=True)
+            p.add_argument("--split", choices=("development", "regression", "holdout"), required=True)
+            p.add_argument("--release-holdout", action="store_true")
     commands.add_parser("worker").add_argument("port", type=int)
     args = parser.parse_args(argv)
     if args.command == "worker":
@@ -336,6 +386,8 @@ def main(argv=None):
         inputs = baseline_spec.split_questions(contract, args.development, args.holdout, args.regression)
     else:
         require(not args.development and not args.regression, "custom split inputs require new-baseline")
+    if args.command == "diagnose":
+        return diagnose(args, corpus, mapping, contract, inputs)
     spec = freeze(corpus, args.holdout, args.judgments, contract, inputs, args.spec_sha256)[-1] if args.command == "lock" else None
     with output_run(args.output_dir, args.command, {"corpus": digest(args.corpus)}, {}):
         if spec is None:

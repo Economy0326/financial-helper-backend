@@ -24,6 +24,7 @@ Holdout 담당자는 결과를 보기 전에 빈 `holdout.csv`에 독립 질문 
 
 1. 자료 사용과 환경 구성 승인 후 `scripts/local/run-synthetic-card-evidence-test.ps1 -BaselineWorkspace`로 격리 세션을 연다. 새 DB에 제품 스키마를 준비하고 승인 범위의 본문만 비공개 적재한다. Reviewer의 이용조건 검토·Claim 승인과 기존 READY 절차로 독립 KURE 인덱스를 만든다. 임시 세션을 닫기 전에 재현에 필요한 승인 데이터와 인덱스를 허가된 비공개 위치에 보존한다.
 2. 실제 세대·revision·문서/Claim 수, Chunk→Claim 지문, 인덱스 파일/매니페스트 지문, 모델·토크나이저 revision, K=3과 RRF k=60, 평가 도구 커밋으로 기존 new-baseline 명세를 작성한다. 세 질문 파일의 바이트 SHA-256을 `development_sha256`, `regression_sha256`, `holdout_sha256`에 넣고 명세 자체의 승인 해시를 별도 보관한다. 파일/명세 작성법과 모델 식별자는 ranking_protocol.md를 따른다.
+   `documents_by_claim_sha256`은 승인된 Claim ID를 키, 출처 문서 UUID를 값으로 둔 전체 대응표에 `baseline_spec.fingerprint`를 적용한 값이다. 문서 수와 Claim 수가 같아도 출처가 바뀌면 실행을 중단한다.
 3. 같은 문서의 new-baseline PowerShell 설정에서 `FH_BASELINE_REGRESSION`도 비공개 regression.csv 경로로 지정한다. `inspect`로 원격 호출 전 경로·격리 조건과 실제 환경을 대조한다. 출력 corpus.json에는 문서 ID 대응도 포함된다. 이 단계에서 검색은 수행하지 않는다.
 4. 기존 `$inputs` 인수에 `--regression $env:FH_BASELINE_REGRESSION`을 추가한다. 저장소 루트에서 다음 순서로 실행한다. `$work`는 기존 Git 외부의 비공개 부모다.
 
@@ -40,3 +41,28 @@ Holdout 담당자는 결과를 보기 전에 빈 `holdout.csv`에 독립 질문 
 6. 실측 승인 후에만 `FH_APPROVE_BASELINE_CAPTURE=true`, `FH_BASELINE_MODE=capture`, `FH_BASELINE_SPLIT=development`로 두 버전을 실행한다. 이어서 `regression`을 각각 실행한다. 같은 명세·잠금·DB·인덱스를 사용하고 매번 `FH_BASELINE_OUTPUT`을 Git 밖의 새 경로로 바꾼다. 실행 명령은 `.\gradlew.bat test --offline --rerun --tests '*IsolatedRetrievalBaselineTest'`다. 튜닝 종료·후보 커밋 확정 후 보관자가 별도 승인하에 `FH_APPROVE_FINAL_HOLDOUT=true`, `FH_BASELINE_SPLIT=holdout`으로 두 버전을 각각 한 번만 측정하고 함께 공개한다.
 
 실행을 비교할 때 같은 split·명세·입력·판정·환경 잠금 해시, 서로 다른 승인 제품 기준 SHA, 결과 상태와 실제 지표 분모를 확인한다. 과거 30문항의 수치는 비교 표의 개선 전 값으로 사용하지 않는다.
+
+## 실패한 질문 읽기
+
+`metrics.csv`에는 실제 분할·단계별 Hit, 고정 분모 3의 Precision, 사람 관련 Claim 전수를 분모로 하는 Recall, NDCG가 들어간다. `wrong_no_match`는 답변 가능 문항, `unsupported_answer`는 미지원 문항에서 유효한 최종 상태를 분모로 쓴다. `diagnostic_summary.json`의 무관 근거 확정률은 확정 근거가 있는 판정 완료 응답 가운데 하나라도 IRRELEVANT인 Claim을 확정한 비율이다. 반환된 네 번째 이후 근거도 검사한다.
+
+`diagnostics.jsonl`의 각 행에는 관련 정답 전체, 실제 후보 ID·Chunk, FTS/KURE/RRF/필터 통과/최종 순위, 필터 판단 사유, 재검사 이벤트와 최종 상태가 있다. 순위가 4 이상이면 후보에는 있었지만 @3 바깥이다. 빈 순위는 그 단계의 `stage_outcomes`와 함께 읽는다. 요청 단위 `earliest_observations`는 관련 Claim별 최초 누락과 실행 실패 중 가장 이른 관측 경계를 표시한다. 복수 정답 중 하나가 빠져도 다른 관련 근거로 질문에 답할 수 있다.
+
+| 관측 | 추가로 대조할 자료 |
+| --- | --- |
+| FTS와 KURE 양쪽 누락 | 적격 집합·질문 표현·FTS 분석기·KURE subset과 인덱스 revision. 두 분기는 병렬 비교 대상이다. |
+| RRF 이전에는 존재 | 원시 순위와 융합 후 반환 상한, 동점 정렬 |
+| 관련성 제외 | 해당 Chunk의 실제 reason 코드, 상품·기관·금액·목적 및 부정 대조 사례 |
+| 구체화 또는 READY 재검사 | 모호성 이벤트는 요청 전체, READY 탈락은 해당 Chunk, Generation 변경은 요청 전체에 적용 |
+| 최종 선별과 Snapshot 사이에서 누락 | 마지막으로 통과한 단계와 Controller의 preview/clarification 경계. STALE만으로 승인 철회나 판본 변경을 특정할 수 없다. |
+| 무관 근거 확정 | 확정 Claim의 사람 판정과 순위, 통과 사유, 이후 복수 상품 선택 및 Snapshot 자격을 역추적 |
+
+각 경계에 Java 클래스·메서드와 저장소 상대 경로를 연결한다. KURE의 Java 진입점은 `KureRuntimeHttpClient.query`, Python 런타임은 `retrieval_runtime/runtime.py`의 `query`다. 코드를 연결한 위치와 결함이 입증된 위치는 구분한다.
+
+실행별 run.json의 Run ID와 출력 경로 지문은 비공개 보관대장의 실제 디렉터리와 함께 보관한다. 시간은 Java Controller 호출 전후의 단일 요청 관측값으로, 정상·실패 상태별 중앙값과 최근접 순위 p95를 기록한다. 별도의 부하 시험은 필요하다. JVM·KURE CPU 시간 차이와 요청 전후 RSS는 프로세스 전체 관측이며 동시 작업의 영향을 받는다. 권한 부족은 null이다. PostgreSQL 자원과 순간 최대 메모리는 측정 범위 밖이다.
+
+저장된 Trace를 재분석할 때에는 동일한 명세와 사람이 잠근 세 판정표를 사용한다. 아래 명령은 DB나 KURE를 연결하지 않는다. 캡처 해시나 분할이 다르면 출력을 만들기 전에 중단한다. 보관자는 Holdout 공개 승인 뒤에만 `--release-holdout`을 사용한다.
+
+```powershell
+python -B scripts/evaluation/baseline.py diagnose @inputs --judgments "$work\reviewed" --split regression --capture-dir "$work\before-regression" --output-dir "$work\before-regression-analysis"
+```
