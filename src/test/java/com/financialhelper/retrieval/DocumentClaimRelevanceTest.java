@@ -5,6 +5,27 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class DocumentClaimRelevanceTest {
+    @Test void reviewNotificationRequiresBothTimeAndDeliveryInTheRefinancingSource() {
+        String q = "주택대출 갈아타기 심사 결과는 언제 알려 주나요?";
+        String body = "3일간 심사한 뒤 심사 결과를 문자로 통지합니다.";
+        assertThat(DocumentClaimRelevance.supports(q, "주택담보대출 갈아타기", body)).isTrue();
+        assertThat(DocumentClaimRelevance.supports(q, "개인사업자 대출 갈아타기", body)).isFalse();
+        assertThat(DocumentClaimRelevance.supports(q, "주담대 갈아타기", "심사 결과를 문자로 통지합니다.")).isFalse();
+    }
+
+    @Test void aBusinessServiceComparisonMustExplainTheCostOrThePlatformScopeAskedAbout() {
+        String title = "개인사업자 대출 갈아타기";
+        String cost = "신규 대출의 이자와 기존 대출의 중도상환 수수료를 비교합니다.";
+        String coverage = "플랫폼과 제휴한 은행의 대출상품을 비교할 수 있습니다.";
+        String priceQuestion = "사업자 대출을 갈아타면 금리를 보고 뭘 비교해야 할까요?";
+        String platformQuestion = "사업자 신용대출을 옮기면 앱에서 모든 은행 상품을 보나요?";
+        assertThat(DocumentClaimRelevance.supports(priceQuestion, title, cost)).isTrue();
+        assertThat(DocumentClaimRelevance.supports(priceQuestion, "전세대출 갈아타기", cost)).isFalse();
+        assertThat(DocumentClaimRelevance.candidateReason(true, false, platformQuestion, title, coverage, null,
+                "개인사업자 신용대출에 관한 승인 정보").accepted()).isTrue();
+        assertThat(DocumentClaimRelevance.candidateReason(true, false, platformQuestion, title, coverage, null, title).accepted()).isFalse();
+        assertThat(DocumentClaimRelevance.supports(priceQuestion, title, coverage)).isFalse();
+    }
     @Test void namedLeaseDocumentsDoNotMatchGenericFilingInstructionsOrBusinessLoans() {
         String q = "전세대출을 옮길 때 소득 증빙과 임대차계약서를 직접 보내나요?";
         String title = "주담대·전세대출 갈아타기";

@@ -54,8 +54,18 @@ final class DocumentClaimRelevance {
     private static final Purpose PAYMENT_EFFECT = purpose("오픈뱅킹 기반 간편결제 이용",
             "(?:계속|전처럼|그대로)\\s*(?:쓸|사용할|이용할)\\s*수\\s*(?:있|없)",
             "오픈뱅킹\\s*기반\\s*간편결제[^.!?\\n]*(?:중단|제한)");
+    private static final Purpose REVIEW_NOTICE = purpose("심사 결과 안내",
+            "심사.{0,24}(?:결과|통지|연락)",
+            "\\d+\\s*(?:[∼~–-]\\s*\\d+\\s*)?(?:영업일|일)[^.!?\\n]*심사\\s*결과[^.!?\\n]*(?:문자|알림|통지)");
+    private static final Purpose REFINANCING_COST = purpose("갈아타기 비용 비교",
+            "(?:뭘|무엇을?|어떤\\s*(?:비용|항목)(?:을|들을)?)\\s*비교|(?:돈|비용|이자)(?:을|를)?\\s*(?:아끼|절약|절감)",
+            "(?:이자|금리)[^.!?\\n]*중도상환\\s*수수료[^.!?\\n]*비교");
+    private static final Purpose PLATFORM_COVERAGE = purpose("비교 플랫폼의 은행 범위",
+            "(?:모든|전체|제휴)\\s*은행|(?:비교|조회).{0,10}범위",
+            "플랫폼과\\s*제휴(?:한|된)\\s*은행의?\\s*(?:대출)?상품");
     private static final java.util.Map<Purpose,String> REQUIRED_PRODUCT = java.util.Map.of(
-            GUARANTOR, "전세대출", REENROLL, "여신거래", SETTLEMENT, "개인사업자", PAYMENT_EFFECT, "오픈뱅킹");
+            GUARANTOR, "전세대출", REENROLL, "여신거래", SETTLEMENT, "개인사업자", PAYMENT_EFFECT, "오픈뱅킹",
+            REVIEW_NOTICE, "주담대", REFINANCING_COST, "개인사업자", PLATFORM_COVERAGE, "개인사업자");
     private static final Pattern GUARANTOR_COMPARISON = Pattern.compile("달라|다른|다르|같아|같은|동일");
     private static final Pattern LEASE_DOCUMENT_FILING = Pattern.compile(
             "전세\\s*(?:임대차\\s*)?계약서(?:\\s*등)?(?:\\s*서류)?[을를]?\\s*직접\\s*(?:촬영|제출)");
@@ -145,6 +155,10 @@ final class DocumentClaimRelevance {
     }
 
     static Match match(String question, String title, String body, String section) {
+        return match(question, title, body, section, null);
+    }
+
+    private static Match match(String question, String title, String body, String section, String approvedDocumentText) {
         if (question == null || title == null || body == null) return Match.rejected(Reason.MISSING_INPUT);
         String q = question.toLowerCase(Locale.ROOT);
         String heading = section == null ? "" : section;
@@ -175,10 +189,18 @@ final class DocumentClaimRelevance {
         if (scoped != null) {
             // An explicit condition in the question must have both a product scope and an approved passage.
             String product = REQUIRED_PRODUCT.get(scoped);
-            if (!compact(title).contains(product) || !scoped.evidence().matcher(body).find()
-                    || (scoped == SETTLEMENT && !compact(title).contains("갈아타기")))
+            String source = compact(title);
+            if (scoped == REVIEW_NOTICE) source = source.replace("주택담보대출", "주담대");
+            if (!source.contains(product) || !scoped.evidence().matcher(body).find()
+                    || ((scoped == SETTLEMENT || scoped == REVIEW_NOTICE || scoped == REFINANCING_COST || scoped == PLATFORM_COVERAGE)
+                    && !source.contains("갈아타기")))
                 return Match.rejected(Reason.PURPOSE_EVIDENCE_MISSING);
-            if (!namedSubjectsMatch(q, searchContext)) return Match.rejected(Reason.CONTEXT_ANCHOR_MISMATCH);
+            // Resolve only the general product name. A named bank still has to match the passage or its heading.
+            String subjectContext = searchContext;
+            if (scoped == REVIEW_NOTICE) subjectContext += "주택대출";
+            if (scoped == PLATFORM_COVERAGE && approvedDocumentText != null
+                    && compact(approvedDocumentText).contains("개인사업자신용대출")) subjectContext += "신용대출";
+            if (!namedSubjectsMatch(q, subjectContext)) return Match.rejected(Reason.CONTEXT_ANCHOR_MISMATCH);
             // Leave compound requests to the existing purpose and scope checks.
             if (purposes.equals(List.of(scoped))) return new Match(List.of(scoped.label()), Reason.PURPOSE_MATCH);
         }
@@ -248,7 +270,7 @@ final class DocumentClaimRelevance {
                     || (question.contains("계약서") && body.contains("계약서"))))) {
             return Reason.CONTEXT_ANCHOR_MISMATCH;
         }
-        Reason reason = match(question, title, body, section).reason();
+        Reason reason = match(question, title, body, section, approvedDocumentText).reason();
         if (!reason.accepted() && generalProcedureReference(question, title, approvedDocumentText, body))
             return Reason.GENERAL_PROCEDURE;
         return reason;
@@ -294,6 +316,16 @@ final class DocumentClaimRelevance {
 
     private static Purpose scopedPurpose(String q) {
         String text = compact(q);
+        if (text.contains("주택대출") && text.contains("갈아타") && !text.contains("사업자")
+                && REVIEW_NOTICE.query().matcher(q).find()
+                && (text.contains("알려") || text.contains("통지") || text.contains("연락"))) return REVIEW_NOTICE;
+        if ((text.contains("사업자대출") || text.contains("사업자신용대출")) && !text.contains("법인")
+                && !text.contains("주택") && !text.contains("전세")) {
+            if (text.contains("갈아타") && (text.contains("금리") || text.contains("이자"))
+                    && REFINANCING_COST.query().matcher(q).find()) return REFINANCING_COST;
+            if ((text.contains("갈아타") || text.contains("옮기")) && (text.contains("앱") || text.contains("플랫폼"))
+                    && PLATFORM_COVERAGE.query().matcher(q).find()) return PLATFORM_COVERAGE;
+        }
         if (text.contains("전세대출") && GUARANTOR.query().matcher(q).find()
                 && !text.contains("사업자") && !text.contains("주담대")
                 && GUARANTOR_COMPARISON.matcher(text).find())
