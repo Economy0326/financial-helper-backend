@@ -10,14 +10,14 @@ import com.openai.models.responses.StructuredResponseCreateParams;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Objects;
 
 @Component
-@ConditionalOnExpression("${app.ai.enabled:false} or (${app.ai.document-explanations-enabled:false} and ${app.ai.document-semantic-verification-enabled:false})")
+@ConditionalOnProperty(name = "app.ai.enabled", havingValue = "true")
 // 실제로 OpenAI API를 호출하는 역할
 public class OpenAiStructuredClient {
 

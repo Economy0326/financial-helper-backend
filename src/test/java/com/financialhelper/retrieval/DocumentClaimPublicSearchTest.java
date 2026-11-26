@@ -17,7 +17,7 @@ class DocumentClaimPublicSearchTest {
         var snapshots = mock(DocumentClaimSnapshotService.class);
         var accounts = mock(AccountSessionService.class);
         var props = new AccountProperties(false, java.time.Duration.ofHours(1), "test", false, "Strict", null, null);
-        var controller = new DocumentClaimSnapshotController(retrieval, snapshots, accounts, props, null, null);
+        var controller = new DocumentClaimSnapshotController(retrieval, snapshots, accounts, props);
         String q = "사업자 대출 갈아타기 뒤 기존 은행에 직접 상환하나요?";
         String title = "개인사업자 대출 갈아타기";
         var candidate = new OfficialEvidenceCandidate(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
@@ -69,7 +69,7 @@ class DocumentClaimPublicSearchTest {
         when(snapshots.clarificationPurposes(any(), eq("질문"), eq("대상"))).thenReturn(new DocumentClaimSnapshotService.Response(null, "NEEDS_CLARIFICATION", List.of(), List.of(), List.of(
                 new DocumentClaimSnapshotService.ClarificationOption("신청", "대상", "신청", null), new DocumentClaimSnapshotService.ClarificationOption("필요 서류", "대상", "필요 서류", null))));
         when(snapshots.preview(any(), eq("질문"))).thenAnswer(call -> { OfficialSearchResponse r = call.getArgument(0); assertThat(r.candidates()).containsExactly(first); return new DocumentClaimSnapshotService.Response(null, "READY_CANDIDATES", List.of()); });
-        var controller = new DocumentClaimSnapshotController(search, snapshots, accounts, properties, mock(DocumentClaimExplanationService.class), mock(DocumentAiExplanationQuota.class));
+        var controller = new DocumentClaimSnapshotController(search, snapshots, accounts, properties);
         assertThat(controller.search(new DocumentClaimSnapshotController.Request("질문", new DocumentClaimSnapshotController.Selection("대상", null, null)), new MockHttpServletResponse()).options()).hasSize(2);
         assertThat(controller.search(new DocumentClaimSnapshotController.Request("질문", new DocumentClaimSnapshotController.Selection("대상", null, "신청")), new MockHttpServletResponse()).status()).isEqualTo("READY_CANDIDATES");
     }
@@ -88,7 +88,7 @@ class DocumentClaimPublicSearchTest {
             OfficialSearchResponse result = call.getArgument(0);
             return new DocumentClaimSnapshotService.Response(null, result.status().name(), List.of());
         });
-        var controller = new DocumentClaimSnapshotController(search, snapshots, accounts, properties, mock(DocumentClaimExplanationService.class), mock(DocumentAiExplanationQuota.class));
+        var controller = new DocumentClaimSnapshotController(search, snapshots, accounts, properties);
         assertThat(controller.search(new DocumentClaimSnapshotController.Request("질문", new DocumentClaimSnapshotController.Selection("제목", "승인된 발췌")), new MockHttpServletResponse()).status()).isEqualTo("FOUND");
         assertThat(controller.search(new DocumentClaimSnapshotController.Request("질문", new DocumentClaimSnapshotController.Selection("제목", "변조된 발췌")), new MockHttpServletResponse()).status()).isEqualTo("NO_MATCH");
         when(search.searchDocumentClaims("질문")).thenReturn(new OfficialSearchResponse(UUID.randomUUID(), RetrievalStatus.TEMPORARILY_UNAVAILABLE, true, List.of(), List.of(), List.of()));
@@ -129,7 +129,7 @@ class DocumentClaimPublicSearchTest {
         when(search.searchDocumentClaims("합성 질문")).thenReturn(result);
         var expected = new DocumentClaimSnapshotService.Response(null, "NO_MATCH", List.of());
         when(snapshots.preview(result, "합성 질문")).thenReturn(expected);
-        var controller = new DocumentClaimSnapshotController(search, snapshots, accounts, properties, mock(DocumentClaimExplanationService.class), mock(DocumentAiExplanationQuota.class));
+        var controller = new DocumentClaimSnapshotController(search, snapshots, accounts, properties);
         var response = new MockHttpServletResponse();
         assertThat(controller.search(new DocumentClaimSnapshotController.Request("합성 질문"), response)).isEqualTo(expected);
         assertThat(response.getHeader("Cache-Control")).isEqualTo("no-store");

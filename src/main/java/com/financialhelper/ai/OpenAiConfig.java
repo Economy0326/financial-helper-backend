@@ -3,15 +3,14 @@ package com.financialhelper.ai;
 import com.openai.client.OpenAIClient;
 import com.openai.client.okhttp.OpenAIOkHttpClient;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration(proxyBeanMethods = false)
 
-// 문서 설명은 기존 상담 AI와 별도로 켤 수 있으며 의미 검증도 함께 필요하다.
-@ConditionalOnExpression("${app.ai.enabled:false} or (${app.ai.document-explanations-enabled:false} and ${app.ai.document-semantic-verification-enabled:false})")
+@ConditionalOnProperty(name = "app.ai.enabled", havingValue = "true")
 
 @EnableConfigurationProperties(
         OpenAiProperties.class

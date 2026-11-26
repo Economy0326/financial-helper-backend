@@ -125,7 +125,7 @@ class OfficialSourceRetrievalServiceTest {
         var properties = mock(com.financialhelper.account.AccountProperties.class, org.mockito.Mockito.RETURNS_DEEP_STUBS);
         when(properties.limits().maxSituationCharacters()).thenReturn(1000);
         return new DocumentClaimSnapshotController(service, snapshots, mock(com.financialhelper.account.AccountSessionService.class),
-                properties, null, null);
+                properties);
     }
 
     @Test

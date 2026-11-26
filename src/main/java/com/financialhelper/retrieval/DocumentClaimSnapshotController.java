@@ -19,12 +19,9 @@ public class DocumentClaimSnapshotController {
     private final DocumentClaimSnapshotService snapshots;
     private final AccountSessionService accounts;
     private final AccountProperties properties;
-    private final DocumentClaimExplanationService explanations;
-    private final DocumentAiExplanationQuota quota;
     public DocumentClaimSnapshotController(OfficialSourceRetrievalService search, DocumentClaimSnapshotService snapshots,
-                                           AccountSessionService accounts, AccountProperties properties,
-                                           DocumentClaimExplanationService explanations, DocumentAiExplanationQuota quota) {
-        this.search = search; this.snapshots = snapshots; this.accounts = accounts; this.properties = properties; this.explanations = explanations; this.quota = quota;
+                                           AccountSessionService accounts, AccountProperties properties) {
+        this.search = search; this.snapshots = snapshots; this.accounts = accounts; this.properties = properties;
     }
     @PostMapping
     public DocumentClaimSnapshotService.Response search(@Valid @RequestBody Request request, HttpServletResponse response) {
@@ -93,19 +90,6 @@ public class DocumentClaimSnapshotController {
     }
     @GetMapping("/{id}")
     public DocumentClaimSnapshotService.Response get(@PathVariable UUID id) { return snapshots.get(id); }
-    @PostMapping("/{id}/explanation")
-    public DocumentClaimExplanationService.Result explanation(@PathVariable UUID id, @Valid @RequestBody ExplanationRequest request, HttpServletResponse response) {
-        response.setHeader("Cache-Control", "no-store");
-        if (request.question() != null) validateQuestion(request.question());
-        return explanations.explain(id, request.requestId(), request.question());
-    }
-    @GetMapping("/explanation-quota")
-    public ExplanationQuotaResponse explanationQuota(@RequestParam(required = false) UUID snapshotId, HttpServletResponse response) {
-        response.setHeader("Cache-Control", "no-store");
-        var status = quota.status(accounts.currentAccountId().orElseThrow(AccountAuthenticationException::required));
-        String reason = explanations.availability(snapshotId);
-        return new ExplanationQuotaResponse(status.remaining(), status.limit(), status.resetsAt(), "AVAILABLE".equals(reason), reason);
-    }
     @PostMapping("/{id}/report")
     public DocumentClaimSnapshotService.Report createReport(@PathVariable UUID id, @Valid @RequestBody Request request,
                                                              HttpServletResponse response) {
@@ -133,6 +117,4 @@ public class DocumentClaimSnapshotController {
     public record Request(@NotBlank String question, Selection selection) {
         public Request(String question) { this(question, null); }
     }
-    public record ExplanationRequest(@jakarta.validation.constraints.NotNull UUID requestId, String question) {}
-    public record ExplanationQuotaResponse(int remaining, int limit, String resetsAt, boolean available, String reason) {}
 }

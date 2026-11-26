@@ -533,9 +533,7 @@ class CandidateDecisionIntegrationTest {
                 .andExpect(result -> assertThat(result.getResponse().getStatus()).isIn(401, 403));
         mvc.perform(post(explanationPath).contentType(MediaType.APPLICATION_JSON).content(explanationRequest).cookie(cookie)).andExpect(status().isForbidden());
         mvc.perform(post(explanationPath).contentType(MediaType.APPLICATION_JSON).content(explanationRequest).cookie(cookie).with(csrf()))
-                .andExpect(status().isOk())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Cache-Control", "no-store"))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status").value("FALLBACK"));
+                .andExpect(status().isForbidden());
         org.mockito.Mockito.verifyNoInteractions(openAi);
         String createReportPath = userSnapshotPath + "/" + snapshotId + "/report";
         mvc.perform(post(createReportPath).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(userQuestion))
@@ -589,7 +587,7 @@ class CandidateDecisionIntegrationTest {
                 .andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status").value("READY_CANDIDATES"));
         var otherLogin = sessions.createSession(AccountProvider.NAVER, "other-" + UUID.randomUUID(), "fixture");
         mvc.perform(post(explanationPath).contentType(MediaType.APPLICATION_JSON).content(explanationRequest).cookie(new Cookie(AccountSessionCookie.NAME, otherLogin.rawToken())).with(csrf()))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isForbidden());
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(reportPath)
                 .cookie(new Cookie(AccountSessionCookie.NAME, otherLogin.rawToken()))).andExpect(status().isNotFound());
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(reportPath))
@@ -665,9 +663,7 @@ class CandidateDecisionIntegrationTest {
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.explanation").doesNotExist())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.evidence.length()").value(0));
         mvc.perform(post(explanationPath).contentType(MediaType.APPLICATION_JSON).content(explanationRequest).cookie(cookie).with(csrf()))
-                .andExpect(status().isOk())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status").value("STALE"))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.explanation").doesNotExist());
+                .andExpect(status().isForbidden());
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(userSnapshotPath + "/" + snapshotId).cookie(cookie))
                 .andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status").value("STALE"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.evidence.length()").value(0));

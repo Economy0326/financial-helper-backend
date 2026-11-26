@@ -32,13 +32,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc(print = org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint.NONE)
 @ActiveProfiles("test")
 class DocumentClaimBatchReadyIntegrationTest {
-    private static final int browserPort = DocumentExplanationBrowser.freePort();
+    private static final int browserPort = DocumentEvidenceBrowser.freePort();
     @org.springframework.test.context.DynamicPropertySource
     static void browserProperties(org.springframework.test.context.DynamicPropertyRegistry props) {
         if ("true".equals(System.getenv("FH_DOCUMENT_BROWSER"))) {
             props.add("app.cors.allowed-origin", () -> "http://localhost:" + browserPort);
-            props.add("app.ai.document-explanations-enabled", () -> "true");
-            props.add("app.ai.document-semantic-verification-enabled", () -> "true");
         }
     }
     @org.springframework.boot.test.web.server.LocalServerPort int httpPort;
@@ -55,7 +53,6 @@ class DocumentClaimBatchReadyIntegrationTest {
     @Autowired DocumentClaimReviewerService reviewer;
     @Autowired com.financialhelper.retrieval.KureRuntimeProperties kureProperties;
     @Autowired com.financialhelper.retrieval.SourceKeywordSearchService keyword;
-    @Autowired com.financialhelper.retrieval.DocumentAiExplanationQuota explanationQuota;
     @Autowired SourceChunkPersistenceService chunkPersistence;
     @Autowired MockMvc mvc;
     @MockitoBean com.financialhelper.retrieval.KureRuntimeHttpClient kure;
@@ -116,15 +113,13 @@ class DocumentClaimBatchReadyIntegrationTest {
         var user = sessions.createSession(AccountProvider.NAVER, "user-" + UUID.randomUUID(), "fixture");
         var other = sessions.createSession(AccountProvider.NAVER, "other-" + UUID.randomUUID(), "fixture");
         restoreBrowserCsrf();
-        DocumentExplanationBrowser.run(httpPort, browserPort, user.rawToken(), other.rawToken(), editor.rawToken(), provider, loan.document(), loan.candidate(), () -> {
+        DocumentEvidenceBrowser.run(httpPort, browserPort, user.rawToken(), other.rawToken(), editor.rawToken(), loan.document(), () -> {
             mvc.perform(post("/api/v1/source-review/document-claims/" + loan.document() + "/" + loan.candidate() + "/withdraw")
                     .cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                     .content("{\"expectedRawSha256\":\"" + loan.hash() + "\",\"reason\":\"synthetic\"}")).andExpect(status().isNoContent());
             restoreBrowserCsrf();
             sessions.revoke(editor.rawToken());
         });
-        assertThat(explanationQuota.status(user.account().getId()).remaining()).isZero();
-        assertThat(explanationQuota.status(other.account().getId()).remaining()).isEqualTo(3);
     }
 
     private void restoreBrowserCsrf() {
@@ -247,38 +242,12 @@ class DocumentClaimBatchReadyIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status").value("READY_CANDIDATES"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.evidence.length()").value(2));
-        UUID quotaSnapshot = UUID.randomUUID();
-        jdbc.update("INSERT INTO document_claim_snapshot(id,account_id,retrieval_generation_id,question) VALUES (?,?,?,'합성 질문')", quotaSnapshot, login.account().getId(), generation);
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/information-evidence-snapshots/explanation-quota"))
-                .andExpect(status().isForbidden());
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/information-evidence-snapshots/explanation-quota").cookie(cookie))
-                .andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.remaining").value(3))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.available").value(false))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.reason").value("FEATURE_DISABLED"));
-        UUID staleRequest = UUID.randomUUID();
-        assertThat(explanationQuota.reserve(login.account().getId(), quotaSnapshot, staleRequest)).isTrue();
-        assertThat(explanationQuota.succeed(login.account().getId(), staleRequest, () -> false)).isFalse();
-        explanationQuota.fail(login.account().getId(), staleRequest);
-        var executor = java.util.concurrent.Executors.newFixedThreadPool(8);
-        var requests = java.util.stream.IntStream.range(0, 8).mapToObj(i -> UUID.randomUUID()).toList();
-        try {
-            var tasks = requests.stream().<java.util.concurrent.Callable<UUID>>map(request -> () ->
-                    explanationQuota.reserve(login.account().getId(), quotaSnapshot, request) ? request : null).toList();
-            var reserved = new java.util.ArrayList<UUID>();
-            for (var future : executor.invokeAll(tasks)) { var request = future.get(); if (request != null) reserved.add(request); }
-            assertThat(reserved).hasSize(3);
-            assertThat(explanationQuota.reserve(login.account().getId(), quotaSnapshot, reserved.getFirst())).isFalse();
-            explanationQuota.fail(login.account().getId(), reserved.removeFirst());
-            assertThat(explanationQuota.status(login.account().getId()).remaining()).isEqualTo(3);
-            UUID replacement = UUID.randomUUID();
-            assertThat(explanationQuota.reserve(login.account().getId(), quotaSnapshot, replacement)).isTrue();
-            reserved.add(replacement);
-            for (UUID request : reserved) assertThat(explanationQuota.succeed(login.account().getId(), request, () -> true)).isTrue();
-            assertThat(explanationQuota.status(login.account().getId()).remaining()).isZero();
-            assertThat(explanationQuota.reserve(login.account().getId(), quotaSnapshot, UUID.randomUUID())).isFalse();
-            jdbc.update("UPDATE document_ai_explanation_attempt SET quota_date=(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Seoul')::date-1 WHERE account_id=?", login.account().getId());
-            assertThat(explanationQuota.status(login.account().getId()).remaining()).isEqualTo(3);
-        } finally { executor.shutdownNow(); }
+        mvc.perform(post("/api/v1/information-evidence-snapshots/" + UUID.randomUUID() + "/explanation")
+                        .cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"requestId\":\"" + UUID.randomUUID() + "\"}")).andExpect(status().isForbidden());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/information-evidence-snapshots/explanation-quota")
+                        .cookie(cookie)).andExpect(status().isForbidden());
+        verifyNoInteractions(provider);
         assertThat(active.currentId()).contains(generation);
         assertThat(corpus.readyChunks(generation)).extracting(RetrievalCorpusSnapshotService.EligibleChunk::sourceChunkId).contains(first.chunk(), second.chunk());
         assertThat(keyword.searchApproved("대출", 10)).extracting(SourceChunk::getId).contains(first.chunk());
