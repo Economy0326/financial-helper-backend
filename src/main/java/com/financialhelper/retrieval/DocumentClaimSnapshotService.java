@@ -74,6 +74,15 @@ public class DocumentClaimSnapshotService {
         if (!"READY_CANDIDATES".equals(checked.status())) return new Response(null, checked.status(), List.of());
         var titleDocuments = checked.evidence().stream().filter(e -> e.title() != null).collect(java.util.stream.Collectors.groupingBy(Evidence::title,
                 java.util.stream.Collectors.mapping(Evidence::documentId, java.util.stream.Collectors.toSet())));
+        if (DocumentClaimRelevance.needsContractConfirmation(question)) {
+            if (titleDocuments.size() != 1 || titleDocuments.values().iterator().next().size() != 1)
+                return new Response(null, "NO_MATCH", List.of());
+            var title = titleDocuments.keySet().iterator().next();
+            return new Response(null, "NEEDS_CLARIFICATION", List.of(), List.of(), List.of(
+                    new ClarificationOption("개인사업자 대출 갈아타기 서비스를 통해 체결한 계약인가요? (예)", title,
+                            DocumentClaimRelevance.CONFIRM_CONTRACT, null),
+                    new ClarificationOption("아니요 또는 확인하기 어려워요", title, "계약 경로 미확인", null)));
+        }
         var options = checked.evidence().stream().filter(e -> e.excerpt() != null && !e.excerpt().isBlank())
                 .filter(e -> !DocumentClaimRelevance.availablePurposes(e.excerpt()).isEmpty()
                         || !DocumentClaimRelevance.purposesCoveredByEvidence(question, e.excerpt()).isEmpty())

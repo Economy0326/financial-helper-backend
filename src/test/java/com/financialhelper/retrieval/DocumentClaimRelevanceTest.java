@@ -1,9 +1,57 @@
 package com.financialhelper.retrieval;
 
 import org.junit.jupiter.api.Test;
+import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class DocumentClaimRelevanceTest {
+    @Test void namedLeaseDocumentsDoNotMatchGenericFilingInstructionsOrBusinessLoans() {
+        String q = "전세대출을 옮길 때 소득 증빙과 임대차계약서를 직접 보내나요?";
+        String title = "주담대·전세대출 갈아타기";
+        assertThat(DocumentClaimRelevance.requestedPurposes(q)).containsExactly("필요 서류");
+        for (String passage : List.of("소득 증빙 서류는 온라인으로 확인합니다.", "임대차계약서 등 서류를 촬영합니다.")) {
+            assertThat(DocumentClaimRelevance.candidateReason(true, false, q, title, passage, null, title + passage).accepted()).isTrue();
+            assertThat(DocumentClaimRelevance.candidateReason(true, false, q, "사업자 대출", passage, null, passage).accepted()).isFalse();
+        }
+        assertThat(DocumentClaimRelevance.candidateReason(true, false, q, title, "서류를 확인합니다.", null, title).accepted()).isFalse();
+        String upload = "전세 임대차계약서 등 서류를 직접 촬영해 제출합니다.";
+        assertThat(DocumentClaimRelevance.supports(q, title, upload)).isTrue();
+        assertThat(DocumentClaimRelevance.supports(q, title, upload.replace("전세", "사업장"))).isFalse();
+    }
+    @Test void namedGuaranteeConditionMustBelongToTheLeaseLoan() {
+        String q = "전세대출을 옮길 때 보증기관이 다르면 되나요?";
+        String title = "주택담보·전세대출 갈아타기";
+        String evidence = "전세대출은 기존 보증기관과 동일한 보증기관의 보증이 필요합니다.";
+        assertThat(DocumentClaimRelevance.supports(q, title, evidence)).isTrue();
+        assertThat(DocumentClaimRelevance.supports(q, title, evidence.replace("전세대출", "주택담보대출"))).isFalse();
+        assertThat(DocumentClaimRelevance.supports(q, "사업자 대출", evidence)).isFalse();
+        assertThat(DocumentClaimRelevance.supports(q.replace("옮길 때", "새봄은행으로 옮길 때"), title, evidence)).isFalse();
+    }
+
+    @Test void liftingAndReinstatingBlockRequiresTheSecondActionInEvidence() {
+        String q = "여신거래 차단을 풀고 다시 걸 수 있나요?";
+        String body = "차단 해제 이후 재신청이 가능합니다.";
+        assertThat(DocumentClaimRelevance.supports(q, "여신거래 안심차단", body)).isTrue();
+        assertThat(DocumentClaimRelevance.supports(q, "오픈뱅킹 안심차단", body)).isFalse();
+        assertThat(DocumentClaimRelevance.supports(q, "여신거래 안심차단", "차단 해제가 가능합니다.")).isFalse();
+    }
+
+    @Test void paymentEffectNeedsTheOpenBankingPaymentChannel() {
+        String q = "오픈뱅킹 기반 간편결제를 안심차단 후에도 계속 쓸 수 있나요?";
+        String title = "오픈뱅킹 안심차단";
+        assertThat(DocumentClaimRelevance.supports(q, title, "오픈뱅킹 기반 간편결제가 제한될 수 있습니다.")).isTrue();
+        assertThat(DocumentClaimRelevance.supports(q, title, "계좌 등록이 제한됩니다.")).isFalse();
+    }
+
+    @Test void aCompletedContractAloneDoesNotIdentifyTheSettlementService() {
+        String q = "사업자 대출 갈아타기 계약을 마쳤어요. 기존 은행에 직접 송금해야 하나요?";
+        assertThat(DocumentClaimRelevance.needsContractConfirmation(q)).isTrue();
+        String stated = "개인사업자 대출 갈아타기 서비스를 통해 계약을 체결했어요. 기존 은행에 직접 송금해야 하나요?";
+        assertThat(DocumentClaimRelevance.needsContractConfirmation(stated)).isFalse();
+        assertThat(DocumentClaimRelevance.needsContractConfirmation(stated.replace("체결했어요.", "체결했나요?"))).isTrue();
+        assertThat(DocumentClaimRelevance.supports(q, "개인사업자 대출 갈아타기", "개인사업자의 기존 대출은 자동 상환됩니다.")).isTrue();
+        assertThat(DocumentClaimRelevance.supports(q, "개인사업자 대출 갈아타기", "직접 송금해야 합니다.")).isFalse();
+    }
     @Test void leaseRenewalWindowCannotBeAnsweredByGenericApplicationInstructions() {
         String q = "전세 계약을 연장할 때 대출 신청 기간은 언제인가요?";
         String timing = "전세 계약을 갱신할 때는 만기 한 달 전부터 신청할 수 있습니다.";

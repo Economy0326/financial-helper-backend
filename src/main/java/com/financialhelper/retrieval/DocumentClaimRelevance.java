@@ -22,7 +22,7 @@ final class DocumentClaimRelevance {
             + "|^\\s*" + WON + "\\s*" + BOUND + "(?:입니다|이다)?[.\\s]*$"
             + "|(?:(?:잔여|남은)\\s*(?:대출\\s*)?(?:금액|잔액)|(?:기존\\s*)?대출\\s*잔액)\\s*(?:이내|이하|까지)");
     private static final Pattern NAMED_SUBJECT = Pattern.compile(
-            "(?<![\\p{L}\\p{N}])([가-힣A-Za-z0-9]+?(대출|상품|계좌|은행|금고|조합|기관|예금|적금))(?=$|[^\\p{L}\\p{N}]|[이가은는을를의와과에])");
+            "(?<![\\p{L}\\p{N}])([가-힣A-Za-z0-9]+?(대출|상품|계좌|은행|금고|조합|기관|예금|적금))(?=$|[^\\p{L}\\p{N}]|으로|[이가은는을를의와과에])");
     private static final String AFTER = "\\s*(?:을\\s*)?(?:하면|한\\s*(?:후|뒤)|(?:이후|후)|시(?=\\s|에는|에도|$))";
     private static final String APPLICATION = "(?:신청|가입)(?!시)(?!(?:\\s*(?:을\\s*)?신청)?" + AFTER + ")";
     private static final String ACTION_SUFFIX = "(?!" + AFTER + "|\\s*(?:이|가|은|는)?\\s*(?:중단|차단|제한|정지))";
@@ -44,6 +44,24 @@ final class DocumentClaimRelevance {
     private static final Pattern RENEWAL = Pattern.compile("연장|갱신");
     private static final Pattern LEASE_RENEWAL = Pattern.compile("전세\\s*(?:임대차\\s*)?계약[을를의이]?\\s*(?:연장|갱신)");
     private static final Pattern CLAUSE_BREAK = Pattern.compile("[,;!?\\n]|\\.(?!\\d)|지만\\s|반면|한편");
+    private static final Purpose GUARANTOR = purpose("보증기관 조건", "보증\\s*기관",
+            "전세\\s*대출[^.!?\\n]*보증\\s*기관[^.!?\\n]*(?:동일|같은)[^.!?\\n]*보증\\s*기관");
+    private static final Purpose REENROLL = purpose("차단 해제 후 재신청",
+            "(?:해제|풀었|풀고|풀어).{0,28}(?:재신청|다시\\s*(?:신청|걸|차단))", "(?:차단\\s*)?해제.{0,18}재신청");
+    private static final Purpose SETTLEMENT = purpose("기존 대출 상환",
+            "(?:기존|예전|이전).{0,18}(?:은행|대출).{0,26}(?:송금|상환|갚)",
+            "개인사업자[^.!?\\n]*기존\\s*대출[^.!?\\n]*자동[^.!?\\n]*상환");
+    private static final Purpose PAYMENT_EFFECT = purpose("오픈뱅킹 기반 간편결제 이용",
+            "(?:계속|전처럼|그대로)\\s*(?:쓸|사용할|이용할)\\s*수\\s*(?:있|없)",
+            "오픈뱅킹\\s*기반\\s*간편결제[^.!?\\n]*(?:중단|제한)");
+    private static final java.util.Map<Purpose,String> REQUIRED_PRODUCT = java.util.Map.of(
+            GUARANTOR, "전세대출", REENROLL, "여신거래", SETTLEMENT, "개인사업자", PAYMENT_EFFECT, "오픈뱅킹");
+    private static final Pattern GUARANTOR_COMPARISON = Pattern.compile("달라|다른|다르|같아|같은|동일");
+    private static final Pattern LEASE_DOCUMENT_FILING = Pattern.compile(
+            "전세\\s*(?:임대차\\s*)?계약서(?:\\s*등)?(?:\\s*서류)?[을를]?\\s*직접\\s*(?:촬영|제출)");
+    static final String CONFIRM_CONTRACT = "개인사업자 대출 갈아타기 계약 확인";
+    private static final Pattern CONFIRMED_SERVICE = Pattern.compile(
+            "개인사업자\\s*(?:신용)?대출\\s*갈아타기\\s*서비스(?:로|에서|를\\s*(?:이용해|통해))\\s*(?:대출\\s*)?(?:계약|약정)(?:을|까지)?\\s*(?:체결했|마쳤|끝냈|했)(?:습니다|어요)[.!](?:\\s|$)");
     private static final List<Purpose> PURPOSES = List.of(
             purpose("신청", APPLICATION, "(?:" + APPLICATION + "|접수)" + ACTION_SUFFIX),
             purpose("방법", "어떻게|방법|절차", "(?:신청|접수|절차)" + ACTION_SUFFIX),
@@ -51,7 +69,7 @@ final class DocumentClaimRelevance {
             purpose("비용", "수수료|비용", "수수료|비용"),
             purpose("금액·한도", "한도|금액|얼마(?!나\\s*(?:기다|걸리|걸려))", "한도|금액"),
             purpose("제외·예외", "제외|예외", "제외|예외|대상이 아니"),
-            purpose("필요 서류", "서류|준비물", "서류|자료|증명"),
+            purpose("필요 서류", "서류|준비물|소득\\s*(?:증명|증빙)|(?:전세|임대차)\\s*계약서", "서류|자료|증명"),
             purpose("이용 시간", "시간|운영시간", "시간|시부터|시까지|영업일"),
             purpose("영향", "영향|하락|떨어|불이익", "영향|하락|떨어|불이익"),
             purpose("이용 제한", "못\\s*쓰|(?<!결)제한|(?:어떤|무슨).{0,20}거래.{0,12}차단", "제한|중단|불가|불가능|등록.{0,8}차단|거래.{0,8}차단"));
@@ -147,6 +165,23 @@ final class DocumentClaimRelevance {
             if (token.matches(".*\\d.*") && !containsNumberToken(body, token))
                 return Match.rejected(Reason.QUESTION_NUMBER_MISMATCH);
         }
+        if (purposes.size() == 1 && purposes.getFirst().label().equals("필요 서류")
+                && compact(q).contains("전세대출") && q.contains("계약서")
+                && compact(title).contains("전세대출") && LEASE_DOCUMENT_FILING.matcher(body).find()
+                && namedSubjectsMatch(q, searchContext)) {
+            return new Match(List.of("필요 서류"), Reason.PURPOSE_MATCH);
+        }
+        Purpose scoped = scopedPurpose(q);
+        if (scoped != null) {
+            // An explicit condition in the question must have both a product scope and an approved passage.
+            String product = REQUIRED_PRODUCT.get(scoped);
+            if (!compact(title).contains(product) || !scoped.evidence().matcher(body).find()
+                    || (scoped == SETTLEMENT && !compact(title).contains("갈아타기")))
+                return Match.rejected(Reason.PURPOSE_EVIDENCE_MISSING);
+            if (!namedSubjectsMatch(q, searchContext)) return Match.rejected(Reason.CONTEXT_ANCHOR_MISMATCH);
+            // Leave compound requests to the existing purpose and scope checks.
+            if (purposes.equals(List.of(scoped))) return new Match(List.of(scoped.label()), Reason.PURPOSE_MATCH);
+        }
         int purposeStart = purposes.stream().mapToInt(p -> {
             var match = p.query().matcher(q);
             return match.find() ? match.start() : q.length();
@@ -207,6 +242,12 @@ final class DocumentClaimRelevance {
     static Reason candidateReason(boolean knownPurpose, boolean keywordHit, String question, String title,
                                   String body, String section, String approvedDocumentText) {
         if (!knownPurpose) return keywordHit ? Reason.KEYWORD_CONFIRMED : Reason.KEYWORD_NOT_CONFIRMED;
+        if (compact(question).contains("전세대출") && requestedPurposes(question).contains("필요 서류")
+                && (question.contains("소득") || question.contains("계약서"))
+                && (!compact(title).contains("전세대출") || !((question.contains("소득") && body.contains("소득"))
+                    || (question.contains("계약서") && body.contains("계약서"))))) {
+            return Reason.CONTEXT_ANCHOR_MISMATCH;
+        }
         Reason reason = match(question, title, body, section).reason();
         if (!reason.accepted() && generalProcedureReference(question, title, approvedDocumentText, body))
             return Reason.GENERAL_PROCEDURE;
@@ -220,6 +261,13 @@ final class DocumentClaimRelevance {
 
     private static List<Purpose> matchingPurposes(String question) {
         List<Purpose> matched = PURPOSES.stream().filter(p -> p.query().matcher(question).find()).toList();
+        Purpose scoped = scopedPurpose(question);
+        if (scoped != null) {
+            var specific = new ArrayList<>(matched);
+            if (scoped == REENROLL) specific.removeIf(p -> List.of("신청", "해제").contains(p.label()));
+            specific.add(scoped);
+            return List.copyOf(specific);
+        }
         boolean window = APPLICATION_WINDOW.query().matcher(question).find();
         boolean filing = BRANCH_FILING.query().matcher(question).find() && question.contains("서류");
         if (window || filing) {
@@ -240,8 +288,34 @@ final class DocumentClaimRelevance {
 
     static boolean hasKnownPurpose(String question) {
         // A conditional enrollment question with an unsupported effect must not fall back to keyword-only evidence.
-        return question != null && (AFTER_ENROLLMENT.matcher(question).find()
+        return question != null && (scopedPurpose(question) != null || AFTER_ENROLLMENT.matcher(question).find()
                 || PURPOSES.stream().anyMatch(p -> p.query().matcher(question).find()));
+    }
+
+    private static Purpose scopedPurpose(String q) {
+        String text = compact(q);
+        if (text.contains("전세대출") && GUARANTOR.query().matcher(q).find()
+                && !text.contains("사업자") && !text.contains("주담대")
+                && GUARANTOR_COMPARISON.matcher(text).find())
+            return GUARANTOR;
+        if (text.contains("오픈뱅킹") && text.contains("간편결제") && text.contains("안심차단")
+                && !text.contains("여신거래") && PAYMENT_EFFECT.query().matcher(q).find()) return PAYMENT_EFFECT;
+        if (text.contains("여신거래") && !text.contains("오픈뱅킹") && REENROLL.query().matcher(q).find()) return REENROLL;
+        if ((text.contains("사업자대출") || text.contains("사업자신용대출")) && text.contains("갈아타") && !text.contains("법인")
+                && !text.contains("전세") && !text.contains("주택") && SETTLEMENT.query().matcher(q).find()) return SETTLEMENT;
+        return null;
+    }
+
+    static boolean needsContractConfirmation(String question) {
+        return scopedPurpose(question) == SETTLEMENT && !CONFIRMED_SERVICE.matcher(question).find();
+    }
+
+    private static boolean namedSubjectsMatch(String question, String context) {
+        var named = NAMED_SUBJECT.matcher(question);
+        while (named.find()) {
+            if (!context.contains(compact(named.group(1)))) return false;
+        }
+        return true;
     }
 
     static List<String> purposesCoveredByEvidence(String question, String body) {

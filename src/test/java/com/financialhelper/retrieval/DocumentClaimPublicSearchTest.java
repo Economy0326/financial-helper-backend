@@ -12,6 +12,31 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 class DocumentClaimPublicSearchTest {
+    @Test void settlementSelectionRequiresAffirmingTheContractAndRecheckingTheEvidence() {
+        var retrieval = mock(OfficialSourceRetrievalService.class);
+        var snapshots = mock(DocumentClaimSnapshotService.class);
+        var accounts = mock(AccountSessionService.class);
+        var props = new AccountProperties(false, java.time.Duration.ofHours(1), "test", false, "Strict", null, null);
+        var controller = new DocumentClaimSnapshotController(retrieval, snapshots, accounts, props, null, null);
+        String q = "사업자 대출 갈아타기 뒤 기존 은행에 직접 상환하나요?";
+        String title = "개인사업자 대출 갈아타기";
+        var candidate = new OfficialEvidenceCandidate(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                1, null, null, 0.1, "기관", title, 1, null, null, null, null, "위치", "https://example.invalid", "개인사업자의 기존 대출은 자동 상환됩니다.");
+        when(retrieval.searchDocumentClaims(q)).thenReturn(new OfficialSearchResponse(UUID.randomUUID(),
+                RetrievalStatus.NEEDS_CLARIFICATION, false, List.of(), List.of(), List.of(candidate)));
+        when(snapshots.preview(any(), eq(q))).thenAnswer(call -> {
+            OfficialSearchResponse r = call.getArgument(0);
+            assertThat(r.candidates()).hasSize(r.status() == RetrievalStatus.FOUND ? 1 : 0);
+            return new DocumentClaimSnapshotService.Response(null, r.status().name(), List.of());
+        });
+        for (var choice : List.of(new DocumentClaimSnapshotController.Selection(title, null, "계약 경로 미확인"),
+                new DocumentClaimSnapshotController.Selection(title, null, null),
+                new DocumentClaimSnapshotController.Selection(title, candidate.body(), DocumentClaimRelevance.CONFIRM_CONTRACT))) {
+            assertThat(controller.search(new DocumentClaimSnapshotController.Request(q, choice), new MockHttpServletResponse()).status()).isEqualTo("NO_MATCH");
+        }
+        var yes = new DocumentClaimSnapshotController.Selection(title, null, DocumentClaimRelevance.CONFIRM_CONTRACT);
+        assertThat(controller.search(new DocumentClaimSnapshotController.Request(q, yes), new MockHttpServletResponse()).status()).isEqualTo("FOUND");
+    }
     @Test void questionDigestBindsSnapshotWithoutStoringQuestion() {
         UUID id = UUID.randomUUID();
         String question = "합성 금융 질문";

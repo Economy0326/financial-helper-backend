@@ -44,7 +44,13 @@ public class DocumentClaimSnapshotController {
                     ? result.candidates().stream().filter(candidate -> selectedTitle.equals(candidate.title())
                             && (selectedExcerpt == null || selectedExcerpt.equals(candidate.body()))).toList() : java.util.List.<OfficialEvidenceCandidate>of();
             if (matches.stream().map(OfficialEvidenceCandidate::sourceDocumentId).distinct().count() > 1) matches = java.util.List.of();
-            if (!matches.isEmpty() && selection.excerpt() == null) {
+            if (DocumentClaimRelevance.needsContractConfirmation(request.question())) {
+                if (selectedExcerpt != null || !DocumentClaimRelevance.CONFIRM_CONTRACT.equals(selection.purpose())
+                        || result.candidates().stream().map(OfficialEvidenceCandidate::sourceDocumentId).distinct().count() != 1)
+                    matches = java.util.List.of();
+                matches = matches.stream().filter(candidate -> DocumentClaimRelevance.supports(
+                        request.question(), candidate.title(), candidate.body())).toList();
+            } else if (!matches.isEmpty() && selection.excerpt() == null) {
                 var scoped = new OfficialSearchResponse(result.searchId(), RetrievalStatus.NEEDS_CLARIFICATION, result.degraded(),
                         java.util.List.of(), java.util.List.of(), matches);
                 var requested = DocumentClaimRelevance.requestedPurposes(request.question());

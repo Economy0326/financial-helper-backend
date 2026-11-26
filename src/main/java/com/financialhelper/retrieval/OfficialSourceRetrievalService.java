@@ -367,6 +367,9 @@ public class OfficialSourceRetrievalService {
                 fused = comparison; ambiguousScope = false;
             }
         }
+        if (documentClaimMode && !fused.isEmpty() && DocumentClaimRelevance.needsContractConfirmation(request.query())) {
+            ambiguousScope = true;
+        }
         boolean degraded = semanticFailed || keywordFailed;
         RetrievalStatus status;
         List<String> gaps = new ArrayList<>();
