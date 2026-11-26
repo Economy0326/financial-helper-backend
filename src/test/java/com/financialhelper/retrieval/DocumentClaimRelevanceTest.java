@@ -5,6 +5,23 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class DocumentClaimRelevanceTest {
+    @Test void aRequestedFormMustIdentifyTheProcedureInTheApprovedPassage() {
+        String question = "가상상품 이용 중 어느 서식으로 환급 신청을 하나요?";
+        String title = "가상상품 이용 안내";
+        assertThat(DocumentClaimRelevance.supports(question, title, "환급 신청서를 창구에 제출합니다.")).isTrue();
+        for (String unrelated : List.of("창구에서 가입 신청이나 해제를 할 수 있습니다.",
+                "환급 신청이 가능합니다. 가입 신청서는 창구에 있습니다.",
+                "다른상품의 환급 신청서를 제출합니다.")) {
+            assertThat(DocumentClaimRelevance.candidateReason(true, true, question, title, unrelated, null, title).accepted()).isFalse();
+            assertThat(DocumentClaimRelevance.purposesCoveredByEvidence(question, unrelated)).isEmpty();
+        }
+        String generic = "가상상품에서 신청을 접수합니다.";
+        assertThat(DocumentClaimRelevance.candidateReason(true, true, question, "가상상품·다른상품",
+                generic, null, generic).accepted()).isFalse();
+        assertThat(DocumentClaimRelevance.supports("가상상품 가입 신청은 어떻게 하나요?", title,
+                "가상상품 가입 신청은 창구에서 접수합니다.")).isTrue();
+    }
+
     @Test void reviewNotificationRequiresBothTimeAndDeliveryInTheRefinancingSource() {
         String q = "주택대출 갈아타기 심사 결과는 언제 알려 주나요?";
         String body = "3일간 심사한 뒤 심사 결과를 문자로 통지합니다.";

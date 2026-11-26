@@ -13,6 +13,14 @@ final class DocumentClaimRelevance {
     private static final String WON = "(?<![\\d.,])[0-9]+(?:,[0-9]{3})*(?:\\.[0-9]+)?\\s*(?:조|억|천만|백만|십만|만|천|백)?\\s*원";
     private static final String BOUND = "(?:이하|이내|미만|이상|초과|까지)";
     private static final Pattern SENTENCE_BREAK = Pattern.compile("[;!?\\n]|\\.(?!\\d)");
+    private static final String FORM = "(?:서식|양식|(?:신청|청구|신고|접수)서)";
+    private static final Pattern FORM_REQUEST = Pattern.compile(
+            "(?:어느|어떤|무슨)\\s*(?:[가-힣]+\\s+){0,2}" + FORM + "(?!류|비스)"
+            + "|" + FORM + "(?:은|는|이|가|을|를|으로|로)?\\s*(?:$|어디|무엇|뭐|필요|알려|찾|받을|다운로드)");
+    private static final String QUALIFIED_ACTION = "(?<![가-힣])([가-힣]{2,}?)(?:을|를)?\\s*(신청|청구|신고|접수)";
+    private static final Pattern FORM_ACTION = Pattern.compile(QUALIFIED_ACTION);
+    private static final Pattern NAMED_FORM = Pattern.compile(QUALIFIED_ACTION
+            + "(?:서|(?:용|에\\s*필요한)?\\s*(?:서식|양식))(?=$|[^가-힣]|으로|입니다|[은는이가을를의로])");
     private static final Pattern OTHER_AMOUNT = Pattern.compile("수수료|참가비|연회비|이용료|보증료|누적\\s*취급액");
     private static final Pattern SUBJECT_LIST = Pattern.compile("(?:와|과)\\s+|\\s+(?:및|또는)\\s+|[·,/]");
     private static final Pattern AMOUNT_CRITERION = Pattern.compile(
@@ -112,7 +120,7 @@ final class DocumentClaimRelevance {
         return purpose.evidence().matcher(body).find();
     }
 
-    private static boolean conflictingAmountSubject(String question, String body, String scopedText) {
+    private static boolean conflictingNamedSubject(String question, String body, String scopedText) {
         var requested = NAMED_SUBJECT.matcher(question);
         while (requested.find()) {
             if (scopedText != null && !scopedText.contains(compact(requested.group(1)))) return true;
@@ -121,6 +129,21 @@ final class DocumentClaimRelevance {
                 if (requested.group(2).equals(subjects.group(2)) && !requested.group(1).equals(subjects.group(1)))
                     return true;
             }
+        }
+        return false;
+    }
+
+    // A document title can identify a service, but only the passage can identify its form.
+    private static boolean lacksRequestedForm(String question, String body) {
+        for (String sentence : SENTENCE_BREAK.split(question)) {
+            if (!FORM_REQUEST.matcher(sentence).find()) continue;
+            var actions = FORM_ACTION.matcher(sentence);
+            if (!actions.find() || conflictingNamedSubject(question, body, null)) return true;
+            do {
+                var forms = NAMED_FORM.matcher(body);
+                if (forms.results().noneMatch(form -> form.group(1).equals(actions.group(1))
+                        && form.group(2).equals(actions.group(2)))) return true;
+            } while (actions.find());
         }
         return false;
     }
@@ -143,7 +166,7 @@ final class DocumentClaimRelevance {
         MISSING_INPUT, NO_KNOWN_PURPOSE, QUESTION_NUMBER_MISMATCH, NO_ANCHOR,
         RESTRICTION_TITLE_MISMATCH, CONTEXT_ANCHOR_MISMATCH, MULTI_SUBJECT_UNRESOLVED,
         AMOUNT_EXPRESSION_MISSING, AMOUNT_DIGIT_MISSING, METHOD_EVIDENCE_MISSING,
-        PURPOSE_EVIDENCE_MISSING, KEYWORD_NOT_CONFIRMED, NOT_IN_ELIGIBLE_SET;
+        PURPOSE_EVIDENCE_MISSING, FORM_EVIDENCE_MISSING, KEYWORD_NOT_CONFIRMED, NOT_IN_ELIGIBLE_SET;
 
         boolean accepted() {
             return this == PURPOSE_MATCH || this == GENERAL_PROCEDURE || this == KEYWORD_CONFIRMED;
@@ -161,6 +184,7 @@ final class DocumentClaimRelevance {
     private static Match match(String question, String title, String body, String section, String approvedDocumentText) {
         if (question == null || title == null || body == null) return Match.rejected(Reason.MISSING_INPUT);
         String q = question.toLowerCase(Locale.ROOT);
+        if (lacksRequestedForm(q, body)) return Match.rejected(Reason.FORM_EVIDENCE_MISSING);
         String heading = section == null ? "" : section;
         String searchContext = compact(title + " " + heading + " " + body);
         List<Purpose> purposes = matchingPurposes(q);
@@ -243,7 +267,7 @@ final class DocumentClaimRelevance {
             Reason failure;
             if (purpose.label().equals("금액·한도") && multipleSubjects && body.contains("각각")) {
                 failure = Reason.MULTI_SUBJECT_UNRESOLVED;
-            } else if (purpose.label().equals("금액·한도") && conflictingAmountSubject(q, body, searchContext)) {
+            } else if (purpose.label().equals("금액·한도") && conflictingNamedSubject(q, body, searchContext)) {
                 failure = Reason.CONTEXT_ANCHOR_MISMATCH;
             } else if (!evidenceMatches(purpose, body, q)) {
                 failure = switch (purpose.label()) {
@@ -271,7 +295,8 @@ final class DocumentClaimRelevance {
             return Reason.CONTEXT_ANCHOR_MISMATCH;
         }
         Reason reason = match(question, title, body, section, approvedDocumentText).reason();
-        if (!reason.accepted() && generalProcedureReference(question, title, approvedDocumentText, body))
+        if (!reason.accepted() && reason != Reason.FORM_EVIDENCE_MISSING
+                && generalProcedureReference(question, title, approvedDocumentText, body))
             return Reason.GENERAL_PROCEDURE;
         return reason;
     }
@@ -311,6 +336,7 @@ final class DocumentClaimRelevance {
     static boolean hasKnownPurpose(String question) {
         // A conditional enrollment question with an unsupported effect must not fall back to keyword-only evidence.
         return question != null && (scopedPurpose(question) != null || AFTER_ENROLLMENT.matcher(question).find()
+                || SENTENCE_BREAK.splitAsStream(question).anyMatch(sentence -> FORM_REQUEST.matcher(sentence).find())
                 || PURPOSES.stream().anyMatch(p -> p.query().matcher(question).find()));
     }
 
@@ -351,9 +377,9 @@ final class DocumentClaimRelevance {
     }
 
     static List<String> purposesCoveredByEvidence(String question, String body) {
-        if (question == null || body == null) return List.of();
+        if (question == null || body == null || lacksRequestedForm(question, body)) return List.of();
         return matchingPurposes(question).stream().filter(p -> evidenceMatches(p, body, question))
-                .filter(p -> !p.label().equals("금액·한도") || !conflictingAmountSubject(question, body, null))
+                .filter(p -> !p.label().equals("금액·한도") || !conflictingNamedSubject(question, body, null))
                 .map(Purpose::label).toList();
     }
 

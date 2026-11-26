@@ -211,27 +211,33 @@ class OfficialSourceRetrievalServiceTest {
         assertThat(outage.coverageGaps()).contains("SEMANTIC_BRANCH_UNAVAILABLE");
     }
 
-    @Test
-    void semanticOnlyClaimMustMatchTitleScopeAndClaimPurpose() {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource(delimiter = '|', value = {
+            "기존 수수료를 비교하세요.|가상상품 수수료가 있나요?|다른상품 수수료가 있나요?",
+            "가상상품 가입 신청은 창구에서 합니다.|가상상품 가입 신청 방법은?|가상상품 이용 중 어느 서식으로 환급 신청을 하나요?"
+    })
+    void semanticOnlyClaimMustMatchTitleScopeAndClaimPurpose(String body, String supported, String unsupported) {
         UUID generationId = UUID.randomUUID(), chunkId = UUID.randomUUID();
         var generation = mock(RetrievalGeneration.class);
         when(generation.getId()).thenReturn(generationId);
         when(generation.getStatus()).thenReturn(RetrievalGenerationStatus.READY);
         when(activeGeneration.current()).thenReturn(Optional.of(generation));
-        var chunk = new RetrievalCorpusSnapshotService.EligibleChunk(chunkId, "기존 수수료를 비교하세요.", UUID.randomUUID(), 1,
+        var chunk = new RetrievalCorpusSnapshotService.EligibleChunk(chunkId, body, UUID.randomUUID(), 1,
                 null, null, "{}", "합성 기관", "가상상품 안내", null, null, null, "loc", "url", "fixture", null, true);
         when(corpusSnapshot.readyChunks(generationId)).thenReturn(List.of(chunk));
         when(kureRuntime.query(org.mockito.ArgumentMatchers.any())).thenReturn(new KureRuntimeClient.KureRuntimeQueryResult(
                 generationId, List.of(new KureRuntimeClient.KureRuntimeQueryResult.Hit(chunkId, 1, 0.8, generationId))));
         when(keywordSearch.searchDocumentClaims(anyString(), anyInt(), org.mockito.ArgumentMatchers.any(UUID.class))).thenReturn(List.of());
-        assertThat(service.searchDocumentClaims("가상상품 수수료가 있나요?").status()).isEqualTo(RetrievalStatus.FOUND);
-        assertThat(service.searchDocumentClaims("다른상품 수수료가 있나요?").status()).isEqualTo(RetrievalStatus.NO_MATCH);
+        assertThat(service.searchDocumentClaims(supported).status()).isEqualTo(RetrievalStatus.FOUND);
+        var miss = service.searchDocumentClaims(unsupported);
+        assertThat(miss.status()).isEqualTo(RetrievalStatus.NO_MATCH);
+        assertThat(miss.candidates()).isEmpty();
         var observer = mock(DocumentSearchStages.class);
         var ids = java.util.Set.of(chunkId);
         org.mockito.Mockito.doReturn(List.of(), List.of(chunk), List.of()).when(corpusSnapshot).readyChunks(generationId, ids);
-        assertThat(service.searchDocumentClaims("가상상품 수수료가 있나요?", observer).status()).isEqualTo(RetrievalStatus.NO_MATCH);
+        assertThat(service.searchDocumentClaims(supported, observer).status()).isEqualTo(RetrievalStatus.NO_MATCH);
         org.mockito.Mockito.verify(observer).event(DocumentSearchStages.Event.READY_RECHECK_DROPPED, chunkId);
-        assertThat(service.searchDocumentClaims("가상상품 수수료가 있나요?", observer).status()).isEqualTo(RetrievalStatus.TEMPORARILY_UNAVAILABLE);
+        assertThat(service.searchDocumentClaims(supported, observer).status()).isEqualTo(RetrievalStatus.TEMPORARILY_UNAVAILABLE);
         org.mockito.Mockito.verify(observer).event(DocumentSearchStages.Event.FINAL_READY_RECHECK_FAILED, chunkId);
     }
 
