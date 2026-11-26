@@ -4,6 +4,31 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class DocumentClaimRelevanceTest {
+    @Test void leaseRenewalWindowCannotBeAnsweredByGenericApplicationInstructions() {
+        String q = "전세 계약을 연장할 때 대출 신청 기간은 언제인가요?";
+        String timing = "전세 계약을 갱신할 때는 만기 한 달 전부터 신청할 수 있습니다.";
+        assertThat(DocumentClaimRelevance.supports(q, "주담대·전세대출 안내", timing)).isTrue();
+        assertThat(DocumentClaimRelevance.supports(q, "사업자 대출 신청", "대출 신청은 은행 앱에서 합니다.")).isFalse();
+        assertThat(DocumentClaimRelevance.supports(q, "주담대·전세대출 안내", "주담대는 만기 한 달 전부터 신청합니다.")).isFalse();
+        assertThat(DocumentClaimRelevance.supports(q, "전세대출 안내", "전세 계약을 갱신할 때는 앱에서 신청합니다.")).isFalse();
+        assertThat(DocumentClaimRelevance.supports(q, "주담대·전세대출 안내", "전세 계약을 갱신해도, 주담대는 만기 한 달 전부터 신청합니다.")).isFalse();
+        assertThat(DocumentClaimRelevance.supports(q, "전세대출 안내", "전세 계약을 갱신하면 잔액 이내로 신청합니다.")).isFalse();
+        assertThat(DocumentClaimRelevance.supports("새봄은행 전세 계약을 연장할 때 신청 기간은?", "새봄은행·다른은행 안내", timing)).isFalse();
+    }
+
+    @Test void branchFilingNeedsBothTheNamedBorrowerAndAnInPersonDocumentRoute() {
+        String q = "개인사업자인 부모님이 서류를 앱에 올리기 어려운데 영업점에서 낼 수도 있나요?";
+        String body = "개인사업자는 영업점을 방문하여 관련 서류를 제출할 수 있습니다.";
+        assertThat(DocumentClaimRelevance.supports(q, "개인사업자 대출 안내", body)).isTrue();
+        assertThat(DocumentClaimRelevance.supports(q, "전세대출 안내", "영업점에서 서류를 제출합니다.")).isFalse();
+        assertThat(DocumentClaimRelevance.supports(q, "개인사업자 대출 안내", "서류는 앱에 올리세요. 영업점에서 금리를 확인하세요.")).isFalse();
+    }
+
+    @Test void inflectedPaymentVerbIsNotARestrictionOrAmountQuestion() {
+        assertThat(DocumentClaimRelevance.requestedPurposes("앱에서 결제한대요")).isEmpty();
+        assertThat(DocumentClaimRelevance.requestedPurposes("이체가 제한되나요?")).contains("이용 제한");
+        assertThat(DocumentClaimRelevance.requestedPurposes("심사 결과를 얼마나 기다려야 하나요?")).doesNotContain("금액·한도");
+    }
     // The same inputs are used to compare the original and revised product decisions.
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource(delimiter = '|', value = {
