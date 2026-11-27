@@ -1,0 +1,176 @@
+package com.financialhelper.source;
+
+import com.financialhelper.retrieval.DocumentClaimSnapshotService;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class ReviewedClaimChangeService {
+    public enum Decision { NOTIFY, NO_NOTICE, HOLD }
+    public record Request(@NotNull @Pattern(regexp="[a-f0-9]{64}") String expectedRawSha256,
+                          @NotNull @Pattern(regexp="[a-f0-9]{64}") String previousClaimId,
+                          @NotNull @Pattern(regexp="[a-f0-9]{64}") String currentClaimId,
+                          @NotNull Decision decision, boolean confirmedOneToOne, UUID expectedDecisionId) {}
+    public record Entry(UUID id, String previousClaimId, String currentClaimId, Decision decision,
+                        OffsetDateTime decidedAt, UUID previousApprovalId, UUID currentApprovalId, UUID supersedes) {}
+    public record Summary(Entry entry, boolean displayEligible) {}
+    private record Pair(SourceDocument previous, UUID oldAudit, UUID newAudit, boolean unique) {}
+
+    private final SourceDocumentRepository documents;
+    private final DocumentClaimReviewerService reviews;
+    private final DocumentClaimSnapshotService snapshots;
+    private final JdbcTemplate jdbc;
+
+    public ReviewedClaimChangeService(SourceDocumentRepository documents, DocumentClaimReviewerService reviews,
+                                     DocumentClaimSnapshotService snapshots, JdbcTemplate jdbc) {
+        this.documents = documents;
+        this.reviews = reviews;
+        this.snapshots = snapshots;
+        this.jdbc = jdbc;
+    }
+
+    @Transactional
+    public UUID save(UUID documentId, Request input) {
+        UUID reviewer = SourceReviewerService.requireReviewer(jdbc);
+        // Serializes both ends of all links into this revision, including concurrent first submissions.
+        SourceDocument current = documents.findForUpdateById(documentId).orElseThrow(() -> conflict("VERSION"));
+        reviews.checkDocument(current, input.expectedRawSha256());
+        Pair pair = inspect(current, input.previousClaimId(), input.currentClaimId());
+        var latest = latest(documentId);
+        var prior = latest.stream().filter(e -> e.previousClaimId().equals(input.previousClaimId())
+                && e.currentClaimId().equals(input.currentClaimId())).findFirst().orElse(null);
+        if (input.decision() != Decision.HOLD) {
+            if (!input.confirmedOneToOne() || !pair.unique() || !comparable(current, pair.previous()))
+                throw conflict("AMBIGUOUS");
+            if (pair.oldAudit() == null || pair.newAudit() == null) throw conflict("APPROVAL");
+            boolean occupied = latest.stream().anyMatch(e -> e.decision() != Decision.HOLD && !e.equals(prior)
+                    && (e.previousClaimId().equals(input.previousClaimId()) || e.currentClaimId().equals(input.currentClaimId())));
+            if (occupied) throw conflict("CONFLICT");
+        }
+        if (prior != null && prior.decision() == input.decision()
+                && Objects.equals(prior.previousApprovalId(), pair.oldAudit()) && Objects.equals(prior.currentApprovalId(), pair.newAudit())
+                && (Objects.equals(input.expectedDecisionId(), prior.supersedes()) || prior.id().equals(input.expectedDecisionId())))
+            return prior.id();
+        if (!Objects.equals(input.expectedDecisionId(), prior == null ? null : prior.id())) throw conflict("STALE");
+        // A revoked grant cannot win the race between reading the comparison and committing the decision.
+        if (jdbc.query("""
+                SELECT g.account_id FROM source_reviewer_grant g JOIN account a ON a.id=g.account_id
+                WHERE g.account_id=? AND g.revoked_at IS NULL AND a.status='ACTIVE' FOR SHARE OF g,a
+                """,(rs,n) -> rs.getObject(1,UUID.class), reviewer).isEmpty())
+            throw new SourceReviewException(HttpStatus.FORBIDDEN, "SOURCE_REVIEW_FORBIDDEN");
+        UUID id = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO reviewed_claim_change(id, previous_document_id,current_document_id,previous_version,current_version,
+                    previous_claim_id,current_claim_id,previous_raw_sha256,current_raw_sha256,previous_approval_id,current_approval_id,
+                    decision,reviewer_id,supersedes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                """, id, pair.previous().getId(), documentId, pair.previous().getDocumentVersion(), current.getDocumentVersion(),
+                input.previousClaimId(), input.currentClaimId(), pair.previous().getRawSha256(), input.expectedRawSha256(),
+                pair.oldAudit(), pair.newAudit(), input.decision().name(), reviewer, input.expectedDecisionId());
+        return id;
+    }
+
+    @Transactional(isolation = Isolation.REPEATABLE_READ)
+    public List<Summary> list(UUID documentId, String hash) {
+        SourceReviewerService.requireReviewer(jdbc);
+        SourceDocument current = documents.findWithSourceRegistryById(documentId).orElseThrow(() -> conflict("VERSION"));
+        reviews.checkDocument(current, hash);
+        reviews.requireUsage(current);
+        return latest(documentId).stream().map(entry -> new Summary(entry, displayEligible(current, entry))).toList();
+    }
+
+    // Never persist eligibility. Resolve the current approval and the active generation's public evidence on every read.
+    private boolean displayEligible(SourceDocument current, Entry entry) {
+        if (entry.decision() != Decision.NOTIFY) return false;
+        try {
+            var pair = inspect(current, entry.previousClaimId(), entry.currentClaimId());
+            return pair.unique() && comparable(current, pair.previous())
+                    && entry.previousApprovalId().equals(pair.oldAudit()) && entry.currentApprovalId().equals(pair.newAudit())
+                    && Set.of(reviews.usageHistory(pair.previous()).getFirst().allowedScope().split(",")).contains("EXCERPT")
+                    && snapshots.currentClaimEvidence(entry.currentClaimId()).stream().anyMatch(e -> e.claimId().equals(entry.currentClaimId()));
+        } catch (SourceReviewException unavailable) {
+            return false;
+        }
+    }
+
+    private Pair inspect(SourceDocument current, String oldId, String newId) {
+        var previous = documents.findBySourceRegistry_IdAndDocumentVersion(current.getSourceRegistry().getId(), current.getDocumentVersion() - 1)
+                .filter(v -> v.getStatus() == SourceDocumentStatus.SUPERSEDED).orElseThrow(() -> conflict("VERSION"));
+        if (previous.getOriginalContent() == null || previous.getNormalizedContent() == null || !previous.getCanonicalUrl().equals(current.getCanonicalUrl())
+                || !previous.getRawSha256().equals(SourceHashing.sha256(previous.getOriginalContent()))
+                || !previous.getContentSha256().equals(SourceHashing.sha256(previous.getNormalizedContent()))) throw conflict("VERSION");
+        reviews.requireUsage(previous);
+        reviews.requireUsage(current);
+        var oldClaims = reviews.readClaims(previous);
+        var newClaims = reviews.readClaims(current);
+        var oldClaim = oldClaims.stream().filter(c -> c.candidateId().equals(oldId)).findFirst().orElseThrow(() -> conflict("PAIR"));
+        var newClaim = newClaims.stream().filter(c -> c.candidateId().equals(newId)).findFirst().orElseThrow(() -> conflict("PAIR"));
+        var links = jdbc.query("SELECT previous_candidate_id,current_candidate_id FROM source_claim_version_comparison WHERE current_document_id=?",
+                (rs,n) -> new Link(rs.getString(1), rs.getString(2)), current.getId());
+        var linkedOld = links.stream().filter(l -> l.current() != null).map(Link::previous).collect(Collectors.toSet());
+        var linkedNew = links.stream().map(Link::current).filter(Objects::nonNull).collect(Collectors.toSet());
+        if (links.stream().noneMatch(l -> l.previous().equals(oldId) && l.current() == null) || linkedNew.contains(newId))
+            throw conflict("PAIR");
+        var oldBundle = reviews.validateBundle(previous, oldClaim, true);
+        var newBundle = reviews.validateBundle(current, newClaim, false);
+        String before = previous.getNormalizedContent(), after = current.getNormalizedContent();
+        // Count ALL unmatched candidates in this section, including pending or rejected alternatives.
+        boolean unique = !oldBundle.hold() && !newBundle.hold() && !oldClaim.hold() && !newClaim.hold()
+                && java.util.stream.Stream.concat(oldClaim.relations().stream(), newClaim.relations().stream()).noneMatch(r -> r.ambiguous())
+                && oldClaim.extractorVersion().equals(newClaim.extractorVersion())
+                && Objects.equals(previous.getTitle(), current.getTitle())
+                && ClaimVersionMatcher.hasUnambiguousSection(previous.getTitle(), before, oldClaim.start())
+                && ClaimVersionMatcher.sameSection(before, oldClaim.start(), after, newClaim.start())
+                && oldClaims.stream().filter(c -> !linkedOld.contains(c.candidateId())
+                        && ClaimVersionMatcher.sameSection(before,c.start(),before,oldClaim.start())).count() == 1
+                && newClaims.stream().filter(c -> !linkedNew.contains(c.candidateId())
+                        && ClaimVersionMatcher.sameSection(after,c.start(),after,newClaim.start())).count() == 1;
+        return new Pair(previous, approval(oldClaim), approval(newClaim), unique);
+    }
+
+    private boolean comparable(SourceDocument current, SourceDocument previous) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM source_registry r JOIN official_source_domain o
+                    ON o.domain=r.official_domain AND o.organization_name=r.organization_name
+                    WHERE r.id=? AND r.canonical_url=? AND r.enabled AND o.enabled)
+                AND NOT EXISTS (SELECT 1 FROM document_change_observation
+                  WHERE (source_document_id IN (?,?) AND last_result='INCOMPARABLE') OR (source_document_id=? AND change_detected))
+                """, Boolean.class, current.getSourceRegistry().getId(), current.getCanonicalUrl(), current.getId(), previous.getId(), current.getId()));
+    }
+
+    private UUID approval(DocumentClaimReviewerService.Claim c) {
+        return jdbc.query("""
+                SELECT a.id FROM source_applicability_review r JOIN source_review_decision_audit a ON a.id=r.current_claim_approval_id
+                JOIN source_chunk s ON s.id=? AND s.source_document_id=a.source_document_id
+                JOIN source_document_claim c ON c.review_id=r.id AND c.source_chunk_id=s.id AND c.raw_sha256=a.reviewed_raw_sha256
+                WHERE r.id=? AND a.review_id=r.id AND a.source_document_id=? AND a.reviewed_raw_sha256=?
+                  AND r.review_target_kind='DOCUMENT_CLAIM' AND r.reviewed_raw_sha256=a.reviewed_raw_sha256
+                  AND a.decision='APPROVED' AND r.review_status='APPROVED' AND s.review_status='APPROVED'
+                  AND r.conditions_reviewed AND r.exceptions_reviewed AND r.revoked_at IS NULL AND r.reviewed_by=a.reviewer_account_id::text
+                """, (rs,n) -> rs.getObject(1,UUID.class), c.chunkId(), c.reviewId(), c.documentId(), c.rawSha256()).stream().findFirst().orElse(null);
+    }
+
+    private List<Entry> latest(UUID doc) {
+        return jdbc.query("""
+                SELECT id,previous_claim_id,current_claim_id,decision,decided_at,previous_approval_id,current_approval_id,supersedes
+                FROM reviewed_claim_change c WHERE current_document_id=?
+                  AND NOT EXISTS (SELECT 1 FROM reviewed_claim_change n WHERE n.supersedes=c.id)
+                ORDER BY decided_at,id
+                """, (r,n) -> new Entry(r.getObject(1,UUID.class),r.getString(2),r.getString(3),Decision.valueOf(r.getString(4)),
+                r.getObject(5,OffsetDateTime.class),r.getObject(6,UUID.class),r.getObject(7,UUID.class),r.getObject(8,UUID.class)), doc);
+    }
+    private record Link(String previous, String current) {}
+    private static SourceReviewException conflict(String reason) {
+        return new SourceReviewException(HttpStatus.CONFLICT, "CLAIM_CHANGE_" + reason);
+    }
+}

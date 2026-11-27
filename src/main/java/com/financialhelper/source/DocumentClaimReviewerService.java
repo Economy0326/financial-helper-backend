@@ -157,7 +157,7 @@ public class DocumentClaimReviewerService {
         return usageHistory(doc);
     }
 
-    private List<UsageReview> usageHistory(SourceDocument doc) {
+    List<UsageReview> usageHistory(SourceDocument doc) {
         Long leaves = jdbc.queryForObject("""
             SELECT count(*) FROM source_document_usage_review u
             WHERE u.source_document_id=? AND u.document_version=? AND u.raw_sha256=?
@@ -370,7 +370,7 @@ public class DocumentClaimReviewerService {
         return readClaims(doc);
     }
 
-    private List<Claim> readClaims(SourceDocument doc) {
+    List<Claim> readClaims(SourceDocument doc) {
         UUID documentId = doc.getId();
         String text = doc.getNormalizedContent();
         var relationsByCandidate = new java.util.HashMap<String, List<Relation>>();
@@ -575,7 +575,7 @@ public class DocumentClaimReviewerService {
     private GenericClaimEvidenceBundle.Bundle validateBundle(SourceDocument doc, Claim candidate) {
         return validateBundle(doc, candidate, false);
     }
-    private GenericClaimEvidenceBundle.Bundle validateBundle(SourceDocument doc, Claim candidate, boolean historical) {
+    GenericClaimEvidenceBundle.Bundle validateBundle(SourceDocument doc, Claim candidate, boolean historical) {
         String candidateId = candidate.candidateId(); UUID documentId = doc.getId();
         // Recompute the complete candidate set to detect changed extraction rules or missing relations.
         if (!Set.of(VERSION, ADDITIONAL_VERSION, STRUCTURED_VERSION).contains(candidate.extractorVersion())) throw failure("SOURCE_REVIEW_SCOPE_CHANGED");
@@ -607,13 +607,13 @@ public class DocumentClaimReviewerService {
         SourceDocument doc = documents.findForUpdateById(id).orElseThrow(() -> failure("SOURCE_REVIEW_DOCUMENT_MISSING"));
         checkDocument(doc, raw); return doc;
     }
-    private void checkDocument(SourceDocument doc, String raw) {
+    void checkDocument(SourceDocument doc, String raw) {
         if (doc.getStatus() != SourceDocumentStatus.ACTIVE || raw == null || !raw.equals(doc.getRawSha256())
                 || !raw.equals(SourceHashing.sha256(doc.getOriginalContent()))
                 || !doc.getContentSha256().equals(SourceHashing.sha256(doc.getNormalizedContent())))
             throw failure("SOURCE_REVIEW_VERSION_CHANGED");
     }
-    private void requireUsage(SourceDocument doc) {
+    void requireUsage(SourceDocument doc) {
         List<UsageReview> history = usageHistory(doc);
         if (history.isEmpty()) throw failure("SOURCE_USAGE_REVIEW_REQUIRED");
         UsageReview current = history.getFirst();
