@@ -41,6 +41,9 @@ app:
   cors:
     allowed-origin: http://localhost:3000
 
+  source-change:
+    initial-delay-ms: 86400000
+
   ai:
     enabled: true
     smoke-test-enabled: false

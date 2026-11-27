@@ -232,14 +232,34 @@ class DocumentClaimBatchReadyIntegrationTest {
         String currentHash = jdbc.queryForObject("SELECT content_sha256 FROM source_document WHERE id=?", String.class, first.document());
         var unchanged = new OfficialSourceVerificationService.Result(first.document(), 1, first.hash(), "official", "official", OffsetDateTime.now(), 200, true, first.hash(), currentHash, "test", "HTML_NORMALIZED_MATCH_RAW_CHANGED_REVIEW_REQUIRED", false, true, false);
         var changed = new OfficialSourceVerificationService.Result(first.document(), 1, first.hash(), "official", "official", OffsetDateTime.now().plusSeconds(1), 200, true, "other", "different", "test", "CONTENT_CHANGED_REVIEW_REQUIRED", false, true, false);
-        when(verifier.verifyRegistered(anyString(), eq(first.document()), anyBoolean())).thenReturn(unchanged).thenThrow(new IllegalStateException("synthetic unavailable")).thenReturn(changed).thenReturn(unchanged);
+        when(verifier.verifyRegistered(anyString(), eq(first.document()), anyBoolean())).thenReturn(unchanged).thenThrow(new IllegalStateException("synthetic unavailable")).thenReturn(changed)
+                .thenThrow(new IllegalStateException("synthetic unavailable")).thenReturn(
+                        new OfficialSourceVerificationService.Result(first.document(), 1, first.hash(), "official", "redirect",
+                                OffsetDateTime.now(), 200, true, first.hash(), currentHash, "test", "FINAL_URL_CHANGED_REVIEW_REQUIRED", false, true, false))
+                .thenReturn(unchanged);
         String checkUrl = "/api/v1/source-review/document-claims/"+first.document()+"/change-check";
         mvc.perform(post(checkUrl).cookie(cookie).with(csrf())).andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.result").value("UNCHANGED"));
         mvc.perform(post(checkUrl).cookie(cookie).with(csrf())).andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.result").value("FAILED")).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.changeDetected").value(false));
+        var lastSuccess = jdbc.queryForObject("SELECT last_success_at FROM document_change_observation WHERE source_document_id=?", OffsetDateTime.class, first.document());
+        assertThat(lastSuccess).isNotNull();
+        changes.checkRegisteredDocuments();
+        assertThat(jdbc.queryForObject("SELECT last_result FROM document_change_observation WHERE source_document_id=?", String.class, first.document())).isEqualTo("FAILED");
+        assertThat(jdbc.queryForObject("SELECT last_success_at FROM document_change_observation WHERE source_document_id=?", OffsetDateTime.class, first.document())).isEqualTo(lastSuccess);
+        jdbc.update("UPDATE document_change_observation SET checked_at=CURRENT_TIMESTAMP-interval '2 hours' WHERE source_document_id=?", first.document());
+        // A surviving lease belongs to another worker. Expiry simulates a worker that stopped mid-check.
+        jdbc.update("UPDATE document_change_observation SET attempt_id=?,lease_until=CURRENT_TIMESTAMP+interval '5 minutes' WHERE source_document_id=?", UUID.randomUUID(), first.document());
+        changes.checkRegisteredDocuments();
+        mvc.perform(post(checkUrl).cookie(cookie).with(csrf())).andExpect(status().isConflict());
+        jdbc.update("UPDATE document_change_observation SET lease_until=CURRENT_TIMESTAMP-interval '1 minute' WHERE source_document_id=?", first.document());
         changes.checkRegisteredDocuments();
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/source-review/document-claims/"+first.document()+"/change-status").cookie(cookie))
                 .andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.result").value("CHANGED"));
-        mvc.perform(post(checkUrl).cookie(cookie).with(csrf())).andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.changeDetected").value(true));
+        for (String next : java.util.List.of("FAILED", "INCOMPARABLE", "UNCHANGED")) {
+            mvc.perform(post(checkUrl).cookie(cookie).with(csrf())).andExpect(status().isOk())
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.result").value(next))
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.changeDetected").value(true))
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.lastSuccessAt").isString());
+        }
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/source-review/document-claims/"+first.document()+"/change-status").cookie(cookie)).andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.changeDetected").value(true));
         assertThat(reviewer.evaluateEligibility(first.document(), first.candidate(), first.hash(), "EXTERNAL_AI").eligible()).isFalse();
         assertThat(corpus.readyChunks(generation).stream().anyMatch(c -> c.sourceChunkId().equals(first.chunk()))).isFalse();
