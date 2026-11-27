@@ -25,7 +25,7 @@ public class ReviewedClaimChangeService {
     public record Entry(UUID id, String previousClaimId, String currentClaimId, Decision decision,
                         OffsetDateTime decidedAt, UUID previousApprovalId, UUID currentApprovalId, UUID supersedes) {}
     public record Summary(Entry entry, boolean displayEligible) {}
-    private record Pair(SourceDocument previous, UUID oldAudit, UUID newAudit, boolean unique) {}
+    private record Pair(SourceDocument previous, UUID oldAudit, UUID newAudit, boolean unique, DocumentClaimReviewerService.Claim oldClaim) {}
 
     private final SourceDocumentRepository documents;
     private final DocumentClaimReviewerService reviews;
@@ -91,15 +91,40 @@ public class ReviewedClaimChangeService {
 
     // Never persist eligibility. Resolve the current approval and the active generation's public evidence on every read.
     private boolean displayEligible(SourceDocument current, Entry entry) {
-        if (entry.decision() != Decision.NOTIFY) return false;
+        return publicComparison(current, entry) != null;
+    }
+
+    public record Excerpt(String title, String officialUrl, int version, String statement,
+                          List<String> conditions, List<String> exceptions) {}
+    public record Comparison(int previousVersion, Excerpt previous, Excerpt current) {}
+
+    // Only server-selected, unsuperseded decisions reach this method within a report or reviewer transaction.
+    Comparison publicComparison(SourceDocument current, Entry entry) {
+        if (entry.decision() != Decision.NOTIFY) return null;
         try {
+            reviews.checkDocument(current, current.getRawSha256());
             var pair = inspect(current, entry.previousClaimId(), entry.currentClaimId());
-            return pair.unique() && comparable(current, pair.previous())
-                    && entry.previousApprovalId().equals(pair.oldAudit()) && entry.currentApprovalId().equals(pair.newAudit())
-                    && Set.of(reviews.usageHistory(pair.previous()).getFirst().allowedScope().split(",")).contains("EXCERPT")
-                    && snapshots.currentClaimEvidence(entry.currentClaimId()).stream().anyMatch(e -> e.claimId().equals(entry.currentClaimId()));
+            if (!pair.unique() || !comparable(current, pair.previous())
+                    || !entry.previousApprovalId().equals(pair.oldAudit()) || !entry.currentApprovalId().equals(pair.newAudit())) return null;
+            var ready = snapshots.currentClaimEvidence(entry.currentClaimId());
+            if (ready.size() != 1) return null;
+            var item = ready.getFirst();
+            if (!item.claimId().equals(entry.currentClaimId()) || !item.documentId().equals(current.getId())
+                    || item.documentVersion() != current.getDocumentVersion()) return null;
+            Excerpt after = new Excerpt(item.title(), item.officialUrl(), item.documentVersion(), item.excerpt(),
+                    item.related().stream().filter(r -> "CONDITION".equals(r.role())).map(r -> r.text()).toList(),
+                    item.related().stream().filter(r -> "EXCEPTION".equals(r.role())).map(r -> r.text()).toList());
+            var previous = pair.previous();
+            Excerpt before = null;
+            if (Set.of(reviews.usageHistory(previous).getFirst().allowedScope().split(",")).contains("EXCERPT")) {
+                var old = pair.oldClaim();
+                before = new Excerpt(previous.getTitle(), previous.getCanonicalUrl(), previous.getDocumentVersion(), old.body(),
+                        old.relations().stream().filter(r -> "CONDITION".equals(r.role())).map(r -> r.text()).toList(),
+                        old.relations().stream().filter(r -> "EXCEPTION".equals(r.role())).map(r -> r.text()).toList());
+            }
+            return new Comparison(previous.getDocumentVersion(), before, after);
         } catch (SourceReviewException unavailable) {
-            return false;
+            return null;
         }
     }
 
@@ -135,7 +160,7 @@ public class ReviewedClaimChangeService {
                         && ClaimVersionMatcher.sameSection(before,c.start(),before,oldClaim.start())).count() == 1
                 && newClaims.stream().filter(c -> !linkedNew.contains(c.candidateId())
                         && ClaimVersionMatcher.sameSection(after,c.start(),after,newClaim.start())).count() == 1;
-        return new Pair(previous, approval(oldClaim), approval(newClaim), unique);
+        return new Pair(previous, approval(oldClaim), approval(newClaim), unique, oldClaim);
     }
 
     private boolean comparable(SourceDocument current, SourceDocument previous) {

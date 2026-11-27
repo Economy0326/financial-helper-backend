@@ -1,0 +1,32 @@
+package com.financialhelper.source;
+
+import jakarta.servlet.http.HttpServletResponse;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/v1/information-evidence-snapshots/reports")
+public class ReportClaimChangeController {
+    private final ReportClaimChangeService changes;
+    public ReportClaimChangeController(ReportClaimChangeService changes) { this.changes = changes; }
+
+    @GetMapping("/unread-changes")
+    public List<ReportClaimChangeService.Notice> unread(HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store");
+        return changes.unread();
+    }
+
+    @GetMapping("/{report}/changes")
+    public List<ReportClaimChangeService.Change> detail(@PathVariable UUID report, HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store");
+        return changes.detail(report);
+    }
+
+    @PostMapping("/{report}/changes/{decision}/read")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void markRead(@PathVariable UUID report, @PathVariable UUID decision) {
+        changes.markRead(report, decision);
+    }
+}
