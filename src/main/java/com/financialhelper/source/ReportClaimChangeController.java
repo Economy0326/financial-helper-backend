@@ -32,7 +32,16 @@ public class ReportClaimChangeController {
 
     @PostMapping("/{report}/changes/{decision}/read")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void markRead(@PathVariable UUID report, @PathVariable UUID decision) {
-        changes.markRead(report, decision);
+    public void markRead(@PathVariable UUID report, @PathVariable String decision) {
+        // Concurrent tabs can insert the same receipt under REPEATABLE READ. Retry with a fresh eligibility snapshot.
+        for (int attempt = 1; ; attempt++) {
+            try {
+                changes.markRead(report, decision);
+                return;
+            } catch (org.springframework.dao.ConcurrencyFailureException conflict) {
+                if (attempt >= 3 || !(conflict.getMostSpecificCause() instanceof java.sql.SQLException sql)
+                        || !"40001".equals(sql.getSQLState())) throw conflict;
+            }
+        }
     }
 }
