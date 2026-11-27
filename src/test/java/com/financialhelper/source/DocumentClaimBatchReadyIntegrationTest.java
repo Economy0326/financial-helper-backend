@@ -57,6 +57,7 @@ class DocumentClaimBatchReadyIntegrationTest {
     @Autowired MockMvc mvc;
     @MockitoBean com.financialhelper.retrieval.KureRuntimeHttpClient kure;
     @MockitoBean com.financialhelper.retrieval.KureRuntimeCompatibility compatibility;
+    @Autowired DocumentChangeService changes;
     @MockitoBean OfficialSourceVerificationService verifier;
 
     private final ConcurrentHashMap<UUID, Integer> counts = new ConcurrentHashMap<>();
@@ -112,14 +113,43 @@ class DocumentClaimBatchReadyIntegrationTest {
                 .content(tools.jackson.databind.json.JsonMapper.builder().build().writeValueAsString(faq))).andExpect(status().isOk());
         var user = sessions.createSession(AccountProvider.NAVER, "user-" + UUID.randomUUID(), "fixture");
         var other = sessions.createSession(AccountProvider.NAVER, "other-" + UUID.randomUUID(), "fixture");
+        UUID comparisonId = comparisonDocument(cookie);
         restoreBrowserCsrf();
-        DocumentEvidenceBrowser.run(httpPort, browserPort, user.rawToken(), other.rawToken(), editor.rawToken(), loan.document(), () -> {
+        DocumentEvidenceBrowser.run(httpPort, browserPort, user.rawToken(), other.rawToken(), editor.rawToken(), comparisonId, () -> {
             mvc.perform(post("/api/v1/source-review/document-claims/" + loan.document() + "/" + loan.candidate() + "/withdraw")
                     .cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                     .content("{\"expectedRawSha256\":\"" + loan.hash() + "\",\"reason\":\"synthetic\"}")).andExpect(status().isNoContent());
             restoreBrowserCsrf();
             sessions.revoke(editor.rawToken());
         });
+    }
+
+    private UUID comparisonDocument(Cookie cookie) throws Exception {
+        UUID registry = UUID.randomUUID();
+        String url = "https://synthetic.invalid/" + registry;
+        jdbc.update("INSERT INTO source_registry(id,source_key,organization_name,official_domain,canonical_url,acquisition_type,content_selector) VALUES (?,?,'Synthetic','synthetic.invalid',?,'HTML','.body')",
+                registry, "compare-" + registry, url);
+        var json = tools.jackson.databind.json.JsonMapper.builder().build();
+        String root = "/api/v1/source-review/document-claims";
+        String prefix = "<div class='body'><h2>신청 안내</h2><p>합성 대출은 공식 채널에서 신청할 수 있습니다.</p><h2>적용 안내</h2><p>";
+        UUID id = null;
+        for (String statement : java.util.List.of("대출 대상인 경우 일부 상품은 제외합니다.", "대출 갱신 대상인 경우 일부 계약은 제외합니다.")) {
+            var payload = java.util.Map.of("registryId", registry, "basisUrl", url, "title", "판본 비교용 합성 안내",
+                    "html", prefix + statement + "</p></div>", "reason", "합성 자료 비교", "privacyReviewed", true,
+                    "thirdPartyReviewed", true, "storageApproved", true);
+            var result = mvc.perform(post(root + "/text-registration").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                    .content(json.writeValueAsString(payload))).andExpect(status().isOk()).andReturn().getResponse();
+            var doc = json.readTree(result.getContentAsString(StandardCharsets.UTF_8));
+            UUID next = UUID.fromString(doc.get("documentId").asString());
+            if (id == null) {
+                String candidate = jdbc.queryForObject("SELECT c.candidate_id FROM source_document_claim c JOIN source_chunk s ON s.id=c.source_chunk_id WHERE c.source_document_id=? AND s.body LIKE '%공식 채널%'", String.class, next);
+                mvc.perform(post(root + "/" + next + "/" + candidate + "/decision").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(java.util.Map.of("expectedRawSha256", doc.get("storedTextSha256").asString(), "decision", "APPROVE"))))
+                        .andExpect(status().isNoContent());
+            }
+            id = next;
+        }
+        return id;
     }
 
     private void restoreBrowserCsrf() {
@@ -206,7 +236,9 @@ class DocumentClaimBatchReadyIntegrationTest {
         String checkUrl = "/api/v1/source-review/document-claims/"+first.document()+"/change-check";
         mvc.perform(post(checkUrl).cookie(cookie).with(csrf())).andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.result").value("UNCHANGED"));
         mvc.perform(post(checkUrl).cookie(cookie).with(csrf())).andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.result").value("FAILED")).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.changeDetected").value(false));
-        mvc.perform(post(checkUrl).cookie(cookie).with(csrf())).andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.result").value("CHANGED"));
+        changes.checkRegisteredDocuments();
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/source-review/document-claims/"+first.document()+"/change-status").cookie(cookie))
+                .andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.result").value("CHANGED"));
         mvc.perform(post(checkUrl).cookie(cookie).with(csrf())).andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.changeDetected").value(true));
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/source-review/document-claims/"+first.document()+"/change-status").cookie(cookie)).andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.changeDetected").value(true));
         assertThat(reviewer.evaluateEligibility(first.document(), first.candidate(), first.hash(), "EXTERNAL_AI").eligible()).isFalse();
