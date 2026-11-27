@@ -10,6 +10,7 @@ import com.financialhelper.source.ActiveRetrievalGeneration;
 import com.financialhelper.source.ActiveRetrievalGenerationRepository;
 import com.financialhelper.source.RetrievalGeneration;
 import com.financialhelper.source.RetrievalGenerationStatus;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.LinkedHashMap;
@@ -18,6 +19,7 @@ import java.util.Map;
 @Service
 public class ReadinessService {
     private final HealthService healthService;
+    private final boolean aiEnabled;
     private final OpenAiProperties openAiProperties;
     private final AccountProperties accountProperties;
     private final KoreanLawOpenApiProperties lawProperties;
@@ -26,7 +28,8 @@ public class ReadinessService {
     private final KureRuntimeCompatibility kureCompatibility;
     private final ActiveRetrievalGenerationRepository activeGenerationRepository;
 
-    public ReadinessService(HealthService healthService, OpenAiProperties openAiProperties,
+    public ReadinessService(HealthService healthService, @Value("${app.ai.enabled:false}") boolean aiEnabled,
+                            OpenAiProperties openAiProperties,
                             AccountProperties accountProperties,
                             KoreanLawOpenApiProperties lawProperties,
                             KureRuntimeProperties kureProperties,
@@ -34,6 +37,7 @@ public class ReadinessService {
                             KureRuntimeCompatibility kureCompatibility,
                             ActiveRetrievalGenerationRepository activeGenerationRepository) {
         this.healthService = healthService;
+        this.aiEnabled = aiEnabled;
         this.openAiProperties = openAiProperties;
         this.accountProperties = accountProperties;
         this.lawProperties = lawProperties;
@@ -47,7 +51,8 @@ public class ReadinessService {
         Map<String, String> result = new LinkedHashMap<>();
         boolean database = healthService.isDatabaseUp();
         result.put("database", database ? "UP" : "DOWN");
-        result.put("openai", openAiProperties.apiKey() == null || openAiProperties.apiKey().isBlank() ? "MISSING" : "CONFIGURED");
+        boolean aiReady = !aiEnabled || !blank(openAiProperties.apiKey());
+        result.put("openai", !aiEnabled ? "DISABLED" : (aiReady ? "CONFIGURED" : "MISSING"));
         boolean kureReady = true;
         if (kureProperties.enabled()) {
             KureReadiness kure = checkKure();
@@ -74,7 +79,7 @@ public class ReadinessService {
         boolean ready = database
                 && (!lawProperties.enabled() || !blank(lawProperties.lawOc()))
                 && (!kureProperties.enabled() || kureReady)
-                && !blank(openAiProperties.apiKey())
+                && aiReady
                 && (!accountProperties.kakao().enabled() || kakaoConfigured)
                 && (!accountProperties.naver().enabled() || naverConfigured);
         return new ReadinessResult(ready ? "READY" : "NOT_READY", Map.copyOf(result));
