@@ -10,6 +10,8 @@ import java.net.URI;
 import java.util.Set;
 import java.util.TreeSet;
 
+import static com.financialhelper.source.SourceApplicabilityChunks.insertEvidenceRole;
+
 /** Reviewer-granted document claim operations; never changes READY or performs network calls. */
 @Service
 public class DocumentClaimReviewerService {
@@ -344,9 +346,9 @@ public class DocumentClaimReviewerService {
                     review_target_kind,financial_topic,review_status,condition_required,exception_required,temporal_policy)
                 VALUES (?,?,?,'COMMON',NULL,'DOCUMENT_CLAIM',NULL,'PENDING',?,?,'HOLD')
                 """, reviewId, documentId, expectedRaw, condition, exception);
-            jdbc.update("INSERT INTO source_applicability_chunk(review_id,source_document_id,source_chunk_id,evidence_role) VALUES (?,?,?,'SUPPORT')", reviewId, documentId, chunk.getId());
-            if (condition) role(reviewId, documentId, chunk.getId(), "CONDITION");
-            if (exception) role(reviewId, documentId, chunk.getId(), "EXCEPTION");
+            insertEvidenceRole(jdbc, reviewId, documentId, chunk.getId(), "SUPPORT");
+            if (condition) insertEvidenceRole(jdbc, reviewId, documentId, chunk.getId(), "CONDITION");
+            if (exception) insertEvidenceRole(jdbc, reviewId, documentId, chunk.getId(), "EXCEPTION");
             jdbc.update("""
                 INSERT INTO source_document_claim(candidate_id,source_document_id,document_version,raw_sha256,content_sha256,
                     extractor_version,review_id,source_chunk_id,context_start,context_end,hold,hold_reason)
@@ -621,9 +623,6 @@ public class DocumentClaimReviewerService {
         if (!"ALLOWED".equals(current.decision()) || !current.privacyReviewed() || !current.thirdPartyReviewed()
                 || !(scopes.containsAll(Set.of("STORE", "EXTRACT", "REVIEW")) || scopes.contains("STORE_EXTRACT_REVIEW")))
             throw failure("SOURCE_USAGE_REVIEW_REQUIRED");
-    }
-    private void role(UUID review, UUID doc, UUID chunk, String role) {
-        jdbc.update("INSERT INTO source_applicability_chunk(review_id,source_document_id,source_chunk_id,evidence_role) VALUES (?,?,?,?)", review,doc,chunk,role);
     }
     private static String scopeNames(String text) {
         if (text == null || text.isBlank()) return "없음";

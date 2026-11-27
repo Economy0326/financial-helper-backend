@@ -16,6 +16,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.UUID;
 
+import static com.financialhelper.source.SourceApplicabilityChunks.insertEvidenceRole;
+
 /** Human review of narrow, source-bound INFORMATION claims. No method grants READY. */
 @Service
 public class OfficialInformationReviewerService {
@@ -221,12 +223,12 @@ public class OfficialInformationReviewerService {
                     VALUES (?, ?, ?, 'COMMON', NULL, 'TOPIC', ?, ?, ?, 'PENDING', ?, ?, ?, ?, ?)
                     """, reviewId, documentId, expectedRaw, topic.name(), scope.start(), scope.end(),
                     condition, exception, scope.policy().name(), scope.verifiedOn(), scope.validUntil());
-            role(reviewId, documentId, chunk.getId(), "SUPPORT");
+            insertEvidenceRole(jdbc, reviewId, documentId, chunk.getId(), "SUPPORT");
             if (condition) {
-                if (linkedConditions.isEmpty()) role(reviewId, documentId, chunk.getId(), "CONDITION");
-                else linkedConditions.forEach(linked -> role(reviewId, documentId, linked.getId(), "CONDITION"));
+                if (linkedConditions.isEmpty()) insertEvidenceRole(jdbc, reviewId, documentId, chunk.getId(), "CONDITION");
+                else linkedConditions.forEach(linked -> insertEvidenceRole(jdbc, reviewId, documentId, linked.getId(), "CONDITION"));
             }
-            if (exception) role(reviewId, documentId, chunk.getId(), "EXCEPTION");
+            if (exception) insertEvidenceRole(jdbc, reviewId, documentId, chunk.getId(), "EXCEPTION");
         }
         return reviews(sourceKey, documentId);
     }
@@ -530,13 +532,6 @@ public class OfficialInformationReviewerService {
         linkedChunkIds.forEach(id -> chunks.findWithDocumentById(id).orElseThrow().revokeApproval(now));
         auditDecision(reviewId, document.getId(), reviewer, "REVOKED", now, row.rawSha256(),
                 "REVIEWER_WITHDRAWAL");
-    }
-
-    private void role(UUID reviewId, UUID documentId, UUID chunkId, String role) {
-        jdbc.update("""
-                INSERT INTO source_applicability_chunk
-                    (review_id, source_document_id, source_chunk_id, evidence_role) VALUES (?, ?, ?, ?)
-                """, reviewId, documentId, chunkId, role);
     }
 
     private UUID auditDecision(UUID reviewId, UUID documentId, UUID reviewer,
