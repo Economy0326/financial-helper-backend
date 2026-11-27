@@ -61,7 +61,6 @@ class CandidateDecisionIntegrationTest {
     @Autowired com.financialhelper.retrieval.KureRuntimeProperties kureProperties;
     @org.springframework.test.context.bean.override.mockito.MockitoBean com.financialhelper.retrieval.KureRuntimeHttpClient kure;
     @org.springframework.test.context.bean.override.mockito.MockitoBean com.financialhelper.retrieval.KureRuntimeCompatibility compatibility;
-    @org.springframework.test.context.bean.override.mockito.MockitoBean com.financialhelper.ai.OpenAiStructuredClient openAi;
 
     @org.junit.jupiter.api.BeforeEach
     void captureActiveGeneration() {
@@ -534,7 +533,6 @@ class CandidateDecisionIntegrationTest {
         mvc.perform(post(explanationPath).contentType(MediaType.APPLICATION_JSON).content(explanationRequest).cookie(cookie)).andExpect(status().isForbidden());
         mvc.perform(post(explanationPath).contentType(MediaType.APPLICATION_JSON).content(explanationRequest).cookie(cookie).with(csrf()))
                 .andExpect(status().isForbidden());
-        org.mockito.Mockito.verifyNoInteractions(openAi);
         String createReportPath = userSnapshotPath + "/" + snapshotId + "/report";
         mvc.perform(post(createReportPath).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(userQuestion))
                 .andExpect(result -> assertThat(result.getResponse().getStatus()).isIn(401, 403));
@@ -574,7 +572,6 @@ class CandidateDecisionIntegrationTest {
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status").value("READY"));
         assertThat(jdbc.queryForObject("SELECT account_id FROM document_claim_snapshot WHERE id=?", UUID.class, snapshotId)).isEqualTo(login.account().getId());
         assertThat(documentReviewer.evaluateEligibility(generic.getId(), genericId, generic.getRawSha256(), "EXTERNAL_AI").eligible()).isFalse();
-        org.mockito.Mockito.verifyNoInteractions(openAi);
         assertThat(snapshotJson).contains("CONDITION", "EXCEPTION", "NOT_VERIFIED", "2025-01-01");
         assertThat(snapshotTree.get("evidence").size()).isEqualTo(1);
         assertThat(snapshotTree.get("evidence").get(0).get("officialUrl").asString()).isEqualTo(genericUrl);

@@ -28,11 +28,9 @@ app:
   cors:
     allowed-origin: http://localhost:3000
   ai:
+    enabled: false
+  information-report:
     enabled: true
-    smoke-test-enabled: false
-    openai:
-      api-key: browser-e2e-stub-only
-      model: browser-e2e-stub
   law-open-api:
     enabled: false
   source-ingestion:

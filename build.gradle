@@ -23,8 +23,6 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 
-	// OpenAI 공식 Java SDK
-	implementation 'com.openai:openai-java:4.52.0'
 	// 문서 검증 요청의 DNS 및 소켓 경로를 제어한다.
 	implementation 'com.squareup.okhttp3:okhttp:4.12.0'
 

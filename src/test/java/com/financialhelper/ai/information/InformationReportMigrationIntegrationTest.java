@@ -1,6 +1,5 @@
 package com.financialhelper.ai.information;
 
-import com.financialhelper.ai.OpenAiStructuredClient;
 import com.financialhelper.law.KoreanLawOpenApiClient;
 import com.financialhelper.retrieval.KureRuntimeHttpClient;
 import org.flywaydb.core.Flyway;
@@ -21,7 +20,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @ActiveProfiles("test")
 class InformationReportMigrationIntegrationTest {
     @Autowired DataSource dataSource;
-    @MockitoBean OpenAiStructuredClient openAi;
     @MockitoBean KureRuntimeHttpClient kure;
     @MockitoBean KoreanLawOpenApiClient law;
 

@@ -70,16 +70,10 @@ public record AccountProperties(
     public record Limits(
             int maxSituationCharacters,
             int maxFollowUpCharacters,
-            int maxAiInputCharacters,
             int maxRequestBytes,
-            int aiAttemptsPerWindow,
-            Duration aiQuotaWindow,
-            int consultationAiAttempts,
             int rateLimitRequests,
             Duration rateLimitWindow,
             @DefaultValue("true") boolean rateLimitEnabled,
-            boolean globalAiBudgetEnabled,
-            long globalAiBudgetUnits,
             int newConsultationLimit,
             int consultationWindowDays,
             int maxActiveConsultations
@@ -88,37 +82,7 @@ public record AccountProperties(
         public Limits { }
 
         public static Limits defaults() {
-            return new Limits(
-                    1000,
-                    64,
-                    12000,
-                    262144,
-                    10,
-                    Duration.ofHours(1),
-                    5,
-                    60,
-                    Duration.ofMinutes(1),
-                    true,
-                    false,
-                    1000,
-                    5,
-                    7,
-                    1
-            );
-        }
-
-        /** Work 7 AI guard 설정을 위한 호환 생성자다. */
-        public Limits(int maxSituationCharacters, int maxFollowUpCharacters,
-                      int maxAiInputCharacters, int maxRequestBytes,
-                      int aiAttemptsPerWindow, Duration aiQuotaWindow,
-                      int consultationAiAttempts, int rateLimitRequests,
-                      Duration rateLimitWindow, boolean rateLimitEnabled,
-                      boolean globalAiBudgetEnabled, long globalAiBudgetUnits) {
-            this(maxSituationCharacters, maxFollowUpCharacters, maxAiInputCharacters,
-                    maxRequestBytes, aiAttemptsPerWindow, aiQuotaWindow,
-                    consultationAiAttempts, rateLimitRequests, rateLimitWindow,
-                    rateLimitEnabled, globalAiBudgetEnabled, globalAiBudgetUnits,
-                    5, 7, 1);
+            return new Limits(1000, 64, 262144, 60, Duration.ofMinutes(1), true, 5, 7, 1);
         }
     }
 }

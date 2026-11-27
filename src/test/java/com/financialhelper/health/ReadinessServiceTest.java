@@ -1,7 +1,6 @@
 package com.financialhelper.health;
 
 import com.financialhelper.account.AccountProperties;
-import com.financialhelper.ai.OpenAiProperties;
 import com.financialhelper.law.KoreanLawOpenApiProperties;
 import com.financialhelper.retrieval.KureRuntimeClient;
 import com.financialhelper.retrieval.KureRuntimeCompatibility;
@@ -13,7 +12,6 @@ import com.financialhelper.source.RetrievalGenerationStatus;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -43,7 +41,7 @@ class ReadinessServiceTest {
         var account = mock(AccountProperties.class);
         when(account.kakao()).thenReturn(mock(AccountProperties.Kakao.class));
         when(account.naver()).thenReturn(AccountProperties.Naver.disabled());
-        var service = new ReadinessService(health, false, new OpenAiProperties(null, "unused", Duration.ofSeconds(1)),
+        var service = new ReadinessService(health,
                 account, mock(KoreanLawOpenApiProperties.class), properties, runtime,
                 mock(KureRuntimeCompatibility.class), repository);
         var mvc = MockMvcBuilders.standaloneSetup(new HealthController(health, service)).build();
@@ -58,5 +56,8 @@ class ReadinessServiceTest {
         when(runtime.readiness(id)).thenReturn(new KureRuntimeClient.KureRuntimeReadiness(id, true, 1, "{}"));
         mvc.perform(get("/ready")).andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.dependencies.kure").value("ARTIFACT_MISMATCH"));
+        when(runtime.metadata()).thenThrow(new IllegalStateException("synthetic runtime unavailable"));
+        mvc.perform(get("/ready")).andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.dependencies.kure").value("UNAVAILABLE"));
     }
 }

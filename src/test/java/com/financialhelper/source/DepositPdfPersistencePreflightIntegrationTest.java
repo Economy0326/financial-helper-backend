@@ -17,9 +17,6 @@ import com.financialhelper.guest.GuestSessionTokenService;
 import com.financialhelper.retrieval.GeneralTopicInformationService;
 import com.financialhelper.retrieval.GeneralTopicInformationRequest;
 import com.financialhelper.ai.information.InformationReportService;
-import com.financialhelper.ai.information.InformationExplanationService;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -78,7 +75,6 @@ class DepositPdfPersistencePreflightIntegrationTest {
     @Autowired InformationIntakeService intake;
     @Autowired InformationReportService informationReports;
     @Autowired MockMvc mvc;
-    @MockitoBean InformationExplanationService explanationSelector;
 
     @Test
     void officialPdfChunksPersistThenOnlySyntheticReviewedQuestionsBecomeSearchable() throws Exception {
@@ -263,9 +259,6 @@ class DepositPdfPersistencePreflightIntegrationTest {
         assertThat(generalResult.status()).isEqualTo("READY_CANDIDATES");
         assertThat(generalResult.candidates()).isNotEmpty()
                 .allSatisfy(candidate -> assertThat(eligible).containsKey(candidate.sourceChunkId()));
-        when(explanationSelector.select(any())).thenAnswer(invocation ->
-                ((com.financialhelper.ai.information.InformationEvidenceSnapshot)
-                        invocation.getArgument(0)).evidence());
         var prepared = informationReports.prepare(consultation.getId(), rawToken,
                 consultation.getCaseInputRevision(),
                 GeneralTopicInformationRequest.TimeScope.CURRENT, null);

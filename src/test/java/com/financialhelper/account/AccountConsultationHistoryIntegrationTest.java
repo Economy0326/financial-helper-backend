@@ -1,6 +1,5 @@
 package com.financialhelper.account;
 
-import com.financialhelper.ai.OpenAiStructuredClient;
 import com.financialhelper.law.KoreanLawOpenApiClient;
 import com.financialhelper.retrieval.KureRuntimeHttpClient;
 import org.junit.jupiter.api.AfterEach;
@@ -34,7 +33,6 @@ class AccountConsultationHistoryIntegrationTest {
     private static final String URL = "/api/v1/account/consultations";
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
-    @MockitoBean OpenAiStructuredClient ai;
     @MockitoBean KureRuntimeHttpClient kure;
     @MockitoBean KoreanLawOpenApiClient law;
     private final List<UUID> accounts = new ArrayList<>();

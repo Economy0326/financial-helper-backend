@@ -40,7 +40,6 @@ class DocumentClaimBatchReadyIntegrationTest {
         }
     }
     @org.springframework.boot.test.web.server.LocalServerPort int httpPort;
-    @MockitoBean com.financialhelper.ai.OpenAiStructuredClient provider;
     @Autowired org.springframework.security.web.FilterChainProxy securityFilters;
     @Autowired org.springframework.security.web.csrf.CookieCsrfTokenRepository csrfRepository;
     @Autowired JdbcTemplate jdbc;
@@ -259,6 +258,12 @@ class DocumentClaimBatchReadyIntegrationTest {
         System.out.println("READY_UNCHANGED_MS=" + java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - repeatStart));
         assertThat(jdbc.queryForObject("SELECT count(*) FROM retrieval_generation", Long.class)).isEqualTo(generationCount);
         assertThat(active.currentId()).contains(generation);
+        if (real) {
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/ready"))
+                    .andExpect(status().isOk())
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.dependencies.openai").value("DISABLED"))
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.dependencies.kure").value("READY"));
+        }
         assertThat(counts).hasSize(1);
         UUID reused = prepare(cookie, first.document(), second.document());
         assertThat(reused).isEqualTo(generation);
@@ -367,7 +372,6 @@ class DocumentClaimBatchReadyIntegrationTest {
                         .content("{\"requestId\":\"" + UUID.randomUUID() + "\"}")).andExpect(status().isForbidden());
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/information-evidence-snapshots/explanation-quota")
                         .cookie(cookie)).andExpect(status().isForbidden());
-        verifyNoInteractions(provider);
         assertThat(active.currentId()).contains(generation);
         assertThat(corpus.readyChunks(generation)).extracting(RetrievalCorpusSnapshotService.EligibleChunk::sourceChunkId).contains(first.chunk(), second.chunk());
         assertThat(keyword.searchApproved("대출", 10)).extracting(SourceChunk::getId).contains(first.chunk());
