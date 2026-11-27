@@ -114,11 +114,6 @@ public class DocumentClaimSnapshotController {
         response.setHeader("Cache-Control", "no-store");
         return snapshots.report(id);
     }
-    @GetMapping("/reports")
-    public java.util.List<DocumentClaimSnapshotService.ReportSummary> reports(HttpServletResponse response) {
-        response.setHeader("Cache-Control", "no-store");
-        return snapshots.reports();
-    }
     @DeleteMapping("/reports/{id}")
     @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
     public void deleteReport(@PathVariable UUID id) { snapshots.deleteReport(id); }

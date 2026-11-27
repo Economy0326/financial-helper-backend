@@ -30,17 +30,35 @@ public class ReportClaimChangeService {
                          ReviewedClaimChangeService.Comparison comparison) {}
     private record Link(UUID report, String question, UUID document, ReviewedClaimChangeService.Entry entry, OffsetDateTime readAt) {}
 
+    public record ReportSummary(UUID reportId, String question, OffsetDateTime createdAt, boolean hasEvidenceChange) {}
+
+    @Transactional(isolation = Isolation.REPEATABLE_READ)
+    public List<ReportSummary> reports() {
+        UUID account = accountId();
+        var changed = eligibleReports(account, false).keySet();
+        return jdbc.query("""
+                SELECT r.id,s.question,r.created_at FROM document_claim_report r
+                JOIN document_claim_snapshot s ON s.id=r.snapshot_id AND s.account_id=r.account_id
+                WHERE r.account_id=? ORDER BY r.created_at DESC,r.id DESC
+                """, (rs,n) -> new ReportSummary(rs.getObject(1, UUID.class), rs.getString(2),
+                rs.getObject(3, OffsetDateTime.class), changed.contains(rs.getObject(1, UUID.class))), account);
+    }
+
     @Transactional(isolation = Isolation.REPEATABLE_READ)
     public List<Notice> unread() {
+        return List.copyOf(eligibleReports(accountId(), true).values());
+    }
+
+    private Map<UUID, Notice> eligibleReports(UUID account, boolean unreadOnly) {
         Map<UUID, Notice> reports = new LinkedHashMap<>();
         Map<UUID, Boolean> eligible = new HashMap<>();
-        for (var link : links(accountId(), null, true)) {
+        for (var link : links(account, null, unreadOnly)) {
             if (!reports.containsKey(link.report()) && eligible.computeIfAbsent(link.entry().id(), key -> resolve(link) != null)) {
                 String title = link.question();
                 reports.put(link.report(), new Notice(link.report(), title == null || title.startsWith("sha256:") ? "상담 기록" : title));
             }
         }
-        return List.copyOf(reports.values());
+        return reports;
     }
 
     @Transactional(isolation = Isolation.REPEATABLE_READ)

@@ -168,14 +168,14 @@ class DocumentClaimBatchReadyIntegrationTest {
                         .content(json.writeValueAsString(java.util.Map.of("expectedRawSha256", hash, "decision", "APPROVE"))))
                         .andExpect(status().isNoContent());
             }
-            if (id == null && reportOwner != null) seedHistoricalReport(cookie, next, reportOwner);
+            if (id == null && reportOwner != null) seedHistoricalReport(cookie, next, reportOwner, oldExtra.isEmpty() ? 1 : 2);
             id = next;
         }
         return id;
     }
 
     // A synthetic saved item from the actual v1 generation, before registration of the superseding version.
-    private void seedHistoricalReport(Cookie reviewerCookie, UUID document, UUID owner) throws Exception {
+    private void seedHistoricalReport(Cookie reviewerCookie, UUID document, UUID owner, int expectedItems) throws Exception {
         UUID generation = prepare(reviewerCookie, document);
         run(reviewerCookie, generation, "build", 204);
         run(reviewerCookie, generation, "activate", 204);
@@ -185,11 +185,11 @@ class DocumentClaimBatchReadyIntegrationTest {
         assertThat(jdbc.update("""
                 INSERT INTO document_claim_snapshot_item(snapshot_id,candidate_id,review_id,source_chunk_id,source_document_id,
                         document_version,raw_sha256,content_sha256,position)
-                SELECT ?,c.candidate_id,c.review_id,c.source_chunk_id,c.source_document_id,c.document_version,c.raw_sha256,c.content_sha256,0
+                SELECT ?,c.candidate_id,c.review_id,c.source_chunk_id,c.source_document_id,c.document_version,c.raw_sha256,c.content_sha256,row_number() OVER (ORDER BY c.candidate_id)-1
                 FROM source_document_claim c JOIN source_chunk sc ON sc.id=c.source_chunk_id
                 JOIN retrieval_generation_claim_review g ON g.review_id=c.review_id AND g.source_chunk_id=sc.id AND g.retrieval_generation_id=?
-                WHERE c.source_document_id=? AND sc.body LIKE '%일부 상품%'
-                """, snapshot, generation, document)).isEqualTo(1);
+                WHERE c.source_document_id=? AND (sc.body LIKE '%일부 상품%' OR sc.body LIKE '%지정 창구%')
+                """, snapshot, generation, document)).isEqualTo(expectedItems);
         jdbc.update("INSERT INTO document_claim_report(id,account_id,snapshot_id) VALUES (?,?,?)", UUID.randomUUID(), owner, snapshot);
     }
 
@@ -478,13 +478,20 @@ class DocumentClaimBatchReadyIntegrationTest {
     }
 
     private void verifyReviewedChangeLifecycle(Cookie cookie, Cookie ordinary, UUID owner) throws Exception {
-        UUID doc = comparisonDocument(cookie, true, "", "", owner);
+        UUID doc = comparisonDocument(cookie, true,
+                "<h2>제2조 접수 장소</h2><p>신청자는 지정 창구에서 서류를 제출해야 합니다.</p>",
+                "<h2>제2조 접수 장소</h2><p>신청자는 전담 창구에서 서류를 제출해야 합니다.</p>", owner);
         String reports = "/api/v1/information-evidence-snapshots/reports/";
         var notice = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(reports+"unread-changes").cookie(ordinary);
         UUID report = jdbc.queryForObject("""
                 SELECT r.id FROM document_claim_report r JOIN document_claim_snapshot s ON r.snapshot_id=s.id
                 WHERE r.account_id=? AND s.question='합성 변경 검토 기록'
                 """,UUID.class,owner);
+        var list = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/information-evidence-snapshots/reports").cookie(ordinary);
+        String row = "$[?(@.reportId == '" + report + "')]";
+        var badge = org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath(row+".hasEvidenceChange");
+        var marked = org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[?(@.hasEvidenceChange == true)]");
+        mvc.perform(list).andExpect(badge.value(org.hamcrest.Matchers.contains(false)));
         String detail = reports+report+"/changes";
         var getDetail = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(detail).cookie(ordinary);
         var empty = org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$").isEmpty();
@@ -506,6 +513,8 @@ class DocumentClaimBatchReadyIntegrationTest {
         payload.put("expectedRawSha256","0".repeat(64));
         postChange(cookie,path,payload,409);
         payload.put("expectedRawSha256",current.getRawSha256());
+        var selectedEligibility = org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath(
+                "$[?(@.entry.currentClaimId == '" + payload.get("currentClaimId") + "')].displayEligible");
         String prior = null;
         for (String decision : java.util.List.of("HOLD","NO_NOTICE","NOTIFY")) {
             payload.put("decision",decision);
@@ -516,21 +525,33 @@ class DocumentClaimBatchReadyIntegrationTest {
             prior = first;
         }
         assertThat(jdbc.queryForObject("SELECT count(*) FROM reviewed_claim_change WHERE current_document_id=?",Integer.class,doc)).isEqualTo(3);
-        mvc.perform(get).andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].displayEligible").value(false));
+        mvc.perform(get).andExpect(status().isOk()).andExpect(selectedEligibility.value(org.hamcrest.Matchers.contains(false)));
         UUID ready = prepare(cookie,doc);
         run(cookie,ready,"build",204);
         run(cookie,ready,"activate",204);
-        mvc.perform(get).andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].displayEligible").value(true));
+        mvc.perform(get).andExpect(status().isOk()).andExpect(selectedEligibility.value(org.hamcrest.Matchers.contains(true)));
         var pathMatcher = org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].reportId").value(report.toString());
         mvc.perform(notice).andExpect(status().isOk()).andExpect(pathMatcher);
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(reports+"unread-changes").cookie(cookie)).andExpect(empty);
         mvc.perform(getDetail).andExpect(status().isOk())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].comparison.previous.version").value(1))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].comparison.current.version").value(2));
+        mvc.perform(list).andExpect(badge.value(org.hamcrest.Matchers.contains(true)));
+        var secondPair = changeRequest(doc,"%지정 창구%","%전담 창구%");
+        String secondDecision = postChange(cookie,path,secondPair,200);
+        mvc.perform(getDetail).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.length()").value(2));
+        mvc.perform(list).andExpect(marked.value(org.hamcrest.Matchers.hasSize(1)));
+        mvc.perform(notice).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.length()").value(1));
         String receipt = detail+"/"+prior+"/read";
         mvc.perform(post(receipt).cookie(ordinary)).andExpect(status().isForbidden());
         mvc.perform(post(receipt).cookie(cookie).with(csrf())).andExpect(status().isNotFound());
         for (int attempt=0;attempt<2;attempt++) mvc.perform(post(receipt).cookie(ordinary).with(csrf())).andExpect(status().isNoContent());
+        mvc.perform(notice).andExpect(pathMatcher);
+        mvc.perform(post(detail+"/"+secondDecision+"/read").cookie(ordinary).with(csrf())).andExpect(status().isNoContent());
+        mvc.perform(list).andExpect(badge.value(org.hamcrest.Matchers.contains(true)));
+        secondPair.put("decision","NO_NOTICE");
+        secondPair.put("expectedDecisionId",secondDecision);
+        postChange(cookie,path,secondPair,200);
         mvc.perform(notice).andExpect(empty);
         mvc.perform(getDetail).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].readAt").isString());
         // Simulate an old grant without EXCERPT: the before text must disappear, the current evidence remains visible.
@@ -556,7 +577,7 @@ class DocumentClaimBatchReadyIntegrationTest {
                 INSERT INTO document_change_observation(source_document_id,document_version,content_sha256,checked_at,last_result)
                 VALUES (?,?,?,CURRENT_TIMESTAMP,'INCOMPARABLE')
                 """,doc,current.getDocumentVersion(),current.getContentSha256());
-        mvc.perform(get).andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].displayEligible").value(false));
+        mvc.perform(get).andExpect(status().isOk()).andExpect(selectedEligibility.value(org.hamcrest.Matchers.contains(false)));
         payload.put("decision","NOTIFY"); payload.put("expectedDecisionId",prior);
         postChange(cookie,path,payload,409);
         mvc.perform(getDetail).andExpect(empty);
@@ -564,30 +585,45 @@ class DocumentClaimBatchReadyIntegrationTest {
         var oldDoc = jdbc.queryForMap("SELECT id,normalized_content FROM source_document WHERE source_registry_id=? AND document_version=1",current.getSourceRegistry().getId());
         jdbc.update("UPDATE source_document SET normalized_content=? WHERE id=?", "손상된 합성 판본", oldDoc.get("id"));
         postChange(cookie,path,payload,409);
-        mvc.perform(get).andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].displayEligible").value(false));
+        mvc.perform(get).andExpect(status().isOk()).andExpect(selectedEligibility.value(org.hamcrest.Matchers.contains(false)));
         mvc.perform(getDetail).andExpect(empty);
         jdbc.update("UPDATE source_document SET normalized_content=? WHERE id=?", oldDoc.get("normalized_content"),oldDoc.get("id"));
         String target = (String)payload.get("currentClaimId");
         mvc.perform(post(root+"/"+target+"/withdraw").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(java.util.Map.of("expectedRawSha256", current.getRawSha256())))).andExpect(status().isNoContent());
-        mvc.perform(get).andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].displayEligible").value(false));
+        mvc.perform(get).andExpect(status().isOk()).andExpect(selectedEligibility.value(org.hamcrest.Matchers.contains(false)));
         postChange(cookie,path,payload,409);
         mvc.perform(post(root+"/"+target+"/decision").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(java.util.Map.of("expectedRawSha256",current.getRawSha256(),"decision","APPROVE")))).andExpect(status().isNoContent());
         UUID replacement = prepare(cookie,doc);
         run(cookie,replacement,"build",204);
         run(cookie,replacement,"activate",204);
-        mvc.perform(get).andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].displayEligible").value(false));
-        assertThat(postChange(cookie,path,payload,200)).isNotEqualTo(prior);
-        mvc.perform(get).andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].displayEligible").value(true));
+        mvc.perform(get).andExpect(status().isOk()).andExpect(selectedEligibility.value(org.hamcrest.Matchers.contains(false)));
+        String latest = postChange(cookie,path,payload,200);
+        assertThat(latest).isNotEqualTo(prior);
+        mvc.perform(get).andExpect(status().isOk()).andExpect(selectedEligibility.value(org.hamcrest.Matchers.contains(true)));
         mvc.perform(notice).andExpect(pathMatcher);
         for (String choice : java.util.List.of("NO_NOTICE","HOLD")) {
-            payload.put("expectedDecisionId",jdbc.queryForObject("SELECT id FROM reviewed_claim_change c WHERE current_document_id=? AND NOT EXISTS (SELECT 1 FROM reviewed_claim_change n WHERE n.supersedes=c.id)",UUID.class,doc));
+            payload.put("expectedDecisionId",latest);
             payload.put("decision",choice);
-            postChange(cookie,path,payload,200);
+            latest = postChange(cookie,path,payload,200);
             mvc.perform(notice).andExpect(empty);
             mvc.perform(getDetail).andExpect(empty);
+            mvc.perform(list).andExpect(badge.value(org.hamcrest.Matchers.contains(false)));
         }
+        payload.put("expectedDecisionId",latest);
+        payload.put("decision","NOTIFY");
+        postChange(cookie,path,payload,200);
+        mvc.perform(list).andExpect(badge.value(org.hamcrest.Matchers.contains(true)));
+        // A v1 snapshot cannot jump to v3 when its confirmed v2 endpoint is superseded.
+        var third = java.util.Map.of("registryId",current.getSourceRegistry().getId(),"basisUrl",current.getCanonicalUrl(),
+                "title",current.getTitle(),"html","<div class='body'><p>신청자는 변경된 담당 창구에서 서류를 제출해야 합니다.</p></div>",
+                "reason","합성 중간 연결 확인","privacyReviewed",true,"thirdPartyReviewed",true,"storageApproved",true);
+        mvc.perform(post("/api/v1/source-review/document-claims/text-registration").cookie(cookie).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(third))).andExpect(status().isOk());
+        mvc.perform(list).andExpect(badge.value(org.hamcrest.Matchers.contains(false)));
+        mvc.perform(notice).andExpect(empty);
+        mvc.perform(getDetail).andExpect(empty);
         String extra = "<p>추가 대출 신청자는 지정된 서류를 제출해야 합니다.</p>";
         for (boolean split : java.util.List.of(true,false)) {
             UUID ambiguous = comparisonDocument(cookie,false,split ? "" : extra,split ? extra : "");
@@ -602,6 +638,10 @@ class DocumentClaimBatchReadyIntegrationTest {
     }
 
     private java.util.Map<String,Object> changeRequest(UUID doc) {
+        return changeRequest(doc,"%일부 상품%","%갱신%");
+    }
+
+    private java.util.Map<String,Object> changeRequest(UUID doc,String oldPattern,String newPattern) {
         var pair = jdbc.queryForMap("""
                 SELECT v.previous_candidate_id,c.candidate_id,c.raw_sha256 FROM source_claim_version_comparison v
                 JOIN source_document_claim c ON c.source_document_id=v.current_document_id
@@ -609,8 +649,8 @@ class DocumentClaimBatchReadyIntegrationTest {
                 JOIN source_document_claim p ON p.candidate_id=v.previous_candidate_id
                 JOIN source_chunk old ON old.id=p.source_chunk_id
                 WHERE v.current_document_id=? AND v.current_candidate_id IS NULL
-                  AND s.body LIKE '%갱신%' AND old.body LIKE '%일부 상품%'
-                """,doc);
+                  AND s.body LIKE ? AND old.body LIKE ?
+                """,doc,newPattern,oldPattern);
         return new java.util.HashMap<>(java.util.Map.of("previousClaimId",pair.get("previous_candidate_id"),
                 "currentClaimId",pair.get("candidate_id"),"expectedRawSha256",pair.get("raw_sha256"),
                 "decision","NOTIFY","confirmedOneToOne",true));

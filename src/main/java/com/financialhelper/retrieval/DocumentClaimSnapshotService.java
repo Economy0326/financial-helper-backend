@@ -290,16 +290,6 @@ public class DocumentClaimSnapshotService {
         return stored.startsWith("sha256:") ? stored.equals(questionDigest(snapshotId, question)) : stored.equals(question);
     }
 
-    @Transactional(readOnly = true)
-    public List<ReportSummary> reports() {
-        return jdbc.query("""
-                SELECT r.id,s.question,r.created_at FROM document_claim_report r
-                JOIN document_claim_snapshot s ON s.id=r.snapshot_id AND s.account_id=r.account_id
-                WHERE r.account_id=? ORDER BY r.created_at DESC,r.id DESC
-                """, (rs,n) -> new ReportSummary(rs.getObject(1, UUID.class), rs.getString(2),
-                rs.getObject(3, OffsetDateTime.class)), accountId());
-    }
-
     @Transactional
     public void deleteReport(UUID reportId) {
         if (jdbc.update("DELETE FROM document_claim_report WHERE id=? AND account_id=?", reportId, accountId()) != 1)
@@ -348,5 +338,4 @@ public class DocumentClaimSnapshotService {
     }
     public record Report(UUID reportId, UUID snapshotId, String status, String question, OffsetDateTime createdAt,
                          String explanation, List<Evidence> evidence) {}
-    public record ReportSummary(UUID reportId, String question, OffsetDateTime createdAt) {}
 }

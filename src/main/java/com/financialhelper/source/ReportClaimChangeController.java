@@ -12,6 +12,12 @@ public class ReportClaimChangeController {
     private final ReportClaimChangeService changes;
     public ReportClaimChangeController(ReportClaimChangeService changes) { this.changes = changes; }
 
+    @GetMapping
+    public List<ReportClaimChangeService.ReportSummary> reports(HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store");
+        return changes.reports();
+    }
+
     @GetMapping("/unread-changes")
     public List<ReportClaimChangeService.Notice> unread(HttpServletResponse response) {
         response.setHeader("Cache-Control", "no-store");
