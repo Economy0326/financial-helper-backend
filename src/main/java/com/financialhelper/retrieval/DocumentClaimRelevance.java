@@ -333,6 +333,21 @@ final class DocumentClaimRelevance {
         return matched.size() > 1 ? matched.stream().filter(p -> !p.label().equals("방법")).toList() : matched;
     }
 
+    // A choice narrows the source. A background action cannot establish what the user is asking.
+    private static final Pattern BACKGROUND_END = Pattern.compile("(?:려는데|려고 하는데|했는데|중인데)[,，]?\\s+");
+
+    static boolean supportsForeground(String question, String body) {
+        var boundary = BACKGROUND_END.matcher(question);
+        while (boundary.find()) {
+            if (requestedPurposes(question.substring(0, boundary.start())).isEmpty()) continue;
+            String foreground = question.substring(boundary.end());
+            var requested = requestedPurposes(foreground);
+            return requested.stream().anyMatch(p -> !p.equals("방법"))
+                    && purposesCoveredByEvidence(foreground, body).containsAll(requested);
+        }
+        return true;
+    }
+
     static boolean hasKnownPurpose(String question) {
         // A conditional enrollment question with an unsupported effect must not fall back to keyword-only evidence.
         return question != null && (scopedPurpose(question) != null || AFTER_ENROLLMENT.matcher(question).find()

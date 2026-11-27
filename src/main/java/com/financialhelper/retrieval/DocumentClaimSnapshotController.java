@@ -47,6 +47,9 @@ public class DocumentClaimSnapshotController {
                     matches = java.util.List.of();
                 matches = matches.stream().filter(candidate -> DocumentClaimRelevance.supports(
                         request.question(), candidate.title(), candidate.body())).toList();
+            } else if (selectedExcerpt != null && DocumentClaimRelevance.hasKnownPurpose(request.question())) {
+                matches = matches.stream().filter(candidate -> DocumentClaimRelevance.supports(
+                        request.question(), candidate.title(), candidate.body())).toList();
             } else if (!matches.isEmpty() && selection.excerpt() == null) {
                 var scoped = new OfficialSearchResponse(result.searchId(), RetrievalStatus.NEEDS_CLARIFICATION, result.degraded(),
                         java.util.List.of(), java.util.List.of(), matches);
@@ -67,6 +70,14 @@ public class DocumentClaimSnapshotController {
             }
             result = new OfficialSearchResponse(result.searchId(), !matches.isEmpty() ? RetrievalStatus.FOUND : RetrievalStatus.NO_MATCH,
                     result.degraded(), java.util.List.of(), java.util.List.of(), matches);
+        }
+        if (result.status() == RetrievalStatus.FOUND) {
+            var supported = result.candidates().stream().filter(candidate -> DocumentClaimRelevance.supportsForeground(
+                    request.question(), candidate.body())).toList();
+            if (supported.size() != result.candidates().size()) {
+                result = new OfficialSearchResponse(result.searchId(), supported.isEmpty() ? RetrievalStatus.NO_MATCH : RetrievalStatus.FOUND,
+                        result.degraded(), result.missingFacts(), result.coverageGaps(), supported);
+            }
         }
         long searchDone = System.nanoTime();
         var output = result.status() == RetrievalStatus.NEEDS_CLARIFICATION && !result.candidates().isEmpty()

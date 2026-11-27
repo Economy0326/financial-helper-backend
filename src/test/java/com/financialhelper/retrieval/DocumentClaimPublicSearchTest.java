@@ -116,6 +116,40 @@ class DocumentClaimPublicSearchTest {
         assertThat(snapshots.clarification(result, "질문").status()).isEqualTo("NO_MATCH");
         assertThat(snapshots.clarificationPurposes(result, "질문", "제목").status()).isEqualTo("NO_MATCH");
     }
+    @Test void backgroundActionCannotConfirmEvidenceEvenAfterChoosingTitleOrExcerpt() {
+        var search = mock(OfficialSourceRetrievalService.class);
+        var snapshots = mock(DocumentClaimSnapshotService.class);
+        var properties = mock(AccountProperties.class, RETURNS_DEEP_STUBS);
+        when(properties.limits().maxSituationCharacters()).thenReturn(1000);
+        var controller = new DocumentClaimSnapshotController(search, snapshots, mock(AccountSessionService.class), properties);
+        var item = new OfficialEvidenceCandidate(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                1, null, null, 0.1, "기관", "서비스", 1, null, null, null, null, "위치", "https://example.invalid", "영업점에서 신청합니다.");
+        String question = "서비스를 신청하려는데 어느 상품에 해당하나요?";
+        when(snapshots.preview(any(), eq(question))).thenAnswer(call -> {
+            OfficialSearchResponse r = call.getArgument(0);
+            assertThat(r.candidates()).isEmpty();
+            return new DocumentClaimSnapshotService.Response(null, r.status().name(), List.of());
+        });
+        for (var selection : java.util.Arrays.asList(null, new DocumentClaimSnapshotController.Selection(item.title(), null),
+                new DocumentClaimSnapshotController.Selection(item.title(), item.body()))) {
+            when(search.searchDocumentClaims(question)).thenReturn(new OfficialSearchResponse(UUID.randomUUID(),
+                    selection == null ? RetrievalStatus.FOUND : RetrievalStatus.NEEDS_CLARIFICATION, false, List.of(), List.of(), List.of(item)));
+            assertThat(controller.search(new DocumentClaimSnapshotController.Request(question, selection),
+                    new MockHttpServletResponse()).status()).isEqualTo("NO_MATCH");
+        }
+        String explicit = "서비스 이용 시간은 언제인가요?";
+        when(search.searchDocumentClaims(explicit)).thenReturn(new OfficialSearchResponse(UUID.randomUUID(),
+                RetrievalStatus.NEEDS_CLARIFICATION, false, List.of(), List.of(), List.of(item)));
+        when(snapshots.preview(any(), eq(explicit))).thenAnswer(call -> {
+            OfficialSearchResponse r = call.getArgument(0);
+            return new DocumentClaimSnapshotService.Response(null, r.status().name(), List.of());
+        });
+        assertThat(controller.search(new DocumentClaimSnapshotController.Request(explicit,
+                new DocumentClaimSnapshotController.Selection(item.title(), item.body())), new MockHttpServletResponse()).status()).isEqualTo("NO_MATCH");
+        assertThat(DocumentClaimRelevance.supportsForeground("서비스를 신청하려는데 이용 시간은 무엇인가요?",
+                "이용 시간은 영업일 오전입니다.")).isTrue();
+    }
+
     @Test void guestUsesSameRetrievalAndNeverSavesSnapshot() {
         var search = mock(OfficialSourceRetrievalService.class);
         var snapshots = mock(DocumentClaimSnapshotService.class);
