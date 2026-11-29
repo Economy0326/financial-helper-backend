@@ -44,16 +44,10 @@ app:
     limits:
       max-situation-characters: ${MAX_SITUATION_CHARACTERS:1000}
       max-follow-up-characters: ${MAX_FOLLOW_UP_CHARACTERS:64}
-      max-ai-input-characters: ${MAX_AI_INPUT_CHARACTERS:12000}
       max-request-bytes: ${MAX_REQUEST_BYTES:262144}
-      ai-attempts-per-window: ${AI_ATTEMPTS_PER_WINDOW:10}
-      ai-quota-window: ${AI_QUOTA_WINDOW:PT1H}
-      consultation-ai-attempts: ${CONSULTATION_AI_ATTEMPTS:3}
       rate-limit-requests: ${RATE_LIMIT_REQUESTS:60}
       rate-limit-window: ${RATE_LIMIT_WINDOW:PT1M}
       rate-limit-enabled: ${RATE_LIMIT_ENABLED:true}
-      global-ai-budget-enabled: ${GLOBAL_AI_BUDGET_ENABLED:false}
-      global-ai-budget-units: ${GLOBAL_AI_BUDGET_UNITS:1000}
       new-consultation-limit: ${ACCOUNT_NEW_CONSULTATION_LIMIT:5}
       consultation-window-days: ${ACCOUNT_CONSULTATION_WINDOW_DAYS:7}
       max-active-consultations: ${ACCOUNT_MAX_ACTIVE_CONSULTATIONS:1}
@@ -120,13 +114,3 @@ app:
 
   ai:
     enabled: ${AI_ENABLED:false}
-    smoke-test-enabled: ${AI_SMOKE_TEST_ENABLED:false}
-
-    openai:
-      api-key: ${OPENAI_API_KEY:}
-      model: ${OPENAI_MODEL:gpt-5.6-luna}
-      timeout: ${OPENAI_TIMEOUT:30s}
-
-    analysis:
-      stale-after: ${AI_ANALYSIS_STALE_AFTER:PT2M}
-      max-attempts: ${AI_ANALYSIS_MAX_ATTEMPTS:3}

@@ -70,10 +70,18 @@ class DocumentClaimReviewerIntegrationTest {
         assertThat(jdbc.queryForList("SELECT outcome FROM source_claim_version_comparison WHERE current_document_id=?", String.class, newId)).contains("INHERITED_APPROVED", "INHERITED_REJECTED", "NOT_IN_LATEST_EXTRACTION");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM source_review_decision_audit WHERE source_document_id=? AND decision IN ('APPROVED','REJECTED')", Long.class, oldId)).isEqualTo(2);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM source_claim_version_comparison WHERE current_document_id=? AND inherited_audit_id IS NOT NULL AND previous_audit_id IS NOT NULL", Long.class, newId)).isEqualTo(2);
-        mvc.perform(get("/api/v1/source-review/document-claims/"+newId+"/version-comparison").cookie(cookie).param("expectedRawSha256", newHash))
+        var comparisonResponse = mvc.perform(get("/api/v1/source-review/document-claims/"+newId+"/version-comparison").cookie(cookie).param("expectedRawSha256", newHash))
                 .andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.inheritedApproved").value(1))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.inheritedRejected").value(1))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.excludedCount").value(1));
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.excludedCount").value(1)).andReturn().getResponse();
+        var comparison = mapper.readTree(comparisonResponse.getContentAsString(StandardCharsets.UTF_8));
+        assertThat(comparison.get("excluded").get(0).get("body").asString()).isEqualTo("합성 대출을 이용할 수 있습니다.");
+        assertThat(comparison.get("matches").size()).isEqualTo(2);
+        for (var pair : comparison.get("matches")) {
+            String currentBody = jdbc.queryForObject("SELECT s.body FROM source_document_claim c JOIN source_chunk s ON s.id=c.source_chunk_id WHERE c.source_document_id=? AND c.candidate_id=?",
+                    String.class, newId, pair.get("currentCandidateId").asString());
+            assertThat(pair.get("previous").get("body").asString()).isEqualTo(currentBody);
+        }
         assertThat(jdbc.queryForObject("SELECT count(*) FROM source_chunk_indexing i JOIN source_document_claim c ON c.source_chunk_id=i.source_chunk_id WHERE c.source_document_id=?", Long.class, newId)).isZero();
         Long beforeRepeat = jdbc.queryForObject("SELECT count(*) FROM source_claim_version_comparison WHERE current_document_id=?", Long.class, newId);
         mvc.perform(post("/api/v1/source-review/document-claims/"+newId+"/prepare").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"expectedRawSha256\":\""+newHash+"\"}")).andExpect(status().isOk());
@@ -89,6 +97,16 @@ class DocumentClaimReviewerIntegrationTest {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         UUID fourthId = UUID.fromString(mapper.readTree(fourthJson).get("documentId").asString());
         assertThat(jdbc.queryForObject("SELECT count(*) FROM source_claim_version_comparison WHERE current_document_id=? AND outcome IN ('INHERITED_APPROVED','INHERITED_REJECTED')", Long.class, fourthId)).isZero();
+        // A historical payload whose hash no longer verifies must not be disclosed by the comparison endpoint.
+        jdbc.update("UPDATE source_document SET normalized_content=? WHERE id=?", "손상된 합성 자료", thirdId);
+        var unavailable = mvc.perform(get("/api/v1/source-review/document-claims/"+fourthId+"/version-comparison")
+                        .cookie(cookie).param("expectedRawSha256", mapper.readTree(fourthJson).get("storedTextSha256").asString())).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        var hidden = mapper.readTree(unavailable);
+        assertThat(hidden.get("excludedUnavailable").asBoolean()).isTrue();
+        assertThat(hidden.get("excluded").size()).isZero();
+        for (var pair : hidden.get("matches")) assertThat(pair.get("previous").isNull()).isTrue();
+
     }
 
     @Test void policyNewsTrackingVariantsReuseTheSameRegistryEntry() throws Exception {

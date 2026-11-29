@@ -18,8 +18,10 @@ public class DocumentClaimReviewerController {
     private final TextOnlySourceRegistrationService textRegistration;
     private final com.financialhelper.retrieval.DocumentClaimBatchReadyService batchReady;
     private final DocumentChangeService documentChanges;
+    private final ReviewedClaimChangeService claimChanges;
     public DocumentClaimReviewerController(DocumentClaimReviewerService service, TextOnlySourceRegistrationService textRegistration,
-            com.financialhelper.retrieval.DocumentClaimBatchReadyService batchReady, DocumentChangeService documentChanges) {
+            com.financialhelper.retrieval.DocumentClaimBatchReadyService batchReady, DocumentChangeService documentChanges, ReviewedClaimChangeService claimChanges) {
+        this.claimChanges = claimChanges;
         this.service = service; this.textRegistration = textRegistration;
         this.batchReady = batchReady;
         this.documentChanges = documentChanges;
@@ -89,6 +91,16 @@ public class DocumentClaimReviewerController {
     @GetMapping("/{documentId}/audit")
     public List<DocumentClaimReviewerService.ClaimAudit> audit(@PathVariable UUID documentId, @RequestParam String expectedRawSha256) {
         return service.audit(documentId, expectedRawSha256);
+    }
+
+    @GetMapping("/{documentId}/change-decisions")
+    public List<ReviewedClaimChangeService.Summary> changeDecisions(@PathVariable UUID documentId, @RequestParam String expectedRawSha256) {
+        return claimChanges.list(documentId, expectedRawSha256);
+    }
+
+    @PostMapping("/{documentId}/change-decisions")
+    public UUID decideChange(@PathVariable UUID documentId, @Valid @RequestBody ReviewedClaimChangeService.Request request) {
+        return claimChanges.save(documentId, request);
     }
 
     @GetMapping("/{documentId}/version-comparison")

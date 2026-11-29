@@ -11,7 +11,7 @@ spring:
 
 app:
   ai:
-    enabled: ${AI_ENABLED:true}
+    enabled: ${AI_ENABLED:false}
   law-open-api:
     enabled: ${LAW_OPEN_API_ENABLED:true}
   retrieval:

@@ -76,13 +76,10 @@ final class BrowserE2EAccountAuthFixture {
         }
         for (String key : List.of("app.auth.kakao.enabled", "app.auth.naver.enabled",
                 "app.law-open-api.enabled", "app.source-ingestion.run-on-startup",
-                "app.ai.smoke-test-enabled")) {
+                "app.ai.enabled")) {
             if (!"false".equalsIgnoreCase(context.getEnvironment().getProperty(key))) {
                 throw new IllegalStateException("AUTH_BROWSER_EXTERNAL_INTEGRATION_ENABLED");
             }
-        }
-        if (!"browser-e2e-stub-only".equals(context.getEnvironment().getProperty("app.ai.openai.api-key"))) {
-            throw new IllegalStateException("AUTH_BROWSER_AI_STUB_MISMATCH");
         }
     }
 

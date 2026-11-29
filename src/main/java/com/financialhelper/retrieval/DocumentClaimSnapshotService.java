@@ -74,6 +74,15 @@ public class DocumentClaimSnapshotService {
         if (!"READY_CANDIDATES".equals(checked.status())) return new Response(null, checked.status(), List.of());
         var titleDocuments = checked.evidence().stream().filter(e -> e.title() != null).collect(java.util.stream.Collectors.groupingBy(Evidence::title,
                 java.util.stream.Collectors.mapping(Evidence::documentId, java.util.stream.Collectors.toSet())));
+        if (DocumentClaimRelevance.needsContractConfirmation(question)) {
+            if (titleDocuments.size() != 1 || titleDocuments.values().iterator().next().size() != 1)
+                return new Response(null, "NO_MATCH", List.of());
+            var title = titleDocuments.keySet().iterator().next();
+            return new Response(null, "NEEDS_CLARIFICATION", List.of(), List.of(), List.of(
+                    new ClarificationOption("개인사업자 대출 갈아타기 서비스를 통해 체결한 계약인가요? (예)", title,
+                            DocumentClaimRelevance.CONFIRM_CONTRACT, null),
+                    new ClarificationOption("아니요 또는 확인하기 어려워요", title, "계약 경로 미확인", null)));
+        }
         var options = checked.evidence().stream().filter(e -> e.excerpt() != null && !e.excerpt().isBlank())
                 .filter(e -> !DocumentClaimRelevance.availablePurposes(e.excerpt()).isEmpty()
                         || !DocumentClaimRelevance.purposesCoveredByEvidence(question, e.excerpt()).isEmpty())
@@ -281,16 +290,6 @@ public class DocumentClaimSnapshotService {
         return stored.startsWith("sha256:") ? stored.equals(questionDigest(snapshotId, question)) : stored.equals(question);
     }
 
-    @Transactional(readOnly = true)
-    public List<ReportSummary> reports() {
-        return jdbc.query("""
-                SELECT r.id,s.question,r.created_at FROM document_claim_report r
-                JOIN document_claim_snapshot s ON s.id=r.snapshot_id AND s.account_id=r.account_id
-                WHERE r.account_id=? ORDER BY r.created_at DESC,r.id DESC
-                """, (rs,n) -> new ReportSummary(rs.getObject(1, UUID.class), rs.getString(2),
-                rs.getObject(3, OffsetDateTime.class)), accountId());
-    }
-
     @Transactional
     public void deleteReport(UUID reportId) {
         if (jdbc.update("DELETE FROM document_claim_report WHERE id=? AND account_id=?", reportId, accountId()) != 1)
@@ -339,5 +338,4 @@ public class DocumentClaimSnapshotService {
     }
     public record Report(UUID reportId, UUID snapshotId, String status, String question, OffsetDateTime createdAt,
                          String explanation, List<Evidence> evidence) {}
-    public record ReportSummary(UUID reportId, String question, OffsetDateTime createdAt) {}
 }

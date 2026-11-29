@@ -1,13 +1,10 @@
 package com.financialhelper.ai.information;
 
-import com.financialhelper.ai.OpenAiStructuredClient;
-import com.financialhelper.guest.GuestSessionCookie;
 import com.financialhelper.guest.GuestSessionTokenService;
 import com.financialhelper.law.KoreanLawOpenApiClient;
 import com.financialhelper.retrieval.ConsultationOfficialInformationResponse;
 import com.financialhelper.retrieval.KureRuntimeHttpClient;
 import com.financialhelper.testsafety.IsolatedDatabaseInitializer;
-import jakarta.servlet.http.Cookie;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
@@ -27,7 +24,6 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
@@ -39,7 +35,6 @@ class LegacyInformationReportHttpIntegrationTest {
     private static final GuestSessionTokenService TOKENS = new GuestSessionTokenService();
     private static final String TOKEN = TOKENS.generateRawToken();
     @Autowired MockMvc mvc;
-    @MockitoBean OpenAiStructuredClient openAi;
     @MockitoBean KureRuntimeHttpClient kure;
     @MockitoBean KoreanLawOpenApiClient law;
 

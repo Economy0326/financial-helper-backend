@@ -1,11 +1,10 @@
-param([ValidateSet('Start','Stop','Grant')][string]$Action='Start', [guid]$AccountId, [switch]$EnableDocumentAi)
+param([ValidateSet('Start','Stop','Grant')][string]$Action='Start', [guid]$AccountId)
 $ErrorActionPreference='Stop'
 if ($MyInvocation.InvocationName -eq '.') { throw 'Run this script in a separate PowerShell process' }
 if ($env:FH_SEPARATE_REVIEW_CHILD -ne '1') {
     $launch=[Diagnostics.ProcessStartInfo]::new()
     $launch.FileName=(Get-Command powershell.exe).Source
     $launch.Arguments='-NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Action ' + $Action
-    if ($EnableDocumentAi) { $launch.Arguments += ' -EnableDocumentAi' }
     if ($PSBoundParameters.ContainsKey('AccountId')) { $launch.Arguments += ' -AccountId ' + $AccountId.ToString() }
     $launch.UseShellExecute=$false; $launch.CreateNoWindow=$true
     $launch.EnvironmentVariables['FH_SEPARATE_REVIEW_CHILD']='1'
@@ -69,7 +68,6 @@ if ($Action -ne 'Start') {
 foreach ($port in @($dbPort,$backendPort,$frontendPort,$kurePort)) { CheckPort $port }
 if (-not (($env:KAKAO_LOGIN_ENABLED -eq 'true' -and $env:KAKAO_CLIENT_ID -and $env:KAKAO_CLIENT_SECRET) -or
           ($env:NAVER_LOGIN_ENABLED -eq 'true' -and $env:NAVER_CLIENT_ID -and $env:NAVER_CLIENT_SECRET))) { throw 'An existing enabled OAuth provider is required' }
-if ($EnableDocumentAi -and [string]::IsNullOrWhiteSpace($env:OPENAI_API_KEY)) { throw 'OPENAI_API_KEY is required for document AI' }
 & docker image inspect postgres:16-alpine --format '{{.Id}}' *> $null
 if ($LASTEXITCODE -ne 0) { throw 'Local postgres:16-alpine image is required' }
 if (($container -and -not $volume) -or ($volume -and -not $container)) { throw 'Incomplete separate resources require manual recovery' }
@@ -122,15 +120,12 @@ foreach ($key in @('DB_URL','DB_USERNAME','DB_PASSWORD','DATABASE_URL','TEST_DB_
 $env:FH_DEMO_STORAGE_MODE='separate-review'; $env:FH_DEMO_OWNER_ID=$owner; $env:FH_DEMO_CONTAINER_ID=$id
 $env:FH_DEMO_DB_URL="jdbc:postgresql://127.0.0.1:$dbPort/$db"; $env:FH_DEMO_DB_USERNAME=$dbUser; $env:FH_DEMO_DB_PASSWORD=$passwords[0].Substring(18)
 $backendSecrets=@{}
-foreach($key in @('FH_DEMO_DB_PASSWORD','KAKAO_CLIENT_ID','KAKAO_CLIENT_SECRET','NAVER_CLIENT_ID','NAVER_CLIENT_SECRET','OPENAI_API_KEY')) {
+foreach($key in @('FH_DEMO_DB_PASSWORD','KAKAO_CLIENT_ID','KAKAO_CLIENT_SECRET','NAVER_CLIENT_ID','NAVER_CLIENT_SECRET')) {
     $backendSecrets[$key]=[Environment]::GetEnvironmentVariable($key)
     [Environment]::SetEnvironmentVariable($key,$null,'Process')
 }
-if (-not $EnableDocumentAi) { $backendSecrets['OPENAI_API_KEY']=$null }
-foreach($key in @('OPENAI_API_KEY','APP_AI_OPENAI_API_KEY','APP_AI_DOCUMENT_EXPLANATIONS_ENABLED','APP_AI_DOCUMENT_SEMANTIC_VERIFICATION_ENABLED')) { [Environment]::SetEnvironmentVariable($key,$null,'Process') }
+foreach($key in @('OPENAI_API_KEY','APP_AI_OPENAI_API_KEY','APP_AI_ENABLED')) { [Environment]::SetEnvironmentVariable($key,$null,'Process') }
 $env:SPRING_PROFILES_ACTIVE='official-demo'; $env:AI_ENABLED='false'; $env:LAW_OPEN_API_ENABLED='false'; $env:SOURCE_INGESTION_RUN_ON_STARTUP='false'
-$env:APP_AI_DOCUMENT_EXPLANATIONS_ENABLED=if ($EnableDocumentAi) {'true'} else {'false'}
-$env:APP_AI_DOCUMENT_SEMANTIC_VERIFICATION_ENABLED=if ($EnableDocumentAi) {'true'} else {'false'}
 $env:HF_HUB_OFFLINE='1'; $env:TRANSFORMERS_OFFLINE='1'; $env:KURE_DEVICE='cpu'
 $env:KURE_MODEL_PATH=$null; $env:KURE_INDEX_ROOT=$null
 $env:KAKAO_REDIRECT_URI="http://localhost:$backendPort/api/v1/auth/kakao/callback"; $env:NAVER_REDIRECT_URI="http://localhost:$backendPort/api/v1/auth/naver/callback"

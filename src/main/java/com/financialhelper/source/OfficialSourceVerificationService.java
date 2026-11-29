@@ -40,7 +40,7 @@ public class OfficialSourceVerificationService {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public Result verify(String sourceKey, UUID documentId) {
         authority.requireReviewer();
-        Result result = verifyRegistered(sourceKey, documentId, false);
+        Result result = verifyInternal(sourceKey, documentId, false, false);
         authority.requireReviewer();
         return result;
     }
@@ -48,6 +48,10 @@ public class OfficialSourceVerificationService {
     /** Internal scheduler path; callers must resolve an already registered source. */
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     Result verifyRegistered(String sourceKey, UUID documentId, boolean textRegistration) {
+        return verifyInternal(sourceKey, documentId, textRegistration, true);
+    }
+
+    private Result verifyInternal(String sourceKey, UUID documentId, boolean textRegistration, boolean changeCheck) {
         SourceRegistry registry = registries.findBySourceKeyAndEnabledTrue(sourceKey)
                 .orElseThrow(() -> new SourceIngestionException("SOURCE_NOT_FOUND", "Enabled source was not found"));
         SourceIngestionData.Snapshot snapshot = SourceIngestionData.Snapshot.from(registry);
@@ -121,6 +125,12 @@ public class OfficialSourceVerificationService {
             String result;
             if (!Objects.equals(fetched.resolvedUrl(), storedFinalUrl)) result = "FINAL_URL_CHANGED_REVIEW_REQUIRED";
             else if (storedRaw.equals(parsed.rawSha256())) result = "RAW_BYTES_MATCH";
+            else if (changeCheck && snapshot.acquisitionType() == SourceAcquisitionType.PDF
+                    && pdfReadingText(document.getNormalizedContent()).equals(pdfReadingText(parsed.normalizedContent())))
+                result = "LAYOUT_REVIEW_REQUIRED";
+            else if (changeCheck && snapshot.acquisitionType() == SourceAcquisitionType.HTML
+                    && storedText.equals(observedText) && structureUncertain(snapshot, fetched, document, textRegistration))
+                result = "LAYOUT_REVIEW_REQUIRED";
             else if (snapshot.acquisitionType() == SourceAcquisitionType.HTML
                     && storedText.equals(observedText)) result = "HTML_NORMALIZED_MATCH_RAW_CHANGED_REVIEW_REQUIRED";
             else result = "CONTENT_CHANGED_REVIEW_REQUIRED";
@@ -141,6 +151,18 @@ public class OfficialSourceVerificationService {
             return failure(snapshot, documentId, version, storedRaw, legalVersionRequired, failure.getCode(),
                     failure.getHttpStatus(), failure.getResponseUrl());
         }
+    }
+
+    private static boolean structureUncertain(SourceIngestionData.Snapshot source, SourceIngestionData.Fetched fetched,
+                                              SourceDocument stored, boolean textRegistration) {
+        String structure = HtmlSourceDocumentParser.nonTextStructure(fetched.originalContent(), source);
+        // Text-only registration retains no original table geometry or image bytes.
+        if (textRegistration) return !structure.isEmpty();
+        return !structure.equals(HtmlSourceDocumentParser.nonTextStructure(stored.getOriginalContent(), source));
+    }
+
+    private static String pdfReadingText(String normalized) {
+        return normalized.replaceAll("(?m)^\\[PAGE [0-9]+\\]\\R", "").replaceAll("\\s+", " ").trim();
     }
 
     private SourceDocument active(UUID registryId, UUID documentId) {

@@ -35,7 +35,7 @@ public final class FollowUpBrowserE2EHarness {
         Guard guard = guard(System.getenv());
         verifyContainer(guard);
         try (ConfigurableApplicationContext context = new SpringApplicationBuilder(
-                FinancialHelperBackendApplication.class, BrowserE2EAiStubConfig.class)
+                FinancialHelperBackendApplication.class, BrowserE2eRetrievalStubConfig.class)
                 .profiles("browser-e2e")
                 .initializers(application -> {
                     var environment = application.getEnvironment();
@@ -48,14 +48,10 @@ public final class FollowUpBrowserE2EHarness {
                     for (String disabled : List.of("app.auth.kakao.enabled", "app.auth.naver.enabled",
                             "app.law-open-api.enabled", "app.source-ingestion.run-on-startup",
                             "app.card-corpus.run-on-startup", "app.breadth-corpus.run-on-startup",
-                            "app.ai.smoke-test-enabled")) {
+                            "app.ai.enabled")) {
                         if (!"false".equalsIgnoreCase(environment.getProperty(disabled))) {
                             throw new IllegalStateException("External integration must remain disabled: " + disabled);
                         }
-                    }
-                    if (!"true".equalsIgnoreCase(environment.getProperty("app.ai.enabled"))
-                            || !"browser-e2e-stub-only".equals(environment.getProperty("app.ai.openai.api-key"))) {
-                        throw new IllegalStateException("Browser E2E AI stub configuration mismatch");
                     }
                 }).run(args)) {
             JdbcTemplate jdbc = context.getBean(JdbcTemplate.class);

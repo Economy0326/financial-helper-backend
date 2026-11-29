@@ -39,7 +39,6 @@ class FscReviewerLivePreviewIntegrationTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired AccountSessionService sessions;
     @Autowired MockMvc mvc;
-    @org.springframework.test.context.bean.override.mockito.MockitoBean com.financialhelper.ai.OpenAiStructuredClient ai;
 
     @Test
     @EnabledIfEnvironmentVariable(named="FH_FSC_CHROME", matches="true")
@@ -87,6 +86,5 @@ class FscReviewerLivePreviewIntegrationTest {
             assertThat(metadata.get("usageStatus").asString()).isEqualTo("NOT_REVIEWED");
             assertThat(jdbc.queryForObject("SELECT count(*) FROM source_document WHERE source_registry_id=?", Long.class, id)).isZero();
         }
-        org.mockito.Mockito.verifyNoInteractions(ai);
     }
 }

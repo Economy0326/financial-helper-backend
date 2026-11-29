@@ -19,16 +19,10 @@ app:
     limits:
       max-situation-characters: 1000
       max-follow-up-characters: 64
-      max-ai-input-characters: 12000
       max-request-bytes: 262144
-      ai-attempts-per-window: 10
-      ai-quota-window: PT1H
-      consultation-ai-attempts: 3
       rate-limit-requests: 60
       rate-limit-window: PT1M
       rate-limit-enabled: false
-      global-ai-budget-enabled: false
-      global-ai-budget-units: 1000
       new-consultation-limit: 5
       consultation-window-days: 7
       max-active-consultations: 1
@@ -41,15 +35,10 @@ app:
   cors:
     allowed-origin: http://localhost:3000
 
+  source-change:
+    initial-delay-ms: 86400000
+
   ai:
+    enabled: false
+  information-report:
     enabled: true
-    smoke-test-enabled: false
-
-    openai:
-      api-key: test-only-key
-      model: gpt-5.6-luna
-      timeout: 30s
-
-    analysis:
-      stale-after: PT1M
-      max-attempts: 3

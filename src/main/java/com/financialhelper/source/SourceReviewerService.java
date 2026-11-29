@@ -20,6 +20,8 @@ import com.financialhelper.retrieval.RetrievalGenerationIndexingService;
 import com.financialhelper.retrieval.GeneralTopicCoverageService;
 import com.financialhelper.consultation.FinancialTopic;
 
+import static com.financialhelper.source.SourceApplicabilityChunks.insertEvidenceRole;
+
 /** Human decisions only. Grant provisioning is deliberately absent from HTTP. */
 @Service
 public class SourceReviewerService {
@@ -234,9 +236,9 @@ public class SourceReviewerService {
                     VALUES (?, ?, ?, 'COMMON', NULL, 'TOPIC', 'DEPOSITS_ACCOUNTS', ?, ?, 'PENDING', ?, ?, ?)
                     """, reviewId, documentId, document.getRawSha256(), startDate, endDate, condition, exception,
                     candidate.question());
-            addRole(reviewId, documentId, candidate.supportChunkId(), "SUPPORT");
-            if (condition) addRole(reviewId, documentId, candidate.supportChunkId(), "CONDITION");
-            if (exception) addRole(reviewId, documentId, candidate.supportChunkId(), "EXCEPTION");
+            insertEvidenceRole(jdbc, reviewId, documentId, candidate.supportChunkId(), "SUPPORT");
+            if (condition) insertEvidenceRole(jdbc, reviewId, documentId, candidate.supportChunkId(), "CONDITION");
+            if (exception) insertEvidenceRole(jdbc, reviewId, documentId, candidate.supportChunkId(), "EXCEPTION");
             return new PreparedReview(candidate.question(), reviewId);
         }).toList();
     }
@@ -432,13 +434,6 @@ public class SourceReviewerService {
                 """, UUID.class, reviewId);
         if (ids.size() != 1) throw new SourceReviewException(HttpStatus.CONFLICT, "SOURCE_REVIEW_SCOPE_CHANGED");
         return ids.getFirst();
-    }
-
-    private void addRole(UUID reviewId, UUID documentId, UUID chunkId, String role) {
-        jdbc.update("""
-                INSERT INTO source_applicability_chunk
-                    (review_id, source_document_id, source_chunk_id, evidence_role) VALUES (?, ?, ?, ?)
-                """, reviewId, documentId, chunkId, role);
     }
 
     private void audit(UUID reviewId, UUID documentId, UUID reviewer, String decision,

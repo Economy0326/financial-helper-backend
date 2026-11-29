@@ -7,7 +7,7 @@ import com.financialhelper.retrieval.GeneralTopicInformationService;
 import com.financialhelper.retrieval.GeneralTopicInformationRequest;
 import com.financialhelper.retrieval.GeneralTopicInformationResponse;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
@@ -18,7 +18,7 @@ import java.util.UUID;
 import java.time.LocalDate;
 
 @Service
-@ConditionalOnExpression("${app.ai.enabled:false} or ${app.information-report.enabled:false}")
+@ConditionalOnProperty(name = "app.information-report.enabled", havingValue = "true")
 public class InformationReportService {
     private final ConsultationOfficialInformationService search;
     private final InformationConfirmedFactsService confirmed;
@@ -75,7 +75,7 @@ public class InformationReportService {
                     null, snapshot, List.of(), List.of());
         }
         var result = explanation.compose(snapshot);
-        // Revalidation and the insert occur in one short DB transaction, after search and AI finish.
+        // Revalidation and the insert occur in one short DB transaction, after retrieval finishes.
         InformationReport saved = persistence.save(id, token, snapshot, found, currentFacts,
                 result.selected(), result.explanations());
         return response(saved, snapshot, result.selected(), result.explanations());

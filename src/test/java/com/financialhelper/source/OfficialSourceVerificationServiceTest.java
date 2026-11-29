@@ -93,11 +93,43 @@ class OfficialSourceVerificationServiceTest {
         when(document.getContentSha256()).thenReturn(SourceHashing.sha256(stored));
         when(fetcher.fetch(any())).thenReturn(fetched(URL, "text/html", html("two"), 200));
         var observed = service.verifyRegistered(fixture.key(), fixture.documentId(), true);
-        assertThat(DocumentChangeService.classify(SourceHashing.sha256(stored), observed)).isEqualTo("UNCHANGED");
+        assertThat(DocumentChangeService.classify(SourceHashing.sha256(stored), observed).status()).isEqualTo("UNCHANGED");
         byte[] edited = new String(html("two"), StandardCharsets.UTF_8).replace("conditions.", "changed conditions.").getBytes(StandardCharsets.UTF_8);
         when(fetcher.fetch(any())).thenReturn(fetched(URL, "text/html", edited, 200));
         var changed = service.verifyRegistered(fixture.key(), fixture.documentId(), true);
-        assertThat(DocumentChangeService.classify(SourceHashing.sha256(stored), changed)).isEqualTo("CHANGED");
+        assertThat(DocumentChangeService.classify(SourceHashing.sha256(stored), changed).status()).isEqualTo("CHANGED");
+    }
+
+    @Test void checksFinancialTermsIndividuallyAndIgnoresOnlyDecorativeChanges() {
+        String original = new String(html("one"), StandardCharsets.UTF_8)
+                .replace("conditions.", "한도 10만원. 5월부터 청년만 가능. 법인은 제외. 중복 신청은 불가.");
+        var fixture = fixture("terms", DOMAIN, URL, SourceAcquisitionType.HTML, original.getBytes(StandardCharsets.UTF_8), "text/html");
+        for (String[] change : List.of(new String[]{"10만원","11만원"}, new String[]{"5월","6월"}, new String[]{"청년만","모두"},
+                new String[]{"제외","포함"}, new String[]{"불가","가능"})) {
+            byte[] replacement = original.replace(change[0], change[1]).getBytes(StandardCharsets.UTF_8);
+            when(fetcher.fetch(any())).thenReturn(fetched(URL, "text/html", replacement, 200));
+            assertThat(service.verifyRegistered(fixture.key(), fixture.documentId(), false).result()).isEqualTo("CONTENT_CHANGED_REVIEW_REQUIRED");
+        }
+        byte[] navigation = original.replace("<body>", "<body><nav>새 메뉴</nav>").getBytes(StandardCharsets.UTF_8);
+        when(fetcher.fetch(any())).thenReturn(fetched(URL, "text/html", navigation, 200));
+        assertThat(service.verifyRegistered(fixture.key(), fixture.documentId(), false).result()).isEqualTo("HTML_NORMALIZED_MATCH_RAW_CHANGED_REVIEW_REQUIRED");
+        for (String markup : List.of("<table><tr><td></td></tr></table>", "<sup></sup>", "<img src='chart.png'>")) {
+            byte[] structured = original.replace("</main>", markup + "</main>").getBytes(StandardCharsets.UTF_8);
+            when(fetcher.fetch(any())).thenReturn(fetched(URL, "text/html", structured, 200));
+            assertThat(service.verifyRegistered(fixture.key(), fixture.documentId(), false).result()).isEqualTo("LAYOUT_REVIEW_REQUIRED");
+        }
+    }
+
+    @Test void movingPdfTextToAnotherPageRequiresReview() throws Exception {
+        byte[] before = pdf("Synthetic approved conditions. ".repeat(8));
+        var fixture = fixture("layout", DOMAIN, URL, SourceAcquisitionType.PDF, before, "application/pdf");
+        var buffer = new ByteArrayOutputStream();
+        try (var doc = org.apache.pdfbox.Loader.loadPDF(before)) {
+            doc.getPages().insertBefore(new PDPage(), doc.getPage(0));
+            doc.save(buffer);
+        }
+        when(fetcher.fetch(any())).thenReturn(fetched(URL, "application/pdf", buffer.toByteArray(), 200));
+        assertThat(service.verifyRegistered(fixture.key(), fixture.documentId(), false).result()).isEqualTo("LAYOUT_REVIEW_REQUIRED");
     }
 
     @Test void http200MaintenanceAndLoginPagesAreNotDocuments() {

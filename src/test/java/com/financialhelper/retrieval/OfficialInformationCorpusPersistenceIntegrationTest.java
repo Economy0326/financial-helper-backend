@@ -1,12 +1,6 @@
 package com.financialhelper.retrieval;
 
-import com.financialhelper.ai.OpenAiStructuredClient;
-import com.financialhelper.ai.information.InformationExplanationService;
 import com.financialhelper.ai.information.InformationReportService;
-import com.financialhelper.ai.information.InformationExplanationAiResult;
-import com.financialhelper.ai.information.InformationExplanationValidator;
-import com.financialhelper.guest.GuestSessionCookie;
-import jakarta.servlet.http.Cookie;
 import jakarta.persistence.EntityManager;
 import com.financialhelper.consultation.Consultation;
 import com.financialhelper.consultation.ConsultationCategory;
@@ -46,7 +40,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /** Real source, chunk, index and active-generation repositories; no remote clients. */
@@ -78,8 +71,6 @@ class OfficialInformationCorpusPersistenceIntegrationTest {
     @MockitoBean private KureRuntimeHttpClient kure;
     @MockitoBean private SourceKeywordSearchService keyword;
     @MockitoBean private KoreanLawOpenApiClient law;
-    @MockitoBean private OpenAiStructuredClient openAi;
-    @MockitoBean private InformationExplanationService informationExplanation;
 
     private SourceChunk chunk;
     private RetrievalGeneration generation;
@@ -153,7 +144,7 @@ class OfficialInformationCorpusPersistenceIntegrationTest {
         assertThat(response.candidates()).hasSize(1);
         assertThat(response.candidates().getFirst().sourceChunkId()).isEqualTo(chunk.getId());
         assertThat(response.candidates().getFirst().retrievalGenerationId()).isEqualTo(generation.getId());
-        verifyNoInteractions(law, openAi);
+        verifyNoInteractions(law);
     }
 
     @Test
@@ -250,7 +241,7 @@ class OfficialInformationCorpusPersistenceIntegrationTest {
                     revocation_reason = 'synthetic revocation' WHERE id = ?
                 """, review);
         assertThat(applicability.eligible(request, ready())).doesNotContainKey(next.getId());
-        verifyNoInteractions(law, openAi);
+        verifyNoInteractions(law);
     }
 
     @Test
@@ -322,8 +313,6 @@ class OfficialInformationCorpusPersistenceIntegrationTest {
                 ConsultationScenario.CARD_LOSS_UNAUTHORIZED_USE, NOW.plusSeconds(1));
         consultation.updateSituation("KB국민카드 개인 신용카드 분실 2026-01-02", NOW.plusSeconds(2));
         consultation = consultations.saveAndFlush(consultation);
-        when(informationExplanation.select(any())).thenAnswer(call ->
-                ((com.financialhelper.ai.information.InformationEvidenceSnapshot) call.getArgument(0)).evidence());
 
         var created = informationReports.prepare(consultation.getId(), raw,
                 consultation.getCaseInputRevision());
@@ -340,7 +329,7 @@ class OfficialInformationCorpusPersistenceIntegrationTest {
         var stale = informationReports.get(consultation.getId(), raw);
         assertThat(stale.status()).isEqualTo("STALE");
         assertThat(stale.selectedEvidence()).isEmpty();
-        verifyNoInteractions(law, openAi);
+        verifyNoInteractions(law);
     }
 
     @Test
@@ -576,7 +565,7 @@ class OfficialInformationCorpusPersistenceIntegrationTest {
         } else {
             assertThat(result.candidates()).isEmpty();
         }
-        verifyNoInteractions(law, openAi);
+        verifyNoInteractions(law);
     }
 
     private List<RetrievalCorpusSnapshotService.EligibleChunk> ready() {

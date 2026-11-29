@@ -20,8 +20,7 @@ class InformationReportServiceTest {
     private final ConsultationOfficialInformationService search = mock(ConsultationOfficialInformationService.class);
     private final InformationConfirmedFactsService confirmed = mock(InformationConfirmedFactsService.class);
     private final InformationEvidenceSnapshotService snapshots = mock(InformationEvidenceSnapshotService.class);
-    private final InformationExplanationService ai = mock(InformationExplanationService.class);
-    private final InformationExplanationComposer composer = new InformationExplanationComposer(ai);
+    private final InformationExplanationComposer composer = new InformationExplanationComposer();
     private final InformationReportPersistenceService persistence = mock(InformationReportPersistenceService.class);
     private final JsonMapper mapper = JsonMapper.builder().build();
     private final InformationReportService service = new InformationReportService(
@@ -29,25 +28,25 @@ class InformationReportServiceTest {
     private final UUID id = UUID.randomUUID();
 
     @Test
-    void retrievalFailureDoesNotCallAiOrPersist() {
+    void retrievalFailureDoesNotPersist() {
         when(confirmed.current(id, "session")).thenReturn(facts());
         when(search.searchUsingConfirmed(any(), any(), any(), any())).thenReturn(response("TEMPORARILY_UNAVAILABLE"));
         var result = service.prepare(id, "session", 2);
         assertThat(result.status()).isEqualTo("TEMPORARILY_UNAVAILABLE");
-        verifyNoInteractions(ai, persistence);
+        verifyNoInteractions(persistence);
     }
 
     @Test
-    void staleSearchDoesNotCallAiOrPersist() {
+    void staleSearchDoesNotPersist() {
         when(confirmed.current(id, "session")).thenReturn(facts());
         when(search.searchUsingConfirmed(any(), any(), any(), any())).thenReturn(response("STALE"));
         var result = service.prepare(id, "session", 2);
         assertThat(result.status()).isEqualTo("STALE");
-        verifyNoInteractions(ai, persistence);
+        verifyNoInteractions(persistence);
     }
 
     @Test
-    void aiFailureFallsBackToReviewedExtractiveEvidence() {
+    void preparesReviewedExtractiveEvidence() {
         var facts = facts();
         var found = response("FOUND");
         var snapshot = new InformationEvidenceSnapshot(id, 2, 3, "CARD_LOSS_UNAUTHORIZED_USE",
@@ -56,7 +55,6 @@ class InformationReportServiceTest {
         when(confirmed.current(id, "session")).thenReturn(facts);
         when(search.searchUsingConfirmed(any(), any(), any(), any())).thenReturn(found);
         when(snapshots.assemble(id, "session", found, facts)).thenReturn(snapshot);
-        when(ai.select(snapshot)).thenThrow(new com.financialhelper.ai.AiProviderException("synthetic outage"));
         var saved = mock(InformationReport.class);
         when(persistence.save(any(), any(), any(), any(), any(), any(), any())).thenReturn(saved);
         var result = service.prepare(id, "session", 2);
@@ -66,7 +64,7 @@ class InformationReportServiceTest {
     }
 
     @Test
-    void noApprovedEvidenceReturnsGapWithoutAiOrStorage() {
+    void noApprovedEvidenceReturnsGapWithoutStorage() {
         var facts = facts();
         var found = response("NO_MATCH");
         var snapshot = new InformationEvidenceSnapshot(id, 2, 3, "CARD_LOSS_UNAUTHORIZED_USE",
@@ -78,7 +76,7 @@ class InformationReportServiceTest {
         var result = service.prepare(id, "session", 2);
         assertThat(result.status()).isEqualTo("INSUFFICIENT_EVIDENCE");
         assertThat(result.snapshot().coverageGaps()).containsExactly("NO_APPROVED_CORPUS");
-        verifyNoInteractions(ai, persistence);
+        verifyNoInteractions(persistence);
     }
 
     @Test
@@ -90,7 +88,6 @@ class InformationReportServiceTest {
         when(persistence.latest(id, "session")).thenReturn(Optional.of(row));
         when(row.getSnapshotJson()).thenReturn(mapper.writeValueAsString(old));
         assertThat(service.get(id, "session").status()).isEqualTo("STALE");
-        verifyNoInteractions(ai);
     }
 
     @Test
@@ -119,7 +116,7 @@ class InformationReportServiceTest {
     }
 
     @Test
-    void alteredStoredExplanationIsNeverReexposed() throws Exception {
+    void historicalTemplateRemainsReadableAndAlteredTextIsRejected() throws Exception {
         var row = mock(InformationReport.class);
         var evidence = evidence();
         var old = new InformationEvidenceSnapshot(id, 2, 3, "CARD_LOSS_UNAUTHORIZED_USE",
@@ -130,11 +127,17 @@ class InformationReportServiceTest {
         when(row.getSnapshotJson()).thenReturn(mapper.writeValueAsString(old));
         when(row.getCandidatesJson()).thenReturn(mapper.writeValueAsString(response("FOUND")));
         when(row.getSelectedEvidenceJson()).thenReturn(mapper.writeValueAsString(List.of(evidence)));
+        when(confirmed.current(id, "session")).thenReturn(facts);
+        when(snapshots.assemble(any(), any(), any(), any())).thenReturn(old);
+        var historical = new InformationExplanation(evidence.supportChunkId(), "AI_SELECTED_TEMPLATE",
+                "공식 자료에서 확인한 내용(공통 정보): 원문 근거 이 자료가 내 상황에 적용되는지는 아직 확인되지 않았습니다.",
+                List.of(), List.of());
+        when(row.getExplanationsJson()).thenReturn(mapper.writeValueAsString(List.of(historical)));
+        assertThat(service.get(id, "session").explanations()).containsExactly(historical);
+
         when(row.getExplanationsJson()).thenReturn(mapper.writeValueAsString(List.of(
                 new InformationExplanation(evidence.supportChunkId(), "AI_SELECTED_TEMPLATE",
                         "근거에 없는 보상 확정", List.of(), List.of()))));
-        when(confirmed.current(id, "session")).thenReturn(facts);
-        when(snapshots.assemble(any(), any(), any(), any())).thenReturn(old);
         var result = service.get(id, "session");
         assertThat(result.status()).isEqualTo("STALE");
         assertThat(result.explanations()).isEmpty();

@@ -10,6 +10,8 @@ import java.net.URI;
 import java.util.Set;
 import java.util.TreeSet;
 
+import static com.financialhelper.source.SourceApplicabilityChunks.insertEvidenceRole;
+
 /** Reviewer-granted document claim operations; never changes READY or performs network calls. */
 @Service
 public class DocumentClaimReviewerService {
@@ -157,7 +159,7 @@ public class DocumentClaimReviewerService {
         return usageHistory(doc);
     }
 
-    private List<UsageReview> usageHistory(SourceDocument doc) {
+    List<UsageReview> usageHistory(SourceDocument doc) {
         Long leaves = jdbc.queryForObject("""
             SELECT count(*) FROM source_document_usage_review u
             WHERE u.source_document_id=? AND u.document_version=? AND u.raw_sha256=?
@@ -260,35 +262,51 @@ public class DocumentClaimReviewerService {
         SourceDocument current = documents.findWithSourceRegistryById(documentId).orElseThrow(() -> failure("SOURCE_REVIEW_DOCUMENT_MISSING"));
         checkDocument(current, expectedRaw);
         requireUsage(current);
-        var rows = jdbc.query("SELECT previous_candidate_id,outcome FROM source_claim_version_comparison WHERE current_document_id=? ORDER BY previous_candidate_id",
-                (rs,n) -> new String[]{rs.getString(1),rs.getString(2)}, documentId);
-        int approved = (int) rows.stream().filter(r -> "INHERITED_APPROVED".equals(r[1])).count();
-        int rejected = (int) rows.stream().filter(r -> "INHERITED_REJECTED".equals(r[1])).count();
-        var excluded = rows.stream().filter(r -> "NOT_IN_LATEST_EXTRACTION".equals(r[1])).map(r -> r[0]).collect(java.util.stream.Collectors.toSet());
+        var rows = jdbc.query("""
+                SELECT v.previous_candidate_id,v.current_candidate_id,v.outcome
+                FROM source_claim_version_comparison v
+                JOIN source_document_claim c ON c.candidate_id=v.previous_candidate_id
+                JOIN source_chunk s ON s.id=c.source_chunk_id
+                WHERE v.current_document_id=? ORDER BY s.source_start_offset,v.previous_candidate_id
+                """, (rs,n) -> new ComparisonLink(rs.getString(1), rs.getString(2), rs.getString(3)), documentId);
+        int approved = (int) rows.stream().filter(r -> "INHERITED_APPROVED".equals(r.outcome())).count();
+        int rejected = (int) rows.stream().filter(r -> "INHERITED_REJECTED".equals(r.outcome())).count();
+        int excluded = (int) rows.stream().filter(r -> "NOT_IN_LATEST_EXTRACTION".equals(r.outcome())).count();
+        if (rows.isEmpty()) return new VersionComparison(approved, rejected, excluded, false, List.of(), List.of());
+
         var previous = documents.findAllBySourceRegistry_IdOrderByDocumentVersionAsc(current.getSourceRegistry().getId()).stream()
                 .filter(d -> d.getDocumentVersion() == current.getDocumentVersion() - 1).findFirst().orElse(null);
-        if (previous == null || excluded.isEmpty()) return new VersionComparison(approved, rejected, excluded.size(), previous == null && !excluded.isEmpty(), List.of());
-        if (previous.getOriginalContent() == null || previous.getNormalizedContent() == null
-                || !previous.getRawSha256().equals(SourceHashing.sha256(previous.getOriginalContent()))
-                || !previous.getContentSha256().equals(SourceHashing.sha256(previous.getNormalizedContent())))
-            return new VersionComparison(approved, rejected, excluded.size(), true, List.of());
-        var usage = usageHistory(previous);
-        if (usage.isEmpty() || !"ALLOWED".equals(usage.getFirst().decision())
-                || !(List.of(usage.getFirst().allowedScope().split(",")).contains("REVIEW") || List.of(usage.getFirst().allowedScope().split(",")).contains("STORE_EXTRACT_REVIEW")))
-            return new VersionComparison(approved, rejected, excluded.size(), true, List.of());
-        List<ExcludedClaim> items;
-        try {
-            items = readClaims(previous).stream().filter(c -> excluded.contains(c.candidateId()))
-                    .map(c -> new ExcludedClaim(c.body(), c.status(), "최신 판본에서 동일한 후보가 확인되지 않았습니다. 원문에서 삭제됐다는 뜻은 아닙니다."))
-                    .toList();
-        } catch (RuntimeException invalid) {
-            return new VersionComparison(approved, rejected, excluded.size(), true, List.of());
-        }
-        return new VersionComparison(approved, rejected, excluded.size(), false, items);
+        var historical = previousClaimsForDisplay(previous);
+        var matches = rows.stream().filter(r -> r.currentId() != null)
+                .map(r -> new MatchedClaim(r.currentId(), r.outcome(), historical.get(r.previousId()))).toList();
+        boolean unavailable = rows.stream().anyMatch(r -> !historical.containsKey(r.previousId()));
+        var oldOnly = rows.stream().filter(r -> "NOT_IN_LATEST_EXTRACTION".equals(r.outcome()))
+                .map(r -> historical.get(r.previousId())).filter(java.util.Objects::nonNull)
+                .map(c -> new ExcludedClaim(c.candidateId(), c.body(), c.status(), c.relations(),
+                        "최신 판본에서 동일한 후보가 확인되지 않았습니다. 원문 삭제 여부는 확인되지 않았습니다.")).toList();
+        return new VersionComparison(approved, rejected, excluded, unavailable, oldOnly, matches);
     }
 
-    public record ExcludedClaim(String body, String status, String reason) {}
-    public record VersionComparison(int inheritedApproved, int inheritedRejected, int excludedCount, boolean excludedUnavailable, List<ExcludedClaim> excluded) {}
+    private java.util.Map<String, ComparedClaim> previousClaimsForDisplay(SourceDocument previous) {
+        if (previous == null || previous.getOriginalContent() == null || previous.getNormalizedContent() == null
+                || !previous.getRawSha256().equals(SourceHashing.sha256(previous.getOriginalContent()))
+                || !previous.getContentSha256().equals(SourceHashing.sha256(previous.getNormalizedContent())))
+            return java.util.Map.of();
+        try {
+            requireUsage(previous);
+            return readClaims(previous).stream().collect(java.util.stream.Collectors.toMap(Claim::candidateId,
+                    c -> new ComparedClaim(c.candidateId(), c.body(), c.status(), c.relations())));
+        } catch (SourceReviewException invalid) {
+            return java.util.Map.of();
+        }
+    }
+
+    private record ComparisonLink(String previousId, String currentId, String outcome) {}
+    public record ComparedClaim(String candidateId, String body, String status, List<Relation> relations) {}
+    public record MatchedClaim(String currentCandidateId, String outcome, ComparedClaim previous) {}
+    public record ExcludedClaim(String candidateId, String body, String status, List<Relation> relations, String reason) {}
+    public record VersionComparison(int inheritedApproved, int inheritedRejected, int excludedCount, boolean excludedUnavailable,
+                                    List<ExcludedClaim> excluded, List<MatchedClaim> matches) {}
 
     /** Explicitly re-extract without altering existing candidates or decisions. */
     @Transactional
@@ -328,9 +346,9 @@ public class DocumentClaimReviewerService {
                     review_target_kind,financial_topic,review_status,condition_required,exception_required,temporal_policy)
                 VALUES (?,?,?,'COMMON',NULL,'DOCUMENT_CLAIM',NULL,'PENDING',?,?,'HOLD')
                 """, reviewId, documentId, expectedRaw, condition, exception);
-            jdbc.update("INSERT INTO source_applicability_chunk(review_id,source_document_id,source_chunk_id,evidence_role) VALUES (?,?,?,'SUPPORT')", reviewId, documentId, chunk.getId());
-            if (condition) role(reviewId, documentId, chunk.getId(), "CONDITION");
-            if (exception) role(reviewId, documentId, chunk.getId(), "EXCEPTION");
+            insertEvidenceRole(jdbc, reviewId, documentId, chunk.getId(), "SUPPORT");
+            if (condition) insertEvidenceRole(jdbc, reviewId, documentId, chunk.getId(), "CONDITION");
+            if (exception) insertEvidenceRole(jdbc, reviewId, documentId, chunk.getId(), "EXCEPTION");
             jdbc.update("""
                 INSERT INTO source_document_claim(candidate_id,source_document_id,document_version,raw_sha256,content_sha256,
                     extractor_version,review_id,source_chunk_id,context_start,context_end,hold,hold_reason)
@@ -354,7 +372,7 @@ public class DocumentClaimReviewerService {
         return readClaims(doc);
     }
 
-    private List<Claim> readClaims(SourceDocument doc) {
+    List<Claim> readClaims(SourceDocument doc) {
         UUID documentId = doc.getId();
         String text = doc.getNormalizedContent();
         var relationsByCandidate = new java.util.HashMap<String, List<Relation>>();
@@ -559,7 +577,7 @@ public class DocumentClaimReviewerService {
     private GenericClaimEvidenceBundle.Bundle validateBundle(SourceDocument doc, Claim candidate) {
         return validateBundle(doc, candidate, false);
     }
-    private GenericClaimEvidenceBundle.Bundle validateBundle(SourceDocument doc, Claim candidate, boolean historical) {
+    GenericClaimEvidenceBundle.Bundle validateBundle(SourceDocument doc, Claim candidate, boolean historical) {
         String candidateId = candidate.candidateId(); UUID documentId = doc.getId();
         // Recompute the complete candidate set to detect changed extraction rules or missing relations.
         if (!Set.of(VERSION, ADDITIONAL_VERSION, STRUCTURED_VERSION).contains(candidate.extractorVersion())) throw failure("SOURCE_REVIEW_SCOPE_CHANGED");
@@ -591,13 +609,13 @@ public class DocumentClaimReviewerService {
         SourceDocument doc = documents.findForUpdateById(id).orElseThrow(() -> failure("SOURCE_REVIEW_DOCUMENT_MISSING"));
         checkDocument(doc, raw); return doc;
     }
-    private void checkDocument(SourceDocument doc, String raw) {
+    void checkDocument(SourceDocument doc, String raw) {
         if (doc.getStatus() != SourceDocumentStatus.ACTIVE || raw == null || !raw.equals(doc.getRawSha256())
                 || !raw.equals(SourceHashing.sha256(doc.getOriginalContent()))
                 || !doc.getContentSha256().equals(SourceHashing.sha256(doc.getNormalizedContent())))
             throw failure("SOURCE_REVIEW_VERSION_CHANGED");
     }
-    private void requireUsage(SourceDocument doc) {
+    void requireUsage(SourceDocument doc) {
         List<UsageReview> history = usageHistory(doc);
         if (history.isEmpty()) throw failure("SOURCE_USAGE_REVIEW_REQUIRED");
         UsageReview current = history.getFirst();
@@ -605,9 +623,6 @@ public class DocumentClaimReviewerService {
         if (!"ALLOWED".equals(current.decision()) || !current.privacyReviewed() || !current.thirdPartyReviewed()
                 || !(scopes.containsAll(Set.of("STORE", "EXTRACT", "REVIEW")) || scopes.contains("STORE_EXTRACT_REVIEW")))
             throw failure("SOURCE_USAGE_REVIEW_REQUIRED");
-    }
-    private void role(UUID review, UUID doc, UUID chunk, String role) {
-        jdbc.update("INSERT INTO source_applicability_chunk(review_id,source_document_id,source_chunk_id,evidence_role) VALUES (?,?,?,?)", review,doc,chunk,role);
     }
     private static String scopeNames(String text) {
         if (text == null || text.isBlank()) return "없음";

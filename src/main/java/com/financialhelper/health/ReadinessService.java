@@ -1,6 +1,5 @@
 package com.financialhelper.health;
 
-import com.financialhelper.ai.OpenAiProperties;
 import com.financialhelper.account.AccountProperties;
 import com.financialhelper.law.KoreanLawOpenApiProperties;
 import com.financialhelper.retrieval.KureRuntimeProperties;
@@ -18,7 +17,6 @@ import java.util.Map;
 @Service
 public class ReadinessService {
     private final HealthService healthService;
-    private final OpenAiProperties openAiProperties;
     private final AccountProperties accountProperties;
     private final KoreanLawOpenApiProperties lawProperties;
     private final KureRuntimeProperties kureProperties;
@@ -26,7 +24,7 @@ public class ReadinessService {
     private final KureRuntimeCompatibility kureCompatibility;
     private final ActiveRetrievalGenerationRepository activeGenerationRepository;
 
-    public ReadinessService(HealthService healthService, OpenAiProperties openAiProperties,
+    public ReadinessService(HealthService healthService,
                             AccountProperties accountProperties,
                             KoreanLawOpenApiProperties lawProperties,
                             KureRuntimeProperties kureProperties,
@@ -34,7 +32,6 @@ public class ReadinessService {
                             KureRuntimeCompatibility kureCompatibility,
                             ActiveRetrievalGenerationRepository activeGenerationRepository) {
         this.healthService = healthService;
-        this.openAiProperties = openAiProperties;
         this.accountProperties = accountProperties;
         this.lawProperties = lawProperties;
         this.kureProperties = kureProperties;
@@ -47,7 +44,7 @@ public class ReadinessService {
         Map<String, String> result = new LinkedHashMap<>();
         boolean database = healthService.isDatabaseUp();
         result.put("database", database ? "UP" : "DOWN");
-        result.put("openai", openAiProperties.apiKey() == null || openAiProperties.apiKey().isBlank() ? "MISSING" : "CONFIGURED");
+        result.put("openai", "DISABLED");
         boolean kureReady = true;
         if (kureProperties.enabled()) {
             KureReadiness kure = checkKure();
@@ -74,7 +71,6 @@ public class ReadinessService {
         boolean ready = database
                 && (!lawProperties.enabled() || !blank(lawProperties.lawOc()))
                 && (!kureProperties.enabled() || kureReady)
-                && !blank(openAiProperties.apiKey())
                 && (!accountProperties.kakao().enabled() || kakaoConfigured)
                 && (!accountProperties.naver().enabled() || naverConfigured);
         return new ReadinessResult(ready ? "READY" : "NOT_READY", Map.copyOf(result));

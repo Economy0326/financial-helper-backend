@@ -48,7 +48,20 @@ public class SourceKeywordSearchService {
         searchDocumentClaims(query, limit).forEach(chunk -> results.put(chunk.getId(), chunk));
         sourceChunkRepository.searchDocumentContextKeyword(query.trim(), limit)
                 .forEach(chunk -> results.putIfAbsent(chunk.getId(), chunk));
+        // Unknown purposes treat a keyword hit as corroboration. Only widen candidate retrieval
+        // when the product will independently check the approved passage against a known purpose.
+        if (results.isEmpty() && DocumentClaimRelevance.hasKnownPurpose(query)) {
+            String anchors = markedTermsQuery(query);
+            if (anchors != null) return sourceChunkRepository.searchApprovedKeywordPrefixes(anchors, limit);
+        }
         return results.values().stream().limit(limit).toList();
+    }
+
+    static String markedTermsQuery(String query) {
+        if (query.codePoints().anyMatch(Character::isDigit)) return null;
+        var marked = java.util.regex.Pattern.compile("(?<![\\p{L}\\p{N}])([가-힣]{2,})(?:을|를|은|는)(?![\\p{L}\\p{N}])").matcher(query);
+        var terms = marked.results().map(match -> match.group(1)).distinct().toList();
+        return terms.size() < 2 ? null : String.join(":* & ", terms) + ":*";
     }
 
     static String prefixQuery(String question) {

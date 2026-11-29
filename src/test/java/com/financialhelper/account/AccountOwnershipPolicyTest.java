@@ -21,8 +21,7 @@ class AccountOwnershipPolicyTest {
                 true, Duration.ofHours(12), "account", false, "Lax",
                 new AccountProperties.Kakao(false, "", "", "", "", "https://kauth.kakao.com/oauth/authorize",
                         "https://kauth.kakao.com/oauth/token", "https://kapi.kakao.com/v2/user/me", Duration.ofSeconds(5)),
-                new AccountProperties.Limits(1000, 64, 12000, 262144, 10, Duration.ofHours(1),
-                        3, 60, Duration.ofMinutes(1), false, false, 1000));
+                new AccountProperties.Limits(1000, 64, 262144, 60, Duration.ofMinutes(1), false, 5, 7, 1));
         ConsultationService service = new ConsultationService(
                 mock(ConsultationRepository.class), mock(GuestSessionService.class), accountSession, properties);
 
