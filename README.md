@@ -364,8 +364,3 @@ Backend를 실행한다고 KURE 런타임이 자동으로 실행되지는 않습
 실행 전에 DB 연결 대상과 인덱스 경로를 확인해 기존 시연 데이터를 변경하지 않도록 주의해야 합니다
 
 생성형 OpenAI API 키는 현행 MVP의 검색에 필요하지 않습니다
-
-## 관련 링크
-
-- [Frontend Repository](https://github.com/Economy0326/financial-helper-frontend)
-- [금융도우미 프로젝트 문서 (Notion)](https://app.notion.com/p/3bd25931ce3580ae8ad8f0fa3acdf41a)
