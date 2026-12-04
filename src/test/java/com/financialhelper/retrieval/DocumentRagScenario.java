@@ -73,18 +73,18 @@ final class DocumentRagScenario {
             System.out.printf("VERIFIED delivery-%d KURE=%d FTS=%d RRF=%s sent=%s missingFromRRF=%s lostAtInput=%s%n",
                     n,reference.semantic().size(),reference.keyword().size(),raw,ids,absent,expected);
         }
-        var full=runCase("full",null,QUESTION,FULL,2,i->i.has("draft")?review("FULL",part(QUESTION,1)):grounded(i,false));
+        var full=runCase("full",null,QUESTION,FULL,2,i->i.has("draft")?review("FULL",1):grounded(i,false));
         var citation=full.points().getFirst().citations().getFirst();
         check(labels.get(citation.chunkId()).equals("01:1") && citation.quote().equals(QUOTE)
                 && citation.url().endsWith("/01-bridge"),"server citation");
         runCase("partial",null,QUESTION+EXTRA,PARTIAL,2,i->i.has("draft")?
-                review("PARTIAL",part(QUESTION,1),part(EXTRA,0)):grounded(i,true));
+                review("PARTIAL",1):grounded(i,true));
         String original="이 상품의 접수 내역은 어떻게 하나요?", follow="솔다리 시연지원이요.";
         runCase("clarify",null,original,CLARIFICATION,2,i->i.has("draft")?review("CLARIFICATION"):
                 draft("CLARIFICATION",List.of(),List.of(),"어떤 상품의 접수 내역을 확인하시나요?"));
         runCase("followup",original,follow,FULL,2,i->{
             check(i.get("previousUserQuestion").asString().equals(original) && i.get("question").asString().equals(follow),"turns");
-            return i.has("draft")?review("FULL",part(original+"\n"+follow,1)):grounded(i,false);
+            return i.has("draft")?review("FULL",1):grounded(i,false);
         });
         runCase("unrelated",null,"목성의 위성은 몇 개인가요?",INVALID_RESPONSE,2,i->{
             if(i.has("draft")) return review("REJECT");
@@ -112,7 +112,7 @@ final class DocumentRagScenario {
         runCase("replace-during-review",null,QUESTION,STALE,2,i->{
             if (!i.has("draft")) return grounded(i,false);
             replace.run();
-            return review("FULL",part(QUESTION,1));
+            return review("FULL",1);
         });
         System.out.println("VERIFIED native loopback HTTP total="+calls+" provider=0");
     }

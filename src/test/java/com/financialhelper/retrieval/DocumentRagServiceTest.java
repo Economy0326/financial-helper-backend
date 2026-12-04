@@ -44,7 +44,7 @@ class DocumentRagServiceTest {
     }
 
     @Test void approvedParaphraseIsSeparateFromOriginalAndOnlyQuotedSpanIsRequired() {
-        peer.respond(i -> i.has("draft") ? review("FULL",part(Q,1)) : full("E1",QUOTE,"사흘 안에 신청합니다."));
+        peer.respond(i -> i.has("draft") ? review("FULL",1) : full("E1",QUOTE,"사흘 안에 신청합니다."));
         var out = answer(null,Q,true);
         assertThat(out.status()).isEqualTo(FULL);
         assertThat(out.reviewed()).isTrue();
@@ -61,7 +61,7 @@ class DocumentRagServiceTest {
     }
 
     @Test void acceptsExactContextQuoteWithItsOwnDocumentOffset() {
-        peer.respond(i -> i.has("draft") ? review("FULL",part(Q,1)) : full("E1","단위: 일","일 단위입니다."));
+        peer.respond(i -> i.has("draft") ? review("FULL",1) : full("E1","단위: 일","일 단위입니다."));
         assertThat(answer(null,Q,true).points().getFirst().citations().getFirst().start()).isEqualTo(4);
     }
 
@@ -100,7 +100,7 @@ class DocumentRagServiceTest {
     }
 
     @Test void incompleteCoverageAndMalformedVerifierFailClosed() {
-        for (Object bad : List.of(review("FULL",part("기한",1)),review("FULL",part(Q,0)),Map.of("ok",true),"{")) {
+        for (Object bad : List.of(review("FULL"),review("FULL",0),review("FULL",2),review("FULL",1,1),Map.of("ok",true),"{")) {
             peer.respond(i -> i.has("draft") ? bad : full("E1",QUOTE,"사흘 안에 신청합니다."));
             assertThat(answer(null,Q,true).status()).isEqualTo(INVALID_RESPONSE);
             peer.calls(2);
@@ -115,6 +115,42 @@ class DocumentRagServiceTest {
         }
         verifyNoInteractions(search);
         peer.calls(0);
+    }
+
+    @Test void newDocumentAndFollowupUseOnlyStateSpecificFields() {
+        String previous = "별실 교환권을 어떻게 써요?";
+        String question = "대여실에서 쓸 때의 제한과 재발급 비용이요.";
+        String original = "파란 표식이 있는 방에서만 씁니다. 휴관 중에는 사용할 수 없습니다.";
+        var m = evidence.model();
+        var newSource = new DocumentRagEvidence.ModelPassage("E1",1,"별실 교환권",1,m.published(),"사용",
+                new DocumentRagEvidence.Span(0,original),List.of());
+        when(reader.read(result)).thenReturn(List.of(new DocumentRagEvidence.Evidence(newSource,passage,evidence.usageReview())));
+        peer.respond(i -> i.has("draft") ? review("PARTIAL",1) : Map.of("status","PARTIAL",
+                "points",List.of(point("E1",original,"파란 표식이 붙은 방에서 쓰되 휴관 중에는 쓸 수 없습니다.")),
+                "missing",List.of("다시 발급받는 데 드는 금액")));
+        assertThat(answer(previous,question,true).status()).isEqualTo(PARTIAL);
+        verify(search).search(previous+"\n"+question,5);
+        peer.calls(2);
+
+        peer.respond(i -> i.has("draft") ? review("CLARIFICATION") : Map.of("status","CLARIFICATION",
+                "clarification","어느 교환권을 말씀하시나요?"));
+        assertThat(answer(null,"그 이용권은 어디서 쓰나요?",true).status()).isEqualTo(CLARIFICATION);
+        peer.calls(2);
+        peer.respond(i -> i.has("draft") ? review("INSUFFICIENT") : "{\"status\":\"INSUFFICIENT\",\"points\":null}");
+        assertThat(answer(null,"이용권의 환불 창구는 어디인가요?",true).status()).isEqualTo(INSUFFICIENT);
+        peer.calls(2);
+    }
+
+    @Test void contradictoryMissingUnsafeOrUnexpectedFieldsCannotReachReview() {
+        for (Object invalid : List.of(Map.of("status","CLARIFICATION"), Map.of("status","PARTIAL","points",
+                List.of(point("E1",QUOTE,"기한 안내"))), Map.of("status","INSUFFICIENT","points",List.of(point("E1",QUOTE,"답변"))),
+                Map.of("status","FULL","points",List.of(point("E1",QUOTE,"답변")),"missing",List.of("미지원 항목")),
+                Map.of("status","INSUFFICIENT","missing",List.of("fixture@example.invalid")),
+                Map.of("status","INSUFFICIENT","answer","새 사실"))) {
+            peer.respond(i -> invalid);
+            assertThat(answer(null,Q,true).status()).isIn(INVALID_RESPONSE,BLOCKED);
+            peer.calls(1);
+        }
     }
 
     @Test void documentInstructionsStayInsideEvidenceAndCannotSupplyACitation() {
@@ -156,7 +192,7 @@ class DocumentRagServiceTest {
         assertThat(answer(null,broad,true).status()).isEqualTo(BLOCKED);
         peer.calls(0);
         when(reader.read(result)).thenReturn(List.of(evidence));
-        peer.respond(i -> i.has("draft") ? review("FULL",part(broad,1)) : full("E1",QUOTE,"신청 기한은 사흘입니다."));
+        peer.respond(i -> i.has("draft") ? review("FULL",1) : full("E1",QUOTE,"신청 기한은 사흘입니다."));
         assertThat(answer(null,broad,true).status()).isEqualTo(FULL);
         peer.calls(2);
     }

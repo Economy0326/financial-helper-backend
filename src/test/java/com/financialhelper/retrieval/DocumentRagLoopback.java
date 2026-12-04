@@ -86,8 +86,9 @@ final class DocumentRagLoopback implements AutoCloseable {
     static Object point(String id,String quote,String explanation) {
         return Map.of("explanation",explanation,"citations",List.of(Map.of("id",id,"quote",quote)));
     }
-    static Object review(String verdict,Object... coverage) { return Map.of("verdict",verdict,"coverage",List.of(coverage)); }
-    static Object part(String text,int point) { return Map.of("part",text,"point",point); }
+    static Object review(String verdict, Integer... points) {
+        return Map.of("verdict",verdict,"checkedPoints",List.of(points));
+    }
     static void check(boolean ok,String message) { if (!ok) throw new AssertionError(message); }
     @Override public void close() { server.stop(0); }
 }

@@ -131,12 +131,9 @@ final class DocumentQualityRun {
             // Independent of gold labels. Deliberately exercises pass, reject and pre-check branches.
             if(input.has("draft")) {
                 if (injected!=null && injected.get("id").asString().equals("valid-paraphrase"))
-                    return review("FULL",part(input.get("question").asString(),1));
-                if (injected!=null && injected.get("id").asString().equals("valid-partial")) {
-                    String question=input.get("question").asString();
-                    int boundary=question.indexOf(injected.get("missing").asString());
-                    return review("PARTIAL",part(question.substring(0,boundary),1),part(question.substring(boundary),0));
-                }
+                    return review("FULL",1);
+                if (injected!=null && injected.get("id").asString().equals("valid-partial"))
+                    return review("PARTIAL",1);
                 return review(id.equals("Q02")?"REJECT":"INSUFFICIENT");
             }
             if(id.equals("Q01")) return "{";

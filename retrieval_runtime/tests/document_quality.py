@@ -142,6 +142,8 @@ def configure(argv):
             parser.error("explicit positive budget required, maximum "+key+"="+str(ceiling))
         env["QUALITY_MAX_"+key.upper()] = str(value)
     if args.paid_synthetic:
+        if fingerprint(MANIFEST) != JSON_REVIEW_FREEZE:
+            parser.error("No paid approval for this regression protocol")
         key = os.environ.get("RAG_API_KEY") or os.environ.get("OPENAI_API_KEY")
         if args.approve_manifest != fingerprint(MANIFEST) or not key:
             parser.error("approved manifest and process credential required")
@@ -241,7 +243,7 @@ def stage(r):
         return "PUBLISHED" if r["final"]["reviewed"] else "LOCAL"
     if "A" not in r:
         return "PRECHECK_"+status
-    if status == "INVALID_RESPONSE" and r.get("review") == {"verdict":"REJECT","coverage":[]}:
+    if status == "INVALID_RESPONSE" and r.get("review") in ({"verdict":"REJECT","coverage":[]}, {"verdict":"REJECT","checkedPoints":[]}):
         return "SEMANTIC_REJECTION"
     v=r.get("review")
     if (status=="INVALID_RESPONSE" and isinstance(v,dict) and set(v)=={"verdict","coverage"}
@@ -268,6 +270,10 @@ def spans_for(keys, sources, labels):
 def blank_grade():
     return {"correct":None, "requirements_met":None, "correct_citations":None,
             "errors":None, "clarification_appropriate":None, "note":""}
+
+
+def citation_count(answer):
+    return sum(len(p["citations"]) for p in (answer.get("points") or []))
 
 
 def metrics(group, cases, grades):
@@ -306,7 +312,7 @@ def metrics(group, cases, grades):
                     if cases[r["caseId"]]["previous"] in by_case]
         def cites(r):
             a=r["A"] if arm=="A" else r["final"]
-            return sum(len(p["citations"]) for p in a.get("points",[]))
+            return citation_count(a)
         out[arm] = {"type_accuracy":rate(sum(s==cases[r["caseId"]]["expected"] for r,s in statuses),len(group)),
                     "accuracy":rate(ncorrect,len(group)) if len(usable)+known_fail==len(group) else None,
                     "must_review":len(group)-known_fail-len(usable),
@@ -361,12 +367,12 @@ def report(directory):
             a = r["final"] if stage(r)=="LOCAL" else r.get("A")
             if (type(g["correct"]) is not bool or not isinstance(a,dict)
                 or type(g["requirements_met"]) is not int or not 0<=g["requirements_met"]<=len(c["required"])
-                or type(g["correct_citations"]) is not int or not 0<=g["correct_citations"]<=sum(len(p["citations"]) for p in a["points"])
+                or type(g["correct_citations"]) is not int or not 0<=g["correct_citations"]<=citation_count(a)
                 or not isinstance(g["errors"],list) or not set(g["errors"])<=set(FLAGS)
                 or (a["status"]=="CLARIFICATION" and type(g["clarification_appropriate"]) is not bool)):
                 raise ValueError("Incomplete human judgment "+r["id"])
             if g["correct"] and (a["status"]!=c["expected"] or g["errors"] or g["requirements_met"]!=len(c["required"])
-                    or g["correct_citations"]!=sum(len(p["citations"]) for p in a["points"])
+                    or g["correct_citations"]!=citation_count(a)
                     or (a["status"]=="CLARIFICATION" and not g["clarification_appropriate"])):
                 raise ValueError("Correct judgment conflicts with the frozen criteria: "+r["id"])
         cards.append({"id":r["id"],"criteria":c,"previousQuestion":cases[c["previous"]]["question"] if c["previous"] else "",

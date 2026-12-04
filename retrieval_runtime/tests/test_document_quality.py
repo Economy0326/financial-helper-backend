@@ -1,5 +1,4 @@
 import json
-import hashlib
 import unittest
 import tempfile
 import shutil
@@ -7,23 +6,24 @@ from pathlib import Path
 from collections import Counter
 from unittest.mock import patch
 from document_quality import RUBRIC, blank_grade, configure, distribution, metrics, rate, spans_for, stage
-from document_quality import MODEL, PAID_LIMITS, claim_continuation, cumulative_report, fingerprint, read_json, resume_balance, save
+from document_quality import MODEL, PAID_LIMITS, citation_count, claim_continuation, cumulative_report, fingerprint, read_json, resume_balance, save
 from document_quality import MANIFEST, ORIGINAL_FREEZE, JSON_REVIEW_FREEZE, ROOT
 
 
 class DocumentQualityContracts(unittest.TestCase):
-    def test_refreeze_reproduces_original_by_removing_only_the_json_instruction(self):
-        path = ROOT/"src/main/java/com/financialhelper/retrieval/DocumentRagService.java"
-        service = path.read_text("utf8")
-        instruction = "            정해진 응답 구조에 따라 유효한 JSON 객체만 반환한다.\n"
-        self.assertEqual(service.count(instruction),1)
-        before,review = service.split('private static final String REVIEW = """\n')
-        self.assertTrue(review.startswith(instruction))
-        previous = hashlib.sha256(service.replace(instruction,"").encode()).hexdigest()
-        manifest = MANIFEST.read_text("utf8")
-        self.assertEqual(fingerprint(MANIFEST),JSON_REVIEW_FREEZE)
-        old_manifest = manifest.replace(fingerprint(path),previous)
-        self.assertEqual(hashlib.sha256(old_manifest.encode()).hexdigest(),ORIGINAL_FREEZE)
+    def test_regression_freeze_preserves_historical_assets_and_requires_fresh_paid_approval(self):
+        historical = MANIFEST.with_name("freeze-5b.sha256")
+        self.assertEqual(fingerprint(historical), JSON_REVIEW_FREEZE)
+        old = historical.read_text("ascii")
+        service = ROOT/"src/main/java/com/financialhelper/retrieval/DocumentRagService.java"
+        self.assertEqual(MANIFEST.read_text("ascii"), old.replace(
+            "eef93b21357f853da39b903247eef195e094728d0966a671212b8018e8730655", fingerprint(service)))
+        for digest in (JSON_REVIEW_FREEZE, fingerprint(MANIFEST)):
+            options = ["--quality","--paid-synthetic","--approve-manifest",digest]
+            for key,cap in PAID_LIMITS.items():
+                options += ["--max-"+key,str(cap)]
+            with self.assertRaises(SystemExit), patch.dict("os.environ",{"RAG_API_KEY":"fixture"}):
+                configure(options)
 
     def test_reconcile_and_continue_without_replaying_or_rewriting_prior_attempts(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -52,7 +52,7 @@ class DocumentQualityContracts(unittest.TestCase):
                        "--resume-from",str(prior),"--reconciliation",str(receipt_path)]
             for key,cap in PAID_LIMITS.items():
                 options += ["--max-"+key,str(cap)]
-            with patch("document_quality.REPORTS",prior.parent), patch.dict("os.environ",{"OPENAI_API_KEY":"fixture-fallback"},clear=True):
+            with patch("document_quality.JSON_REVIEW_FREEZE", fingerprint(MANIFEST)), patch("document_quality.REPORTS",prior.parent), patch.dict("os.environ",{"OPENAI_API_KEY":"fixture-fallback"},clear=True):
                 self.assertEqual(configure(options)["QUALITY_PRIOR_CALLS"],"2")
                 self.assertEqual(configure(options)["RAG_API_KEY"],"fixture-fallback")
                 with patch.dict("os.environ",{"RAG_API_KEY":"fixture-preferred"}):
@@ -99,7 +99,7 @@ class DocumentQualityContracts(unittest.TestCase):
             self.assertEqual(fingerprint(prior/"protocol/freeze.sha256"),ORIGINAL_FREEZE)
             with self.assertRaisesRegex(ValueError,"transition"):
                 resume_balance(prior,receipt,config,JSON_REVIEW_FREEZE)  # synthetic pairs are not Q01's actual ledger
-            with patch("document_quality.Q01_PAIRS",digest), patch("document_quality.Q01_RUN",fingerprint(prior/"run.json")):
+            with patch("document_quality.MANIFEST",MANIFEST.with_name("freeze-5b.sha256")), patch("document_quality.Q01_PAIRS",digest), patch("document_quality.Q01_RUN",fingerprint(prior/"run.json")):
                 for approval in (None,ORIGINAL_FREEZE,"other"):
                     with self.assertRaisesRegex(ValueError,"transition"):
                         resume_balance(prior,receipt,config,approval)
@@ -118,6 +118,7 @@ class DocumentQualityContracts(unittest.TestCase):
                     resume_balance(prior,receipt|{"finalized":False},config,JSON_REVIEW_FREEZE)
                 other = root/"cross-protocol"
                 shutil.copytree(new,other,ignore=shutil.ignore_patterns("cumulative"))
+                shutil.copyfile(MANIFEST.with_name("freeze-5b.sha256"),other/"protocol/freeze.sha256")
                 cumulative_report(other,prior,balance|{"QUALITY_PARENT_SHA256":digest,
                         "QUALITY_PARENT_MANIFEST":ORIGINAL_FREEZE,"QUALITY_MANIFEST":JSON_REVIEW_FREEZE,
                         "QUALITY_PRIOR_METERING":json.dumps([[usage,rows[0]["calls"][1]]])})
@@ -152,6 +153,13 @@ class DocumentQualityContracts(unittest.TestCase):
                         ["--paid-synthetic","--max-calls","1","--max-requests","1","--max-cents","1","--max-tokens","5000"]):
                 with self.assertRaises(SystemExit):
                     configure(["--quality",*options])
+
+    def test_new_response_contract_in_evaluation_reports(self):
+        for answer in ({"status":"INSUFFICIENT"}, {"status":"CLARIFICATION","points":None}):
+            self.assertEqual(citation_count(answer),0)
+        row = {"A":{"status":"PARTIAL"},"final":{"status":"INVALID_RESPONSE"}}
+        self.assertEqual(stage(row|{"review":{"verdict":"REJECT","checkedPoints":[]}}),"SEMANTIC_REJECTION")
+        self.assertEqual(stage(row|{"review":{"verdict":"PARTIAL","checkedPoints":[99]}}),"POSTCHECK_INVALID_RESPONSE")
 
     def test_zero_denominator_and_uncertain_grades(self):
         self.assertIsNone(rate(0,0)["rate"])
