@@ -1,0 +1,72 @@
+package com.financialhelper.retrieval;
+
+import com.sun.net.httpserver.HttpServer;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.io.IOException;
+import java.net.*;
+import java.util.*;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Function;
+
+/** Scripted test peer. Only synthetic requests in memory, never logged. */
+final class DocumentRagLoopback implements AutoCloseable {
+    static final JsonMapper JSON = JsonMapper.builder().build();
+    final List<JsonNode> requests = new CopyOnWriteArrayList<>();
+    private volatile Function<JsonNode,Object> script;
+    private volatile Throwable failure;
+    private final HttpServer server;
+    DocumentRagLoopback() throws IOException {
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
+        server.createContext("/model", exchange -> {
+            try (exchange) {
+                var envelope = JSON.readTree(exchange.getRequestBody());
+                var messages = envelope.get("messages");
+                var input = JSON.readTree(messages.get(1).get("content").asString());
+                requests.add(input);
+                check(messages.size()==2 && messages.get(0).get("role").asString().equals("system")
+                        && messages.get(1).get("role").asString().equals("user") && !envelope.has("tools"),"message roles");
+                var output = script.apply(input);
+                if (output == null) {
+                    exchange.sendResponseHeaders(503,-1);
+                    return;
+                }
+                String content = output instanceof String s ? s : JSON.writeValueAsString(output);
+                byte[] reply = JSON.writeValueAsBytes(Map.of("choices",List.of(Map.of("finish_reason","stop",
+                        "message",Map.of("content",content)))));
+                exchange.sendResponseHeaders(200,reply.length);
+                exchange.getResponseBody().write(reply);
+            } catch (Throwable t) {
+                failure = t;
+            }
+        });
+        server.start();
+    }
+    URI endpoint() { return URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/model"); }
+    void respond(Function<JsonNode,Object> script) {
+        requests.clear();
+        this.script = script;
+    }
+    void calls(int count) {
+        if (failure != null) throw new AssertionError("loopback handler",failure);
+        check(requests.size()==count,"HTTP call count " + requests.size() + " expected " + count);
+        if (count >= 1) check(!requests.getFirst().has("draft"),"generation first");
+        if (count == 2) {
+            var second = requests.getLast();
+            check(second.has("draft"),"review second");
+            for (String key : List.of("previousUserQuestion","question","passages"))
+                check(requests.getFirst().get(key).equals(second.get(key)),"review input " + key);
+        }
+    }
+    static Object draft(String status,List<?> points,List<String> missing,String question) {
+        return Map.of("status",status,"points",points,"missing",missing,"clarification",question);
+    }
+    static Object point(String id,String quote,String explanation) {
+        return Map.of("explanation",explanation,"citations",List.of(Map.of("id",id,"quote",quote)));
+    }
+    static Object review(String verdict,Object... coverage) { return Map.of("verdict",verdict,"coverage",List.of(coverage)); }
+    static Object part(String text,int point) { return Map.of("part",text,"point",point); }
+    static void check(boolean ok,String message) { if (!ok) throw new AssertionError(message); }
+    @Override public void close() { server.stop(0); }
+}

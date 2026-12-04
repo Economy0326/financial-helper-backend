@@ -114,3 +114,8 @@ app:
 
   ai:
     enabled: ${AI_ENABLED:false}
+  rag:
+    enabled: ${RAG_ENABLED:false}
+    endpoint: ${RAG_ENDPOINT:}
+    model: ${RAG_MODEL:}
+    api-key: ${RAG_API_KEY:}

@@ -30,12 +30,22 @@ class DocumentSearchCorpus {
     record Member(DocumentHybridSearch.Passage passage, UUID usage, String fingerprint) {}
 
     Map<UUID,Member> read(UUID index) {
+        return read(index, null);
+    }
+
+    Map<UUID,Member> read(UUID index, List<UUID> ids) {
+        if (ids != null && ids.isEmpty()) return Map.of();
         String sql = "SELECT e.*" + (index == null ? "" : ",m.fingerprint")
                 + " FROM eligible_document_search_chunk e "
                 + (index == null ? "" : " JOIN document_search_member m ON m.chunk_id=e.id AND m.index_id=? ")
-                + " WHERE e.chunk_config_version=? ORDER BY e.id";
+                + " WHERE e.chunk_config_version=?"
+                + (ids == null ? "" : " AND e.id IN (" + String.join(",", Collections.nCopies(ids.size(), "?")) + ")")
+                + " ORDER BY e.id";
         String version = KIND + "-" + chunking.configVersion();
-        Object[] params = index == null ? new Object[]{version} : new Object[]{index,version};
+        var params = new ArrayList<Object>();
+        if (index != null) params.add(index);
+        params.add(version);
+        if (ids != null) params.addAll(ids);
         return db.query(sql, rs -> {
             Map<UUID,Member> result = new LinkedHashMap<>();
             while (rs.next()) {
@@ -68,7 +78,7 @@ class DocumentSearchCorpus {
                     result.put(id,new Member(passage,rs.getObject("usage_id",UUID.class),fingerprint));
             }
             return Collections.unmodifiableMap(result);
-        }, params);
+        }, params.toArray());
     }
 
     void stage(UUID index, Collection<Member> rows) {

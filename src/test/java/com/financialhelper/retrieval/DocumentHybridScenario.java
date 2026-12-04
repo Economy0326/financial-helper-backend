@@ -45,13 +45,21 @@ public final class DocumentHybridScenario {
             check(rs.next() && expected.equals(rs.getString(1)) && Path.of(rs.getString(2)).toRealPath()
                     .equals(Path.of(System.getenv("VERIFY_DATA")).toRealPath()),"cluster identity");
         }
-        try(var ctx=SpringApplication.run(FinancialHelperBackendApplication.class,args)) {
+        try(var peer="1".equals(System.getenv("VERIFY_DOCUMENT_RAG")) ? new DocumentRagLoopback() : null) {
+            var options=new ArrayList<>(List.of(args));
+            if (peer!=null) {
+                options.remove("--app.rag.enabled=false");
+                options.addAll(List.of("--app.rag.enabled=true","--app.rag.endpoint="+peer.endpoint(),
+                        "--app.rag.model=fixture","--app.rag.api-key=fixture"));
+            }
+            try(var ctx=SpringApplication.run(FinancialHelperBackendApplication.class,options.toArray(String[]::new))) {
             ctx.getBean(Flyway.class).validate();
-            new DocumentHybridScenario(ctx).run();
+            new DocumentHybridScenario(ctx).run(peer);
+            }
         } finally { SecurityContextHolder.clearContext(); }
     }
 
-    private void run() throws Exception {
+    private void run(DocumentRagLoopback peer) throws Exception {
         var account=app.getBean(AccountSessionService.class).createSession(AccountProvider.NAVER,UUID.randomUUID().toString(),"시연").account();
         db.update("insert into source_reviewer_grant(account_id,granted_by) values (?,'synthetic')",account.getId());
         var principal=new AccountPrincipal(account.getId(),AccountProvider.NAVER,"synthetic");
@@ -68,6 +76,28 @@ public final class DocumentHybridScenario {
         labels.forEach((id,label)->{ if (!label.startsWith("07:")) expectedIds.add(id); });
         check(expectedIds.equals(new HashSet<>(db.queryForList(
                 "select chunk_id from document_search_member where index_id=?",UUID.class,first))),"exact eligible UUID set");
+        if (peer!=null) {
+            for (String name:names) ragRights(name,true,true);
+            var security=SecurityContextHolder.getContext();
+            var scenario=new DocumentRagScenario(app,peer,labels);
+            scenario.run(resource("search-cases.tsv"), () -> {
+                SecurityContextHolder.setContext(security);
+                try { ragRights("01-bridge",false,false); }
+                finally { SecurityContextHolder.clearContext(); }
+            }, () -> {
+                SecurityContextHolder.setContext(security);
+                try {
+                    var original=inputs.get("01-bridge");
+                    var changed=new TextOnlySourceRegistrationService.FetchedRegistration(original.snapshot(),
+                            original.html().replace("서류를 준비합니다","바뀐 양식을 준비합니다"),original.title(),original.publishedAt());
+                    app.getBean(DocumentChunkRegistrationService.class).register(changed,GRANT,activeDocument(original));
+                } finally { SecurityContextHolder.clearContext(); }
+            }, () -> ragRights("01-bridge",true,true), () -> {
+                ragRights("01-bridge",false,false);
+                ragRights("02-harbor",true,false);
+            });
+            return;
+        }
         evaluate();
         Path manifest=Path.of(System.getenv("VERIFY_DATA")).toRealPath().getParent()
                 .resolve("indexes").resolve(first.toString()).resolve("manifest.json");
@@ -152,6 +182,17 @@ public final class DocumentHybridScenario {
             labels.put(rs.getObject(1,UUID.class),alias.substring(0,2)+":"+rs.getInt(2));
         },result.documentId());
         if(permission) allow(result.documentId(),true);
+    }
+
+    private void ragRights(String alias,boolean excerpt,boolean external) {
+        UUID id=activeDocument(inputs.get(alias));
+        allow(id,false);
+        var scopes=new ArrayList<>(List.of("STORE","EXTRACT","REVIEW","SEARCH"));
+        if(excerpt) scopes.add("EXCERPT");
+        if(external) scopes.add("EXTERNAL_AI");
+        String hash=db.queryForObject("select raw_sha256 from source_document where id=?",String.class,id);
+        var last=rights.usageReviews(id,hash).getFirst();
+        rights.decideUsage(id,hash,last.documentVersion(),GRANT.basisUrl(),scopes,true,true,"ALLOWED","합성 전송 권한",last.id());
     }
 
     private void allow(UUID id,boolean allowed) {

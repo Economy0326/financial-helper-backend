@@ -45,6 +45,10 @@ def verify(base):
                VERIFY_DB=name, VERIFY_DATA=str(data), VERIFY_SYNC=str(base), VERIFY_REPORT=str(output/"trace.json"),
                SPRING_DATASOURCE_PASSWORD=password, SPRING_DATASOURCE_USERNAME=user,
                SPRING_DATASOURCE_URL=f"jdbc:postgresql://127.0.0.1:{dbport}/{name}")
+    if sys.argv[1:] == ["--rag"]:
+        env["VERIFY_DOCUMENT_RAG"] = "1"
+    elif sys.argv[1:]:
+        raise ValueError("expected no arguments or --rag")
     pg = Path(shutil.which("psql")).parent
     def run(binary, *args, **kwargs):
         return sp.run([str(pg/binary), *map(str,args)], env=env, check=True, **kwargs)
@@ -119,13 +123,14 @@ def verify(base):
                 time.sleep(1)
         for line in (base/"java.log").read_text("utf-8",errors="replace").splitlines():
             if line.startswith("VERIFIED") or (java.returncode and any(s in line for s in
-                  ("Caused by:", "Exception in thread", "DocumentHybrid", "DocumentSearchCorpus","AssertionError"))):
+                  ("Caused by:", "Exception in thread", "DocumentHybrid", "DocumentSearchCorpus","DocumentRag","AssertionError"))):
                 print(line.replace(password,"<redacted>")[:350],flush=True)
         if java.returncode:
             for line in (base/"runtime.log").read_text("utf-8",errors="replace").splitlines()[-8:]:
                 print(line[:240])
             raise RuntimeError("isolated document search failed")
-        print("Synthetic evaluation trace:",output/"trace.json",flush=True)
+        if (output/"trace.json").is_file():
+            print("Synthetic evaluation trace:",output/"trace.json",flush=True)
     finally:
         stop(java)
         stop(runtime)
