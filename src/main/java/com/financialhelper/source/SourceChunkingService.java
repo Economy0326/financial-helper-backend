@@ -149,6 +149,59 @@ public class SourceChunkingService {
         return List.copyOf(chunks);
     }
 
+    /** Prepare only: tokenizer calls must finish before the registration transaction starts. */
+    List<SourceChunkData.Definition> prepareHtml(String title, DocumentHtmlText article) {
+        if (!properties.tokenizerIdentifier().equals(tokenizer.identifier())
+                || !properties.tokenizerRevision().equals(tokenizer.revision()))
+            throw new SourceChunkingException("Unexpected document tokenizer");
+        var result = new ArrayList<SourceChunkData.Definition>();
+        String version = DocumentHtmlText.VERSION + "-" + properties.configVersion();
+        String configuration = configurationJson();
+        List<DocumentHtmlText.Block> blocks = article.blocks();
+        for (int i = 0; i < blocks.size(); i++) {
+            var block = blocks.get(i);
+            var context = new StringBuilder(title).append('\n');
+            if (!block.section().isEmpty()) context.append(block.section()).append('\n');
+            for (var span : block.tableContext()) context.append(span.slice(article.text())).append('\n');
+            String prefix = context.toString();
+            if (prefix.length() > 4000 || countTokens(prefix) >= properties.maxTokens())
+                throw new SourceChunkingException("Document context exceeds the token budget");
+            int start = block.body().start();
+            int end = block.body().end();
+            boolean tableRow = !block.tableContext().isEmpty();
+            while (i + 1 < blocks.size()) {
+                var next = blocks.get(i + 1);
+                if (!next.section().equals(block.section()) || !next.tableContext().equals(block.tableContext())
+                        || next.body().end() - start > 4000
+                        || countTokens(prefix + article.text().substring(start, next.body().end())) > properties.targetTokens())
+                    break;
+                end = next.body().end();
+                i++;
+            }
+            while (start < end) {
+                int stop = end;
+                if (end - start > 4000 || countTokens(prefix + article.text().substring(start, end)) > properties.maxTokens()) {
+                    if (tableRow) throw new SourceChunkingException("Table row and its context exceed the token budget");
+                    stop = largestSafeBoundary(start, Math.min(start + 4000, end), article.text(), prefix);
+                    if (stop <= start) throw new SourceChunkingException("Cannot split document text safely");
+                }
+                int bodyEnd = trimTrailingWhitespace(stop, start, article.text());
+                String body = article.text().substring(start, bodyEnd);
+                int tokenCount = countTokens(prefix + body);
+                if (body.isBlank() || tokenCount > properties.maxTokens())
+                    throw new SourceChunkingException("Invalid document chunk");
+                String metadata = jsonMapper.writeValueAsString(Map.of("inputTokens", tokenCount,
+                        "tableContext", block.tableContext(), "kind", DocumentHtmlText.VERSION));
+                result.add(new SourceChunkData.Definition(version, configuration, result.size(), body,
+                        block.section().isEmpty() ? null : block.section(), null, null,
+                        "normalized-content:utf16:" + start + "-" + bodyEnd, start, bodyEnd, metadata));
+                start = skipWhitespace(stop, end, article.text());
+            }
+        }
+        if (result.isEmpty()) throw new SourceChunkingException("Document has no chunks");
+        return List.copyOf(result);
+    }
+
     private String configurationJson() {
         try {
             return jsonMapper.writeValueAsString(
@@ -452,14 +505,20 @@ public class SourceChunkingService {
     }
 
     private int largestSafeBoundary(int startOffset, int endOffset, String content) {
+        return largestSafeBoundary(startOffset, endOffset, content, "");
+    }
+
+    private int largestSafeBoundary(int startOffset, int endOffset, String content, String prefix) {
         int low = startOffset + 1;
         int high = endOffset;
         int safe = -1;
         while (low <= high) {
             int middle = low + ((high - low) / 2);
-            if (countTokens(content.substring(startOffset, middle))
+            int candidate = middle < content.length() && Character.isLowSurrogate(content.charAt(middle))
+                    ? middle - 1 : middle;
+            if (candidate == startOffset || countTokens(prefix + content.substring(startOffset, candidate))
                     <= properties.maxTokens()) {
-                safe = middle;
+                safe = candidate;
                 low = middle + 1;
             } else {
                 high = middle - 1;
@@ -474,6 +533,7 @@ public class SourceChunkingService {
                 return index;
             }
         }
+        if (safe < content.length() && Character.isLowSurrogate(content.charAt(safe))) return safe - 1;
         return safe;
     }
 
