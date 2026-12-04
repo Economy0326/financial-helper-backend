@@ -78,6 +78,10 @@ public final class DocumentHybridScenario {
                 "select chunk_id from document_search_member where index_id=?",UUID.class,first))),"exact eligible UUID set");
         if (peer!=null) {
             for (String name:names) ragRights(name,true,true);
+            if (System.getenv("QUALITY_CASES") != null) {
+                new DocumentQualityRun(app, peer, labels).run();
+                return;
+            }
             var security=SecurityContextHolder.getContext();
             var scenario=new DocumentRagScenario(app,peer,labels);
             scenario.run(resource("search-cases.tsv"), () -> {

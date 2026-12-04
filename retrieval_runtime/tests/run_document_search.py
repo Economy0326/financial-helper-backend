@@ -25,7 +25,7 @@ def port():
         return sock.getsockname()[1]
 
 
-def verify(base):
+def verify(base, quality=None):
     data = base / "pg"
     index = base / "indexes"
     user = "fixture_" + secrets.token_hex(8)
@@ -45,7 +45,14 @@ def verify(base):
                VERIFY_DB=name, VERIFY_DATA=str(data), VERIFY_SYNC=str(base), VERIFY_REPORT=str(output/"trace.json"),
                SPRING_DATASOURCE_PASSWORD=password, SPRING_DATASOURCE_USERNAME=user,
                SPRING_DATASOURCE_URL=f"jdbc:postgresql://127.0.0.1:{dbport}/{name}")
-    if sys.argv[1:] == ["--rag"]:
+    java_only = {}
+    if quality:
+        env["VERIFY_DOCUMENT_RAG"] = "1"
+        shutil.copytree(Path(quality["QUALITY_CASES"]).parent,output/"protocol")
+        java_only = quality | {"QUALITY_CASES":str(output/"protocol/rubric.json")}
+        (output/"run.json").write_text(json.dumps({k:v for k,v in quality.items()
+                if k.startswith("QUALITY_") and k!="QUALITY_CASES"},indent=2),encoding="utf8")
+    elif sys.argv[1:] == ["--rag"]:
         env["VERIFY_DOCUMENT_RAG"] = "1"
     elif sys.argv[1:]:
         raise ValueError("expected no arguments or --rag")
@@ -107,7 +114,7 @@ def verify(base):
                 "--spring.jpa.hibernate.ddl-auto=validate","--app.guest-session.cookie.secure=true",
                 "--app.source-change.initial-delay-ms=86400000","--app.retrieval.kure.enabled=true",
                 f"--app.retrieval.kure.endpoint=http://127.0.0.1:{kport}","--app.law-open-api.enabled=false",
-                "--app.rag.enabled=false","--logging.level.root=WARN"],env=env,stdout=jlog,stderr=jlog)
+                "--app.rag.enabled=false","--logging.level.root=WARN"],env=env | java_only,stdout=jlog,stderr=jlog)
             deadline=time.monotonic()+1200
             while java.poll() is None:
                 if time.monotonic()>deadline: raise TimeoutError("native search scenario")
@@ -131,6 +138,10 @@ def verify(base):
             raise RuntimeError("isolated document search failed")
         if (output/"trace.json").is_file():
             print("Synthetic evaluation trace:",output/"trace.json",flush=True)
+        if quality:
+            from document_quality import report
+            report(output)
+            print("Synthetic quality report:",output/"comparison.md",flush=True)
     finally:
         stop(java)
         stop(runtime)
@@ -139,5 +150,9 @@ def verify(base):
 
 if __name__=="__main__":
     sys.path.insert(0,str(ROOT/"retrieval_runtime"))
+    quality = None
+    if "--quality" in sys.argv[1:]:
+        from document_quality import configure
+        quality = configure(sys.argv[1:])
     with tempfile.TemporaryDirectory(prefix="fh-native-search-") as tmp:
-        verify(Path(tmp).resolve())
+        verify(Path(tmp).resolve(),quality)

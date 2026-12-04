@@ -49,6 +49,12 @@ class RagChatTransport {
     }
 
     String complete(String instructions, Map<String, ?> payload) throws IOException {
+        return exchange(instructions, payload).content();
+    }
+
+    record Completion(String content, Integer inputTokens, Integer outputTokens, Integer cachedInputTokens) {}
+
+    Completion exchange(String instructions, Map<String, ?> payload) throws IOException {
         String input = JSON.writeValueAsString(payload);
         if (input.length() > 12_000) throw new IllegalArgumentException("RAG input exceeds budget");
         var body = Map.of("model", model, "max_completion_tokens", 800, "n", 1,
@@ -70,10 +76,16 @@ class RagChatTransport {
             if (!choices.isArray() || choices.size() != 1 || !"stop".equals(choice.path("finish_reason").asString())
                     || !content.isString() || (message.has("refusal") && !message.path("refusal").isNull()))
                 throw new IOException("Incomplete model response");
-            return content.asString();
+            var usage = envelope.path("usage");
+            return new Completion(content.asString(), count(usage.path("prompt_tokens")), count(usage.path("completion_tokens")),
+                    count(usage.path("prompt_tokens_details").path("cached_tokens")));
         } catch (tools.jackson.core.JacksonException invalidEnvelope) {
             throw new IOException("Invalid model envelope");
         }
+    }
+
+    private static Integer count(tools.jackson.databind.JsonNode n) {
+        return n.isInt() && n.asInt() >= 0 ? n.asInt() : null;
     }
 
     static tools.jackson.databind.JsonNode parseDecision(String output) {

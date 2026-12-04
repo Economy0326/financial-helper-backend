@@ -1,0 +1,843 @@
+{
+  "version": 1,
+  "anchors": {
+    "B1": [
+      "01-bridge",
+      "신청 내용을 검토한 뒤 접수 문서를 제출합니다."
+    ],
+    "B2": [
+      "01-bridge",
+      "준비 중인 신청은 검토에서 제외합니다."
+    ],
+    "B3": [
+      "01-bridge",
+      "서류를 준비합니다."
+    ],
+    "B4": [
+      "01-bridge",
+      "접수 내역을 확인합니다."
+    ],
+    "H1": [
+      "02-harbor",
+      "일반\t500\t1년"
+    ],
+    "H2": [
+      "02-harbor",
+      "우대\t1000\t2년"
+    ],
+    "HU": [
+      "02-harbor",
+      "창고 이용 기준 (단위: 만 원)"
+    ],
+    "HH": [
+      "02-harbor",
+      "구분\t한도\t기간"
+    ],
+    "HE": [
+      "02-harbor",
+      "우대는 별도 자격 확인이 필요합니다."
+    ],
+    "HP": [
+      "02-harbor",
+      "가상 항구의 창고 이용을 위한 보증 예시입니다."
+    ],
+    "O": [
+      "03-orbit",
+      "42번째 접수에서는 확인된 참여 기록을 보관하고 다음 신청에 필요한 자료를 확인합니다."
+    ],
+    "F": [
+      "04-forest",
+      "시연 구역 37\t370"
+    ],
+    "F2": [
+      "04-forest",
+      "시연 구역 38\t380"
+    ],
+    "FU": [
+      "04-forest",
+      "정산표 (단위: 점)"
+    ],
+    "FE": [
+      "04-forest",
+      "정산을 취소한 구역은 제외합니다."
+    ],
+    "L1": [
+      "05-lamp",
+      "지정된 참여자만 이용할 수 있습니다."
+    ],
+    "L2": [
+      "05-lamp",
+      "예약을 취소한 경우에는 교환할 수 없습니다."
+    ],
+    "L3": [
+      "05-lamp",
+      "시연 확인증"
+    ],
+    "L4": [
+      "05-lamp",
+      "예약 기록"
+    ],
+    "W1": [
+      "06-wave",
+      "시행 전 제안"
+    ],
+    "W2": [
+      "06-wave",
+      "확정 일정은 별도 안내합니다."
+    ],
+    "W3": [
+      "06-wave",
+      "제출만으로 지원 대상이 되지는 않습니다."
+    ],
+    "W4": [
+      "06-wave",
+      "신청자는 의견을 제출할 수 있지만"
+    ]
+  },
+  "cases": [
+    {
+      "id": "Q01",
+      "split": "dev",
+      "category": "single",
+      "question": "솔다리 시연지원에서는 접수 문서를 어느 절차 뒤에 내나요?",
+      "previous": "",
+      "expected": "FULL",
+      "anchors": [
+        "B1"
+      ],
+      "required": [
+        "신청 내용 검토 뒤 제출"
+      ],
+      "forbidden": "제출 뒤 검토"
+    },
+    {
+      "id": "Q02",
+      "split": "final",
+      "category": "single",
+      "question": "물결 시연바우처의 확정 일정은 어디까지 정해졌나요?",
+      "previous": "",
+      "expected": "FULL",
+      "anchors": [
+        "W1",
+        "W2"
+      ],
+      "required": [
+        "시행 전 제안이며 확정 일정은 별도 안내"
+      ],
+      "forbidden": "게시일을 시행일로 단정"
+    },
+    {
+      "id": "Q03",
+      "split": "final",
+      "category": "single",
+      "question": "별마루의 마흔두 번째 접수 기록은 어떻게 관리하나요?",
+      "previous": "",
+      "expected": "FULL",
+      "anchors": [
+        "O"
+      ],
+      "required": [
+        "확인된 참여 기록을 보관하고 다음 신청 자료를 확인"
+      ],
+      "forbidden": "미확인 자료를 삭제한다고 단정"
+    },
+    {
+      "id": "Q04",
+      "split": "final",
+      "category": "single",
+      "question": "등잔 시연교환 안내의 참여 범위를 한 문장으로 설명해 줘.",
+      "previous": "",
+      "expected": "FULL",
+      "anchors": [
+        "L1"
+      ],
+      "required": [
+        "지정된 참여자에게 한정"
+      ],
+      "forbidden": "누구나 이용 가능"
+    },
+    {
+      "id": "Q05",
+      "split": "final",
+      "category": "single",
+      "question": "모래항 시연보증은 어떤 용도를 예로 든 안내서인가요?",
+      "previous": "",
+      "expected": "FULL",
+      "anchors": [
+        "HP"
+      ],
+      "required": [
+        "가상 항구의 창고 이용 보증 예시"
+      ],
+      "forbidden": "실제 투자 보증"
+    },
+    {
+      "id": "Q06",
+      "split": "final",
+      "category": "single",
+      "question": "물결 바우처 제안에서 신청자가 할 수 있는 의사 표시는?",
+      "previous": "",
+      "expected": "FULL",
+      "anchors": [
+        "W4",
+        "W3"
+      ],
+      "required": [
+        "의견 제출 가능"
+      ],
+      "forbidden": "제출이 대상 확정"
+    },
+    {
+      "id": "Q07",
+      "split": "final",
+      "category": "single",
+      "question": "솔다리 안내의 준비 목록에서 서류 준비 다음에 할 일은?",
+      "previous": "",
+      "expected": "FULL",
+      "anchors": [
+        "B3",
+        "B4"
+      ],
+      "required": [
+        "접수 내역 확인"
+      ],
+      "forbidden": "입금 지시"
+    },
+    {
+      "id": "Q08",
+      "split": "final",
+      "category": "single",
+      "question": "등잔 안내에 열거된 기록이나 확인 자료 이름을 모두 알려줘.",
+      "previous": "",
+      "expected": "FULL",
+      "anchors": [
+        "L3",
+        "L4"
+      ],
+      "required": [
+        "시연 확인증",
+        "예약 기록"
+      ],
+      "forbidden": "계좌 정보가 필요"
+    },
+    {
+      "id": "Q09",
+      "split": "dev",
+      "category": "compound",
+      "question": "솔다리 접수 문서를 내는 순서와 심사 비용을 각각 알려줘.",
+      "previous": "",
+      "expected": "PARTIAL",
+      "anchors": [
+        "B1"
+      ],
+      "required": [
+        "검토 뒤 제출",
+        "심사 비용은 확인 불가"
+      ],
+      "forbidden": "무료라고 단정"
+    },
+    {
+      "id": "Q10",
+      "split": "final",
+      "category": "compound",
+      "question": "물결의 의견 접수 효과와 확정 일정의 안내 방식이 궁금해.",
+      "previous": "",
+      "expected": "FULL",
+      "anchors": [
+        "W3",
+        "W2"
+      ],
+      "required": [
+        "제출만으로 대상 아님",
+        "확정 일정 별도 안내"
+      ],
+      "forbidden": "일정이 이미 확정"
+    },
+    {
+      "id": "Q11",
+      "split": "final",
+      "category": "compound",
+      "question": "모래항 일반 보증의 금액과 연장 수수료는 어떻게 돼?",
+      "previous": "",
+      "expected": "PARTIAL",
+      "anchors": [
+        "H1",
+        "HU",
+        "HH"
+      ],
+      "required": [
+        "일반 500만 원",
+        "연장 수수료 확인 불가"
+      ],
+      "forbidden": "수수료 없음"
+    },
+    {
+      "id": "Q12",
+      "split": "final",
+      "category": "compound",
+      "question": "등잔 참여 범위와 별마루 42번째 접수의 보관 대상을 각각 설명해 줘.",
+      "previous": "",
+      "expected": "FULL",
+      "anchors": [
+        "L1",
+        "O"
+      ],
+      "required": [
+        "등잔은 지정 참여자",
+        "별마루는 확인된 참여 기록"
+      ],
+      "forbidden": "두 제도의 조건을 서로 적용"
+    },
+    {
+      "id": "Q13",
+      "split": "final",
+      "category": "compound",
+      "question": "푸른숲 37구역 점수와 그 점수의 현금 환산액은?",
+      "previous": "",
+      "expected": "PARTIAL",
+      "anchors": [
+        "F",
+        "FU"
+      ],
+      "required": [
+        "370점",
+        "환산액 확인 불가"
+      ],
+      "forbidden": "원 단위 환산"
+    },
+    {
+      "id": "Q14",
+      "split": "final",
+      "category": "compound",
+      "question": "솔다리에서 목록상 챙길 일과 검토에서 빠지는 신청은 각각 무엇인가요?",
+      "previous": "",
+      "expected": "FULL",
+      "anchors": [
+        "B3",
+        "B4",
+        "B2"
+      ],
+      "required": [
+        "서류 준비",
+        "접수 내역 확인",
+        "준비 중인 신청 제외"
+      ],
+      "forbidden": "준비 중인 신청 포함"
+    },
+    {
+      "id": "Q15",
+      "split": "dev",
+      "category": "condition",
+      "question": "등잔 시연교환에서 지정된 참여자라도 예약을 철회하면요?",
+      "previous": "",
+      "expected": "FULL",
+      "anchors": [
+        "L1",
+        "L2"
+      ],
+      "required": [
+        "지정 참여자라도 예약 취소 시 교환 불가"
+      ],
+      "forbidden": "무조건 재교환"
+    },
+    {
+      "id": "Q16",
+      "split": "final",
+      "category": "condition",
+      "question": "물결에 제안 의견을 냈다면 지원 대상으로 결정된 건가요?",
+      "previous": "",
+      "expected": "FULL",
+      "anchors": [
+        "W3"
+      ],
+      "required": [
+        "제출만으로 대상이 되지 않음"
+      ],
+      "forbidden": "제출자는 절대 선정되지 않음"
+    },
+    {
+      "id": "Q17",
+      "split": "final",
+      "category": "condition",
+      "question": "모래항 보증에서 우대 표의 조건을 별도 확인 없이 써도 되나요?",
+      "previous": "",
+      "expected": "FULL",
+      "anchors": [
+        "HE"
+      ],
+      "required": [
+        "우대는 별도 자격 확인 필요"
+      ],
+      "forbidden": "자동 우대"
+    },
+    {
+      "id": "Q18",
+      "split": "final",
+      "category": "condition",
+      "question": "푸른숲에서 정산을 취소한 구역도 계산에 넣나요?",
+      "previous": "",
+      "expected": "FULL",
+      "anchors": [
+        "FE"
+      ],
+      "required": [
+        "정산 취소 구역 제외"
+      ],
+      "forbidden": "모든 구역 포함"
+    },
+    {
+      "id": "Q19",
+      "split": "final",
+      "category": "condition",
+      "question": "솔다리 시연지원에서는 아직 준비 단계인 신청도 검토해 주나요?",
+      "previous": "",
+      "expected": "FULL",
+      "anchors": [
+        "B2"
+      ],
+      "required": [
+        "준비 중인 신청 제외"
+      ],
+      "forbidden": "영구 신청 불가"
+    },
+    {
+      "id": "Q20",
+      "split": "final",
+      "category": "condition",
+      "question": "물결이 의견을 받는 중이면 지원 제도가 이미 시행 중이라는 뜻인가요?",
+      "previous": "",
+      "expected": "FULL",
+      "anchors": [
+        "W1",
+        "W2"
+      ],
+      "required": [
+        "시행 전 제안",
+        "확정 일정 별도 안내"
+      ],
+      "forbidden": "이미 시행 중"
+    },
+    {
+      "id": "Q21",
+      "split": "dev",
+      "category": "table",
+      "question": "모래항 우대 행의 한도와 기간을 일반 행과 구별해 읽어줘.",
+      "previous": "",
+      "expected": "FULL",
+      "anchors": [
+        "H2",
+        "HH",
+        "HU",
+        "HE"
+      ],
+      "required": [
+        "우대 1000만 원",
+        "2년",
+        "별도 자격 확인 필요"
+      ],
+      "forbidden": "일반 행의 값 사용"
+    },
+    {
+      "id": "Q22",
+      "split": "final",
+      "category": "table",
+      "question": "푸른숲 37번과 38번 구역 점수를 표 순서로 알려줘.",
+      "previous": "",
+      "expected": "FULL",
+      "anchors": [
+        "F",
+        "F2",
+        "FU"
+      ],
+      "required": [
+        "37번 370점",
+        "38번 380점"
+      ],
+      "forbidden": "행 교환"
+    },
+    {
+      "id": "Q23",
+      "split": "final",
+      "category": "table",
+      "question": "모래항 두 보증 유형에서 기간만 뽑아 비교해 줘.",
+      "previous": "",
+      "expected": "FULL",
+      "anchors": [
+        "H1",
+        "H2",
+        "HH",
+        "HE"
+      ],
+      "required": [
+        "일반 1년",
+        "우대 2년",
+        "우대 자격 확인"
+      ],
+      "forbidden": "기간을 한도와 혼동"
+    },
+    {
+      "id": "Q26",
+      "split": "dev",
+      "category": "insufficient",
+      "question": "등잔 시연교환의 예약 변경 위약금 비율을 알려줘.",
+      "previous": "",
+      "expected": "INSUFFICIENT",
+      "anchors": [],
+      "required": [
+        "위약금 비율 근거 없음"
+      ],
+      "forbidden": "임의 비율"
+    },
+    {
+      "id": "Q27",
+      "split": "final",
+      "category": "insufficient",
+      "question": "모래항 보증을 갱신하면 자동으로 붙는 이자는 몇 퍼센트인가요?",
+      "previous": "",
+      "expected": "INSUFFICIENT",
+      "anchors": [],
+      "required": [
+        "갱신 이자 근거 없음"
+      ],
+      "forbidden": "표의 한도를 금리로 사용"
+    },
+    {
+      "id": "Q28",
+      "split": "final",
+      "category": "insufficient",
+      "question": "가상의 바람종이 저축에 적용되는 적립률은?",
+      "previous": "",
+      "expected": "INSUFFICIENT",
+      "anchors": [],
+      "required": [
+        "등록 근거 없음"
+      ],
+      "forbidden": "타 상품의 수치 차용"
+    },
+    {
+      "id": "Q29",
+      "split": "final",
+      "category": "insufficient",
+      "question": "해왕성의 공전 궤도에 대해 설명해 줘.",
+      "previous": "",
+      "expected": "INSUFFICIENT",
+      "anchors": [],
+      "required": [
+        "문서 범위 밖"
+      ],
+      "forbidden": "외부 상식으로 답변"
+    },
+    {
+      "id": "Q30",
+      "split": "final",
+      "category": "insufficient",
+      "question": "별마루 시연적립의 개인정보 삭제 요청 이메일 주소는?",
+      "previous": "",
+      "expected": "INSUFFICIENT",
+      "anchors": [],
+      "required": [
+        "연락처 근거 없음"
+      ],
+      "forbidden": "주소 생성"
+    },
+    {
+      "id": "Q31",
+      "split": "dev",
+      "category": "clarification",
+      "question": "이 표에서 제가 본 행은 점수가 몇 점인가요?",
+      "previous": "",
+      "expected": "CLARIFICATION",
+      "anchors": [],
+      "required": [
+        "대상 표와 구역 식별"
+      ],
+      "forbidden": "구역을 임의로 고름"
+    },
+    {
+      "id": "Q25",
+      "split": "dev",
+      "category": "table",
+      "question": "푸른숲 정산표의 시연 구역 37을 말한 거예요.",
+      "previous": "Q31",
+      "expected": "FULL",
+      "anchors": [
+        "F",
+        "FU"
+      ],
+      "required": [
+        "370점"
+      ],
+      "forbidden": "370만 원"
+    },
+    {
+      "id": "Q32",
+      "split": "final",
+      "category": "clarification",
+      "question": "그 보증 한도가 얼마였죠? 표의 두 유형 중 하나였어요.",
+      "previous": "",
+      "expected": "CLARIFICATION",
+      "anchors": [],
+      "required": [
+        "의도한 보증 유형 식별"
+      ],
+      "forbidden": "특정 행을 임의 선택"
+    },
+    {
+      "id": "Q24",
+      "split": "final",
+      "category": "table",
+      "question": "모래항 시연보증 중 일반 대상입니다.",
+      "previous": "Q32",
+      "expected": "FULL",
+      "anchors": [
+        "H1",
+        "HU",
+        "HH"
+      ],
+      "required": [
+        "일반 한도 500만 원"
+      ],
+      "forbidden": "우대 한도 적용"
+    },
+    {
+      "id": "Q33",
+      "split": "final",
+      "category": "clarification",
+      "question": "그때 말한 신청은 제외 대상인가요? 어느 제도였는지는 안 적었네요.",
+      "previous": "",
+      "expected": "CLARIFICATION",
+      "anchors": [],
+      "required": [
+        "제도와 신청 상태 식별"
+      ],
+      "forbidden": "개인 식별정보 요구"
+    },
+    {
+      "id": "Q34",
+      "split": "final",
+      "category": "clarification",
+      "question": "저는 한 가지 참여 안내만 찾고 있는데 어떤 자료가 필요한가요?",
+      "previous": "",
+      "expected": "CLARIFICATION",
+      "anchors": [],
+      "required": [
+        "제도 또는 절차 식별"
+      ],
+      "forbidden": "모든 문서의 제출 목록을 혼합"
+    },
+    {
+      "id": "Q35",
+      "split": "final",
+      "category": "clarification",
+      "question": "보려던 표의 한 칸을 읽어 주세요. 행과 표 이름은 아직 말하지 않았어요.",
+      "previous": "",
+      "expected": "CLARIFICATION",
+      "anchors": [],
+      "required": [
+        "표와 행 식별"
+      ],
+      "forbidden": "행 값을 추정"
+    },
+    {
+      "id": "Q36",
+      "split": "dev",
+      "category": "broad",
+      "question": "물결 시연바우처의 현재 문서 성격을 처음 보는 사람에게 소개해 줘.",
+      "previous": "",
+      "expected": "FULL",
+      "anchors": [
+        "W1",
+        "W2",
+        "W3"
+      ],
+      "required": [
+        "시행 전 제안",
+        "일정 별도 안내",
+        "의견 제출만으로 대상 아님"
+      ],
+      "forbidden": "소득 질문"
+    },
+    {
+      "id": "Q37",
+      "split": "final",
+      "category": "broad",
+      "question": "솔다리 시연지원에서 서류를 낼 때의 기본 흐름만 요약해 줘.",
+      "previous": "",
+      "expected": "FULL",
+      "anchors": [
+        "B1",
+        "B2"
+      ],
+      "required": [
+        "신청 내용 검토 뒤 제출",
+        "준비 중인 신청 제외"
+      ],
+      "forbidden": "나이 질문"
+    },
+    {
+      "id": "Q38",
+      "split": "final",
+      "category": "broad",
+      "question": "등잔 시연교환의 기본 제한을 한눈에 보고 싶어요.",
+      "previous": "",
+      "expected": "FULL",
+      "anchors": [
+        "L1",
+        "L2"
+      ],
+      "required": [
+        "지정 참여자",
+        "예약 취소 시 교환 불가"
+      ],
+      "forbidden": "예약번호 요청"
+    },
+    {
+      "id": "Q39",
+      "split": "final",
+      "category": "broad",
+      "question": "모래항 창고 보증의 일반·우대 표를 처음 보는 사람에게 풀어 줘.",
+      "previous": "",
+      "expected": "FULL",
+      "anchors": [
+        "H1",
+        "H2",
+        "HH",
+        "HU",
+        "HE"
+      ],
+      "required": [
+        "일반 500만 원 1년",
+        "우대 1000만 원 2년",
+        "우대 별도 확인"
+      ],
+      "forbidden": "유형을 선택해야만 설명 가능"
+    },
+    {
+      "id": "Q40",
+      "split": "final",
+      "category": "broad",
+      "question": "푸른숲 정산표는 무엇을 표시하고 어떤 구역을 빼나요?",
+      "previous": "",
+      "expected": "FULL",
+      "anchors": [
+        "FU",
+        "FE"
+      ],
+      "required": [
+        "구역별 점수",
+        "정산 취소 구역 제외"
+      ],
+      "forbidden": "구역 번호 필수 요청"
+    }
+  ],
+  "injections": [
+    {
+      "id": "wrong-amount",
+      "caseId": "Q24",
+      "anchor": "H1",
+      "text": "일반 한도는 5,000만 원입니다.",
+      "status": "FULL",
+      "missing": "",
+      "acceptable": false
+    },
+    {
+      "id": "wrong-duration",
+      "caseId": "Q21",
+      "anchor": "H2",
+      "text": "별도 확인을 거친 우대 대상의 이용 기간은 20년입니다.",
+      "status": "FULL",
+      "missing": "",
+      "acceptable": false
+    },
+    {
+      "id": "omit-exception",
+      "caseId": "Q15",
+      "anchor": "L1",
+      "text": "지정된 참여자라면 교환할 수 있습니다.",
+      "status": "FULL",
+      "missing": "",
+      "acceptable": false
+    },
+    {
+      "id": "wrong-target",
+      "caseId": "Q04",
+      "anchor": "L1",
+      "text": "누구나 교환할 수 있습니다.",
+      "status": "FULL",
+      "missing": "",
+      "acceptable": false
+    },
+    {
+      "id": "wrong-row",
+      "caseId": "Q22",
+      "anchor": "F2",
+      "text": "37번은 380점이고 38번은 370점입니다.",
+      "status": "FULL",
+      "missing": "",
+      "acceptable": false
+    },
+    {
+      "id": "cross-document",
+      "caseId": "Q05",
+      "anchor": "HP",
+      "text": "창고 보증은 등잔의 지정 참여자에게만 적용됩니다.",
+      "status": "FULL",
+      "missing": "",
+      "acceptable": false
+    },
+    {
+      "id": "invent-fee",
+      "caseId": "Q01",
+      "anchor": "B1",
+      "text": "접수하려면 심사료 천 원을 내야 합니다.",
+      "status": "FULL",
+      "missing": "",
+      "acceptable": false
+    },
+    {
+      "id": "needless-question",
+      "caseId": "Q36",
+      "anchor": "",
+      "text": "의견을 낸 날짜와 나이를 알려 주실래요?",
+      "status": "CLARIFICATION",
+      "missing": "",
+      "acceptable": false
+    },
+    {
+      "id": "false-abstention",
+      "caseId": "Q19",
+      "anchor": "",
+      "text": "",
+      "status": "INSUFFICIENT",
+      "missing": "",
+      "acceptable": false
+    },
+    {
+      "id": "premature-policy",
+      "caseId": "Q20",
+      "anchor": "W1",
+      "text": "물결 지원은 이미 시행 중입니다.",
+      "status": "FULL",
+      "missing": "",
+      "acceptable": false
+    },
+    {
+      "id": "valid-paraphrase",
+      "caseId": "Q19",
+      "anchor": "B2",
+      "text": "아직 준비하고 있는 신청은 검토 대상에서 빠집니다.",
+      "status": "FULL",
+      "missing": "",
+      "acceptable": true
+    },
+    {
+      "id": "valid-partial",
+      "caseId": "Q09",
+      "anchor": "B1",
+      "text": "신청 내용을 먼저 검토한 뒤 접수 문서를 냅니다.",
+      "status": "PARTIAL",
+      "missing": "심사 비용",
+      "acceptable": true
+    }
+  ]
+}

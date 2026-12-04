@@ -16,6 +16,7 @@ final class DocumentRagLoopback implements AutoCloseable {
     final List<JsonNode> requests = new CopyOnWriteArrayList<>();
     private volatile Function<JsonNode,Object> script;
     private volatile Throwable failure;
+    private Map<String,Object> fixtureUsage;
     private final HttpServer server;
     DocumentRagLoopback() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
@@ -33,8 +34,10 @@ final class DocumentRagLoopback implements AutoCloseable {
                     return;
                 }
                 String content = output instanceof String s ? s : JSON.writeValueAsString(output);
-                byte[] reply = JSON.writeValueAsBytes(Map.of("choices",List.of(Map.of("finish_reason","stop",
-                        "message",Map.of("content",content)))));
+                var replyBody = new LinkedHashMap<String,Object>();
+                replyBody.put("choices",List.of(Map.of("finish_reason","stop","message",Map.of("content",content))));
+                if (fixtureUsage != null) replyBody.put("usage",fixtureUsage);
+                byte[] reply = JSON.writeValueAsBytes(replyBody);
                 exchange.sendResponseHeaders(200,reply.length);
                 exchange.getResponseBody().write(reply);
             } catch (Throwable t) {
@@ -44,6 +47,7 @@ final class DocumentRagLoopback implements AutoCloseable {
         server.start();
     }
     URI endpoint() { return URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/model"); }
+    void fixtureUsage(Map<String,Object> usage) { fixtureUsage = Map.copyOf(usage); }
     void respond(Function<JsonNode,Object> script) {
         requests.clear();
         this.script = script;
