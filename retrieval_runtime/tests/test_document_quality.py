@@ -36,7 +36,7 @@ class DocumentQualityContracts(unittest.TestCase):
             save(prior/"summary.json",{"mode":"provider","providerCalls":2,"requests":1})
             usage = {"inputTokens":2332,"outputTokens":99,"cachedInputTokens":0,"nanoUsd":2194500}
             row = {"id":"Q01","caseId":"Q01","split":"dev","track":"natural","mode":"provider","model":MODEL,
-                   "calls":[{"role":"generate",**usage},{"role":"review"}],
+                   "calls":[{"role":"generate",**usage},{"role":"review","inputBytes":11529}],
                    "final":{"status":"MODEL_UNAVAILABLE","points":[],"reviewed":False},"budgetStop":True}
             pairs = prior/"pairs.jsonl"
             pairs.write_text(json.dumps(row)+"\n","utf8")
@@ -104,6 +104,16 @@ class DocumentQualityContracts(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError,"transition"):
                         resume_balance(prior,receipt,config,approval)
                 self.assertEqual(resume_balance(prior,receipt,config,JSON_REVIEW_FREEZE)[1],balance)
+                conservative = {"pairsSha256":digest,"finalized":False,"adjustments":{},"attempt":"Q01/review",
+                                "basis":"approved-full-reservation","reservedTokens":12457,"reservedNanoUsd":12342750}
+                history, carried = resume_balance(prior,conservative,config,JSON_REVIEW_FREEZE)
+                self.assertEqual(carried,balance|{"QUALITY_PRIOR_TOKENS":"14888","QUALITY_PRIOR_NANO_USD":"14537250"})
+                self.assertIsNone(history[0]["calls"][1].get("nanoUsd"))
+                self.assertIsNone(history[0]["calls"][1].get("inputTokens"))
+                for bad in ({"finalized":True},{"attempt":"Q01/generate"},{"reservedTokens":12456},
+                            {"reservedNanoUsd":0},{"pairsSha256":"other"},{"adjustments":receipt["adjustments"]}):
+                    with self.assertRaises(ValueError):
+                        resume_balance(prior,conservative|bad,config,JSON_REVIEW_FREEZE)
                 with self.assertRaisesRegex(ValueError,"reconciliation"):
                     resume_balance(prior,receipt|{"finalized":False},config,JSON_REVIEW_FREEZE)
                 other = root/"cross-protocol"

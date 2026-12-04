@@ -60,7 +60,14 @@ def resume_balance(prior, receipt, env, approved_manifest=None):
     if (summary["mode"] != "provider" or summary["providerCalls"] != count or summary["requests"] != len(rows)
             or any(r["model"] != MODEL or r["mode"] != "provider" for r in rows)):
         raise ValueError("Missing completed prior accounting or unexpected model")
-    if (receipt.get("finalized") is not True or receipt.get("pairsSha256") != fingerprint(pairs)
+    # This receipt settles only the runner budget. The original failed review has no provider usage.
+    carry_reserve = receipt.get("basis") == "approved-full-reservation"
+    reserve_key = "Q01/review"
+    if carry_reserve and (fingerprint(pairs) != Q01_PAIRS or approved_manifest != JSON_REVIEW_FREEZE
+            or receipt.get("finalized") is not False or receipt.get("attempt") != reserve_key
+            or receipt.get("adjustments") != {}):
+        raise ValueError("Invalid conservative reservation for prior attempt")
+    if ((not carry_reserve and receipt.get("finalized") is not True) or receipt.get("pairsSha256") != fingerprint(pairs)
             or not isinstance(receipt.get("adjustments"), dict)):
         raise ValueError("Final usage reconciliation bound to the prior pairs is required")
     adjustments = dict(receipt["adjustments"])
@@ -72,6 +79,17 @@ def resume_balance(prior, receipt, env, approved_manifest=None):
             raise ValueError("Invalid prior attempt order")
         for m in r["calls"]:
             if m.get("nanoUsd") is None:
+                if carry_reserve and r["id"]+"/"+m["role"] == reserve_key:
+                    # Match the original Meter.Budget: UTF-8 input bytes, framing allowance, capped output.
+                    input_bound = m["inputBytes"] + 128
+                    reserved_tokens = input_bound + 800
+                    reserved_nano = input_bound*750 + 800*4500
+                    if (reserved_tokens != receipt.get("reservedTokens") or reserved_nano != receipt.get("reservedNanoUsd")
+                            or (reserved_tokens, reserved_nano) != (12457, 12342750)):
+                        raise ValueError("Conservative deduction must match the full approved reservation")
+                    tokens += reserved_tokens
+                    nano += reserved_nano
+                    continue
                 entry = adjustments.pop(r["id"]+"/"+m["role"], None)
                 keys = {"inputTokens","outputTokens","cachedInputTokens"}
                 if not isinstance(entry,dict) or set(entry)!=keys:
@@ -128,7 +146,7 @@ def configure(argv):
         if args.approve_manifest != fingerprint(MANIFEST) or not key:
             parser.error("approved manifest and process credential required")
         if not args.resume_from or not args.reconciliation or args.split!="all" or args.track!="all":
-            parser.error("paid continuation requires prior run and finalized usage reconciliation")
+            parser.error("paid continuation requires prior run and approved usage reconciliation")
         prior = args.resume_from.resolve()
         existing = [p.parent.resolve() for p in REPORTS.glob("*/run.json")
                     if read_json(p).get("QUALITY_MODE")=="approved-synthetic"]
@@ -141,7 +159,7 @@ def configure(argv):
                    QUALITY_MANIFEST=args.approve_manifest,
                    QUALITY_PARENT_SHA256=fingerprint(prior/"pairs.jsonl"))
         # Only reconciled metering is needed in the derived aggregate. Never copy arbitrary receipt fields.
-        env["QUALITY_PRIOR_METERING"] = json.dumps([[{k:m[k] for k in
+        env["QUALITY_PRIOR_METERING"] = json.dumps([[{k:m.get(k) for k in
                 ("inputTokens","outputTokens","cachedInputTokens","nanoUsd")} for m in r["calls"]] for r in rows])
     elif args.resume_from or args.reconciliation:
         parser.error("resume options apply only to paid continuation")
@@ -182,7 +200,11 @@ def cumulative_report(directory, prior, env):
             "previous":{"run":prior.name,"manifest":parent_hash,"scenarios":len(old)},
             "continuation":{"run":directory.name,"manifest":current_hash,"scenarios":len(new)},
             "attempts":len(calls),"inputTokens":total("inputTokens"),"outputTokens":total("outputTokens"),
-            "cachedInputTokens":total("cachedInputTokens"),"nanoUsd":total("nanoUsd")})
+            "cachedInputTokens":total("cachedInputTokens"),"nanoUsd":total("nanoUsd"),
+            "previousBudgetTokens":int(env["QUALITY_PRIOR_TOKENS"]),
+            "previousBudgetNanoUsd":int(env["QUALITY_PRIOR_NANO_USD"]),
+            "knownNanoUsd":sum(c["nanoUsd"] for c in calls if c.get("nanoUsd") is not None),
+            "unmeteredAttempts":sum(c.get("nanoUsd") is None for c in calls)})
         return
     shutil.copytree(directory/"protocol",out/"protocol")
     shutil.copyfile(directory/"sources.json",out/"sources.json")
