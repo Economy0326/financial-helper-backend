@@ -1,0 +1,138 @@
+"""Run DocumentHybridScenario against a disposable native cluster, offline model and disposable PLAID root.
+
+Run Gradle testClasses and bootJar first. Requires PostgreSQL native binaries on PATH.
+"""
+import json
+import os
+from pathlib import Path
+import secrets
+import shutil
+import socket
+import subprocess as sp
+import sys
+import tempfile
+import time
+import urllib.request
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[2]
+REVISION = "3431f86d399d666083890dbb882aced6708873bc"
+
+
+def port():
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+def verify(base):
+    data = base / "pg"
+    index = base / "indexes"
+    user = "fixture_" + secrets.token_hex(8)
+    name = "fh_doc_" + secrets.token_hex(8)
+    password = secrets.token_urlsafe(32)
+    dbport, kport = str(port()), str(port())
+    env = {k: v for k, v in os.environ.items() if k.upper() in {
+        "PATH", "SYSTEMROOT", "COMSPEC", "TEMP", "TMP", "WINDIR", "USERPROFILE", "HOME", "LOCALAPPDATA",
+        "APPDATA", "PATHEXT", "PROGRAMFILES", "PROGRAMDATA", "JAVA_HOME", "SYSTEMDRIVE", "USERNAME",
+        "HOMEDRIVE", "HOMEPATH", "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE"}}
+    cache = Path.home() / ".cache/huggingface/hub/models--nlpai-lab--KURE-v2/snapshots" / REVISION
+    output = ROOT / "build/reports/document-hybrid" / name
+    output.mkdir(parents=True)
+    env.update(PGPASSWORD=password, HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1",
+               PYTHONDONTWRITEBYTECODE="1", KURE_MODEL_PATH=str(cache), OMP_NUM_THREADS="4",
+               MKL_NUM_THREADS="4", RAYON_NUM_THREADS="4", OPENBLAS_NUM_THREADS="2",
+               VERIFY_DB=name, VERIFY_DATA=str(data), VERIFY_SYNC=str(base), VERIFY_REPORT=str(output/"trace.json"),
+               SPRING_DATASOURCE_PASSWORD=password, SPRING_DATASOURCE_USERNAME=user,
+               SPRING_DATASOURCE_URL=f"jdbc:postgresql://127.0.0.1:{dbport}/{name}")
+    pg = Path(shutil.which("psql")).parent
+    def run(binary, *args, **kwargs):
+        return sp.run([str(pg/binary), *map(str,args)], env=env, check=True, **kwargs)
+    def launch(log):
+        proc = sp.Popen([sys.executable,"-B",str(ROOT/"retrieval_runtime/runtime.py"),"--host","127.0.0.1",
+                         "--port",kport,"--index-root",str(index),"--batch-size","2"],env=env,stdout=log,stderr=log)
+        try:
+            for _ in range(150):
+                if proc.poll() is not None:
+                    raise RuntimeError("isolated runtime exited")
+                try:
+                    with urllib.request.urlopen(f"http://127.0.0.1:{kport}/v1/health",timeout=2) as r:
+                        if r.status==200: return proc
+                except OSError:
+                    time.sleep(.5)
+            raise TimeoutError("runtime startup")
+        except BaseException:
+            stop(proc)
+            raise
+    def stop(proc):
+        if proc and proc.poll() is None:
+            proc.terminate()
+            try: proc.wait(20)
+            except sp.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+    java = runtime = None
+    started = False
+    try:
+        pw = base / "password"
+        pw.write_text(password, encoding="ascii")
+        run("initdb","-D",data,"--username",user,"--pwfile",pw,"-A","scram-sha-256","--encoding=UTF8","--no-locale",stdout=sp.DEVNULL)
+        pw.unlink()
+        run("pg_ctl","-D",data,"-l",base/"pg.log","-o",f"-h 127.0.0.1 -p {dbport}","-w","start",stdout=sp.DEVNULL)
+        started=True
+        opts=["-h","127.0.0.1","-p",dbport,"-U",user]
+        run("createdb",*opts,name)
+        identity=run("psql",*opts,"-d",name,"-Atc","select current_setting('data_directory'),current_user,current_database(),inet_server_port()",
+                     capture_output=True,text=True).stdout.strip().split("|")
+        if Path(identity[0]).resolve()!=data.resolve() or identity[1:]!=[user,name,dbport]:
+            raise RuntimeError("isolation mismatch before Flyway")
+        print("Verified fresh PostgreSQL target",flush=True)
+        jar, = [p for p in (ROOT/"build/libs").glob("*.jar") if not p.name.endswith("-plain.jar")]
+        with zipfile.ZipFile(jar) as z:
+            for entry in z.namelist():
+                if entry.startswith(("BOOT-INF/classes/","BOOT-INF/lib/")):
+                    z.extract(entry,base)
+        # Expose only the synthetic documents, never test Spring properties or DB initializers.
+        fixtures=base/"fixtures"
+        shutil.copytree(ROOT/"src/test/resources/document-chunks",fixtures/"document-chunks")
+        cp=os.pathsep.join(map(str,[base/"BOOT-INF/classes",base/"BOOT-INF/lib/*",ROOT/"build/classes/java/test",fixtures]))
+        with (base/"runtime.log").open("wb") as rtlog, (base/"java.log").open("wb") as jlog:
+            runtime=launch(rtlog)
+            java=sp.Popen(["java","-Dfile.encoding=UTF-8","-cp",cp,"com.financialhelper.retrieval.DocumentHybridScenario",
+                "--spring.profiles.active=document-index-verification","--server.address=127.0.0.1","--server.port=0",
+                "--spring.jpa.hibernate.ddl-auto=validate","--app.guest-session.cookie.secure=true",
+                "--app.source-change.initial-delay-ms=86400000","--app.retrieval.kure.enabled=true",
+                f"--app.retrieval.kure.endpoint=http://127.0.0.1:{kport}","--app.law-open-api.enabled=false",
+                "--app.rag.enabled=false","--logging.level.root=WARN"],env=env,stdout=jlog,stderr=jlog)
+            deadline=time.monotonic()+1200
+            while java.poll() is None:
+                if time.monotonic()>deadline: raise TimeoutError("native search scenario")
+                if (base/"restart").exists() and not (base/"restarted").exists():
+                    stop(runtime)
+                    receipt=(base/"restart").read_text()
+                    retired, digest=receipt.strip().split("\t")
+                    from collect_document_indexes import collect
+                    collect(index, [(retired,digest)])
+                    if (index/retired).exists(): raise RuntimeError("retired artifact still exists")
+                    runtime=launch(rtlog)
+                    (base/"restarted").touch()
+                time.sleep(1)
+        for line in (base/"java.log").read_text("utf-8",errors="replace").splitlines():
+            if line.startswith("VERIFIED") or (java.returncode and any(s in line for s in
+                  ("Caused by:", "Exception in thread", "DocumentHybrid", "DocumentSearchCorpus","AssertionError"))):
+                print(line.replace(password,"<redacted>")[:350],flush=True)
+        if java.returncode:
+            for line in (base/"runtime.log").read_text("utf-8",errors="replace").splitlines()[-8:]:
+                print(line[:240])
+            raise RuntimeError("isolated document search failed")
+        print("Synthetic evaluation trace:",output/"trace.json",flush=True)
+    finally:
+        stop(java)
+        stop(runtime)
+        if started: run("pg_ctl","-D",data,"-m","fast","-w","stop",stdout=sp.DEVNULL)
+
+
+if __name__=="__main__":
+    sys.path.insert(0,str(ROOT/"retrieval_runtime"))
+    with tempfile.TemporaryDirectory(prefix="fh-native-search-") as tmp:
+        verify(Path(tmp).resolve())

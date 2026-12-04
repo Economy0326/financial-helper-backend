@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import argparse
 import gc
+import hashlib
 import json
 import os
 import shutil
+import pickle
 import threading
 import uuid
 from http import HTTPStatus
@@ -26,6 +28,25 @@ QUERY_EXPANSION = True
 INSTRUCTION_PREFIXES = False
 INDEX_BACKEND = "PLAID"
 DEFAULT_BATCH_SIZE = 32
+
+
+class _IdMapReader(pickle.Unpickler):
+    def find_class(self, module, name):
+        raise ContractError("unexpected type in PLAID ID map")
+
+
+def _document_id_maps(directory, ids):
+    """Check both persisted PyLate ID maps against the requested external UUIDs."""
+    index = directory / "index"
+    files = [index / f for f in ("documents_ids_to_plaid_ids.pkl", "plaid_ids_to_documents_ids.pkl")]
+    with files[0].open("rb") as f:
+        forward = _IdMapReader(f).load()
+    with files[1].open("rb") as f:
+        reverse = _IdMapReader(f).load()
+    if (set(forward) != set(ids) or len(ids) != len(reverse)
+            or set(reverse) != set(range(len(ids))) or any(reverse.get(i) != k for k, i in forward.items())):
+        raise ContractError("PLAID ID maps disagree with the document corpus")
+    return [hashlib.sha256(f.read_bytes()).hexdigest() for f in files]
 
 
 class ContractError(ValueError):
@@ -110,6 +131,8 @@ class RuntimeEngine:
         self._tokenizer: Any = None
         self._dependency_error: str | None = None
         self._dependency_lock = threading.Lock()
+        # PyLate changes the shared transformer's max_seq_length for query vs document.
+        self._encode_lock = threading.Lock()
 
     def metadata(self) -> dict[str, Any]:
         self._load_dependencies()
@@ -170,8 +193,7 @@ class RuntimeEngine:
                 raise ContractError("generation artifact already exists with a different definition")
 
         texts = [doc["text"] for doc in documents]
-        for text in texts:
-            self.tokenize(text)
+        counts = [self.tokenize(text) for text in texts]
         staging = self.index_root / f".{generation_id}.staging"
         if staging.exists():
             shutil.rmtree(staging)
@@ -191,12 +213,16 @@ class RuntimeEngine:
                 show_progress=False,
                 device=os.getenv("KURE_DEVICE", "cpu"),
             )
-            embeddings = self._model.encode(
-                texts,
-                is_query=False,
-                batch_size=self.batch_size,
-                show_progress_bar=False,
-            )
+            embeddings = []
+            for start in range(0, len(texts), self.batch_size):
+                batch = texts[start:start + self.batch_size]
+                with self._encode_lock:
+                    if payload["chunkConfigVersion"] == "document-html-v1":
+                        actual = self._model.tokenize(batch, is_query=False)["attention_mask"].sum(dim=1).tolist()
+                        if actual != counts[start:start + len(batch)]:
+                            raise ContractError("document encoder token count mismatch")
+                    embeddings.extend(self._model.encode(batch, is_query=False,
+                            batch_size=self.batch_size, show_progress_bar=False))
             index.add_documents(
                 documents_ids=[doc["id"] for doc in documents],
                 documents_embeddings=embeddings,
@@ -223,6 +249,8 @@ class RuntimeEngine:
                 "queryExpansion": QUERY_EXPANSION,
                 "instructionPrefixes": INSTRUCTION_PREFIXES,
             }
+            if payload["chunkConfigVersion"] == "document-html-v1":
+                metadata["idMapHashes"] = _document_id_maps(staging, metadata["documentIds"])
             (staging / "manifest.json").write_text(
                 json.dumps(metadata, ensure_ascii=False, sort_keys=True),
                 encoding="utf-8",
@@ -272,6 +300,9 @@ class RuntimeEngine:
             return False
         if num_chunks < 1 or document_count != int(manifest.get("documentCount", -1)):
             return False
+        if manifest.get("chunkConfigVersion") == "document-html-v1":
+            if _document_id_maps(final_dir, manifest["documentIds"]) != manifest.get("idMapHashes"):
+                return False
         return all((index_path / f"doclens.{chunk}.json").is_file() for chunk in range(num_chunks))
 
     def readiness(self, generation_id: uuid.UUID) -> dict[str, Any]:
@@ -351,12 +382,9 @@ class RuntimeEngine:
             show_progress=False,
             device=os.getenv("KURE_DEVICE", "cpu"),
         )
-        query_embeddings = self._model.encode(
-            [query.strip()],
-            is_query=True,
-            batch_size=1,
-            show_progress_bar=False,
-        )
+        with self._encode_lock:
+            query_embeddings = self._model.encode([query.strip()], is_query=True, batch_size=1,
+                                                  show_progress_bar=False)
         results = retrieve.ColBERT(index=index).retrieve(
             queries_embeddings=query_embeddings,
             k=top_k,
@@ -523,9 +551,14 @@ def main() -> None:
     parser.add_argument("--index-root", default=os.getenv("KURE_INDEX_ROOT", "var/retrieval-indexes"))
     parser.add_argument("--batch-size", type=int, default=int(os.getenv("KURE_BATCH_SIZE", str(DEFAULT_BATCH_SIZE))))
     args = parser.parse_args()
-    Handler.engine = RuntimeEngine(Path(args.index_root), args.batch_size)
-    server = ThreadingHTTPServer((args.host, args.port), Handler)
-    server.serve_forever()
+    if __package__:
+        from .collect_document_indexes import own_index_root
+    else:
+        from collect_document_indexes import own_index_root
+    with own_index_root(Path(args.index_root)):
+        Handler.engine = RuntimeEngine(Path(args.index_root), args.batch_size)
+        with ThreadingHTTPServer((args.host, args.port), Handler) as server:
+            server.serve_forever()
 
 
 if __name__ == "__main__":

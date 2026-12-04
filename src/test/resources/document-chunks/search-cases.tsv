@@ -1,0 +1,15 @@
+split	query	expected (fixture:sequence, zero based)
+development	솔다리 시연지원	01:0,01:1
+development	접수 내역을 확인합니다	01:1
+development	모래항에서 우대 대상의 한도는 얼마인가요?	02:2
+development	지정된 참여자만	05:1
+development	푸른숲 정산표에서 시연 구역 149의 점수는?	04:3
+development	금액 기준	02:0,02:1,02:2
+development	예약을 취소하고도 바꿀 수 있나요?	05:1
+development	솔다리의 서류 제출 순서와 등잔 교환의 예외를 함께 알려주세요	01:1,05:1
+development	오로라상호신탁의 해외투자 수익률은?	-
+reserved	물결 바우처는 의견만 내면 대상이 되는지 궁금합니다	06:1
+reserved	모래항의 일반 한도와 기간을 표의 단위까지 설명해 주세요	02:2
+reserved	별마루 시연적립에서 89번째 접수에 보관하는 자료	03:5
+reserved	등잔 교환에서 취소한 예약과 솔다리에서 준비 중인 신청은 어떻게 되나요?	05:1,01:1
+reserved	목성의 위성은 몇 개인가요?	-

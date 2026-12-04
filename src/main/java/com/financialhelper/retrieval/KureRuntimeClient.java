@@ -108,6 +108,18 @@ public interface KureRuntimeClient {
             results = results == null ? List.of() : List.copyOf(results);
         }
 
+        /** Shared by the READY and document-corpus branches before rank fusion. */
+        public List<ReciprocalRankFusion.RankedHit> rankedHits(KureRuntimeQueryRequest request) {
+            if (!request.generationId().equals(generationId))
+                throw new KureRuntimeException("KURE query generation mismatch");
+            return results.stream().map(hit -> {
+                if (!generationId.equals(hit.generationId()) || !request.allowedDocumentIds().contains(hit.sourceChunkId()))
+                    throw new KureRuntimeException("KURE returned an ineligible source chunk");
+                return new ReciprocalRankFusion.RankedHit(hit.sourceChunkId(), hit.rank(), hit.maxSimScore(),
+                        ReciprocalRankFusion.Branch.SEMANTIC);
+            }).toList();
+        }
+
         public record Hit(
                 UUID sourceChunkId,
                 int rank,
