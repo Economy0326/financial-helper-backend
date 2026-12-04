@@ -110,8 +110,8 @@ def verify(base, quality=None):
         with (base/"runtime.log").open("wb") as rtlog, (base/"java.log").open("wb") as jlog:
             runtime=launch(rtlog)
             if quality and quality.get("QUALITY_PARENT"):
-                from document_quality import claim_continuation, fingerprint, MANIFEST
-                claim_continuation(output.parent,fingerprint(MANIFEST))
+                from document_quality import claim_continuation
+                claim_continuation(output.parent,quality["QUALITY_PARENT_MANIFEST"])
             java=sp.Popen(["java","-Dfile.encoding=UTF-8","-cp",cp,"com.financialhelper.retrieval.DocumentHybridScenario",
                 "--spring.profiles.active=document-index-verification","--server.address=127.0.0.1","--server.port=0",
                 "--spring.jpa.hibernate.ddl-auto=validate","--app.guest-session.cookie.secure=true",

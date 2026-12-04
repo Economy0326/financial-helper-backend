@@ -55,6 +55,7 @@ class DocumentRagServiceTest {
         assertThat(citation.url()).isEqualTo(passage.url());
         peer.calls(2);
         verify(search,times(1)).search(Q,5);
+        assertThat(peer.requests.toString()).doesNotContainIgnoringCase("json");
         assertThat(peer.requests.toString()).doesNotContain(passage.url(),passage.chunkId().toString(),
                 passage.documentHash(),passage.searchText());
     }

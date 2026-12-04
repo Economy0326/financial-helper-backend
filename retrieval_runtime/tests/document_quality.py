@@ -17,6 +17,12 @@ FLAGS = ("unsupported", "number_period_rate", "condition_exception", "table", "e
 NORMAL = {"FULL", "PARTIAL", "INSUFFICIENT", "CLARIFICATION"}
 MODEL = "gpt-5.4-mini-2026-03-17"
 PAID_LIMITS = dict(requests=52, calls=92, tokens=650000, cents=100)
+# The only cross-protocol carry is the metering of the original Q01 attempt.
+# The new freeze changes only DocumentRagService.REVIEW's JSON output instruction.
+ORIGINAL_FREEZE = "c996373da2bb20f5262678a068f2f1a62ce7168685d029b96cca91d4ee40691b"
+JSON_REVIEW_FREEZE = "6ed48ad571d85104698c3172a7f69b2e73cc2132696c06ed749ca5dac7cd7ad0"
+Q01_RUN = "513d23c37b1897328625addbdc499cde9658279a9f6ad8939317b6c91050137b"
+Q01_PAIRS = "07a8faeb93c95754b7e8de5ca034c7f80db7c20553944722025aba18f70f3bb2"
 
 
 def read_json(path):
@@ -27,15 +33,22 @@ def fingerprint(path):
     return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
-def resume_balance(prior, receipt, env):
+def resume_balance(prior, receipt, env, approved_manifest=None):
     """Reconcile a completed runner segment against its immutable raw attempts."""
     config = read_json(prior/"run.json")
     protocol = prior/"protocol"
     if (config != {k:v for k,v in env.items() if k.startswith("QUALITY_") and k!="QUALITY_CASES"}
             or any(fingerprint(protocol/name) != fingerprint(DATA/name)
-                   for name in ("freeze.sha256", "grading.md", "rubric.json"))):
+                   for name in ("grading.md", "rubric.json"))):
         raise ValueError("Prior run configuration or frozen protocol differs")
     pairs = prior/"pairs.jsonl"
+    parent_hash = fingerprint(protocol/"freeze.sha256")
+    current_hash = fingerprint(MANIFEST)
+    if parent_hash != current_hash or fingerprint(pairs) == Q01_PAIRS or prior.name == "fh_doc_2efb8cb6b455ab75":
+        if (parent_hash != ORIGINAL_FREEZE or current_hash != JSON_REVIEW_FREEZE
+                or approved_manifest != JSON_REVIEW_FREEZE or fingerprint(pairs) != Q01_PAIRS
+                or fingerprint(prior/"run.json") != Q01_RUN):
+            raise ValueError("Unapproved protocol transition or altered Q01 history")
     rows = [json.loads(line) for line in pairs.read_text("utf8").splitlines()]
     ids = [r["id"] for r in rows]
     rubric = read_json(RUBRIC)
@@ -122,8 +135,10 @@ def configure(argv):
         if existing != [prior]:
             parser.error("Expected the sole previous paid run; inspect newer or interrupted attempts")
         env["QUALITY_MODE"] = "approved-synthetic"
-        rows, balance = resume_balance(prior, read_json(args.reconciliation), env)
+        rows, balance = resume_balance(prior, read_json(args.reconciliation), env, args.approve_manifest)
         env.update(balance, RAG_API_KEY=key, QUALITY_PARENT=prior.name,
+                   QUALITY_PARENT_MANIFEST=fingerprint(prior/"protocol/freeze.sha256"),
+                   QUALITY_MANIFEST=args.approve_manifest,
                    QUALITY_PARENT_SHA256=fingerprint(prior/"pairs.jsonl"))
         # Only reconciled metering is needed in the derived aggregate. Never copy arbitrary receipt fields.
         env["QUALITY_PRIOR_METERING"] = json.dumps([[{k:m[k] for k in
@@ -154,6 +169,21 @@ def cumulative_report(directory, prior, env):
             call.update(reconciled)
     out = directory/"cumulative"
     out.mkdir()
+    parent_hash = fingerprint(prior/"protocol/freeze.sha256")
+    current_hash = fingerprint(directory/"protocol/freeze.sha256")
+    if parent_hash != env.get("QUALITY_PARENT_MANIFEST",parent_hash) or current_hash != env.get("QUALITY_MANIFEST",current_hash):
+        raise ValueError("Run protocol changed during continuation")
+    if parent_hash != current_hash:
+        # Keep the old development failure and the new dev/final metrics in their own reports.
+        calls = [call for row in old+new for call in row["calls"]]
+        def total(field):
+            return sum(c[field] for c in calls) if all(c.get(field) is not None for c in calls) else None
+        save(out/"segments.json",{
+            "previous":{"run":prior.name,"manifest":parent_hash,"scenarios":len(old)},
+            "continuation":{"run":directory.name,"manifest":current_hash,"scenarios":len(new)},
+            "attempts":len(calls),"inputTokens":total("inputTokens"),"outputTokens":total("outputTokens"),
+            "cachedInputTokens":total("cachedInputTokens"),"nanoUsd":total("nanoUsd")})
+        return
     shutil.copytree(directory/"protocol",out/"protocol")
     shutil.copyfile(directory/"sources.json",out/"sources.json")
     save(out/"segments.json",{"previous":prior.name,"continuation":directory.name,"previousCount":len(old)})

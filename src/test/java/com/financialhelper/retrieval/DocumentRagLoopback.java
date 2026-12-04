@@ -29,6 +29,15 @@ final class DocumentRagLoopback implements AutoCloseable {
                 requests.add(input);
                 check(messages.size()==2 && messages.get(0).get("role").asString().equals("system")
                         && messages.get(1).get("role").asString().equals("user") && !envelope.has("tools"),"message roles");
+                if (input.has("passages")) {
+                    check(envelope.path("n").asInt() == 1 && envelope.path("max_completion_tokens").asInt() == 800,
+                            "document RAG completion budget");
+                    if (!"json_object".equals(envelope.path("response_format").path("type").asString(""))
+                            || !messages.get(0).get("content").asString().contains("JSON")) {
+                        exchange.sendResponseHeaders(400,-1);
+                        return;
+                    }
+                }
                 var output = script.apply(input);
                 if (output instanceof HttpReply raw) {
                     byte[] bytes = raw.body().getBytes(java.nio.charset.StandardCharsets.UTF_8);

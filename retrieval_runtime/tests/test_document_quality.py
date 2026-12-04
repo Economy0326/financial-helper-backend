@@ -1,4 +1,5 @@
 import json
+import hashlib
 import unittest
 import tempfile
 import shutil
@@ -7,9 +8,23 @@ from collections import Counter
 from unittest.mock import patch
 from document_quality import RUBRIC, blank_grade, configure, distribution, metrics, rate, spans_for, stage
 from document_quality import MODEL, PAID_LIMITS, claim_continuation, cumulative_report, fingerprint, read_json, resume_balance, save
+from document_quality import MANIFEST, ORIGINAL_FREEZE, JSON_REVIEW_FREEZE, ROOT
 
 
 class DocumentQualityContracts(unittest.TestCase):
+    def test_refreeze_reproduces_original_by_removing_only_the_json_instruction(self):
+        path = ROOT/"src/main/java/com/financialhelper/retrieval/DocumentRagService.java"
+        service = path.read_text("utf8")
+        instruction = "            정해진 응답 구조에 따라 유효한 JSON 객체만 반환한다.\n"
+        self.assertEqual(service.count(instruction),1)
+        before,review = service.split('private static final String REVIEW = """\n')
+        self.assertTrue(review.startswith(instruction))
+        previous = hashlib.sha256(service.replace(instruction,"").encode()).hexdigest()
+        manifest = MANIFEST.read_text("utf8")
+        self.assertEqual(fingerprint(MANIFEST),JSON_REVIEW_FREEZE)
+        old_manifest = manifest.replace(fingerprint(path),previous)
+        self.assertEqual(hashlib.sha256(old_manifest.encode()).hexdigest(),ORIGINAL_FREEZE)
+
     def test_reconcile_and_continue_without_replaying_or_rewriting_prior_attempts(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -75,6 +90,33 @@ class DocumentQualityContracts(unittest.TestCase):
             self.assertEqual(read_json(new/"cumulative/summary.json")["requests"],2)
             self.assertEqual(read_json(new/"cumulative/summary.json")["actualUsd"],0.0022215)
             self.assertEqual(fingerprint(pairs),digest)
+
+            # Exercise the cross-protocol route with a receipt bound to synthetic attempts.
+            old_manifest = MANIFEST.read_text("utf8").replace(
+                fingerprint(ROOT/"src/main/java/com/financialhelper/retrieval/DocumentRagService.java"),
+                "24470a38a49345f9369a5c1d63b6f3d32c1f340a8dfcb8cd05047fe464d62060")
+            (prior/"protocol/freeze.sha256").write_text(old_manifest,"utf8")
+            self.assertEqual(fingerprint(prior/"protocol/freeze.sha256"),ORIGINAL_FREEZE)
+            with self.assertRaisesRegex(ValueError,"transition"):
+                resume_balance(prior,receipt,config,JSON_REVIEW_FREEZE)  # synthetic pairs are not Q01's actual ledger
+            with patch("document_quality.Q01_PAIRS",digest), patch("document_quality.Q01_RUN",fingerprint(prior/"run.json")):
+                for approval in (None,ORIGINAL_FREEZE,"other"):
+                    with self.assertRaisesRegex(ValueError,"transition"):
+                        resume_balance(prior,receipt,config,approval)
+                self.assertEqual(resume_balance(prior,receipt,config,JSON_REVIEW_FREEZE)[1],balance)
+                with self.assertRaisesRegex(ValueError,"reconciliation"):
+                    resume_balance(prior,receipt|{"finalized":False},config,JSON_REVIEW_FREEZE)
+                other = root/"cross-protocol"
+                shutil.copytree(new,other,ignore=shutil.ignore_patterns("cumulative"))
+                cumulative_report(other,prior,balance|{"QUALITY_PARENT_SHA256":digest,
+                        "QUALITY_PARENT_MANIFEST":ORIGINAL_FREEZE,"QUALITY_MANIFEST":JSON_REVIEW_FREEZE,
+                        "QUALITY_PRIOR_METERING":json.dumps([[usage,rows[0]["calls"][1]]])})
+                ledger = read_json(other/"cumulative/segments.json")
+                self.assertEqual(ledger["attempts"],2)
+                self.assertEqual(ledger["nanoUsd"],2221500)
+                self.assertEqual(ledger["previous"]["manifest"],ORIGINAL_FREEZE)
+                self.assertEqual(ledger["continuation"]["manifest"],JSON_REVIEW_FREEZE)
+                self.assertFalse((other/"cumulative/summary.json").exists())
 
     def test_frozen_cohorts_and_followups(self):
         cfg=configure(["--quality"])
