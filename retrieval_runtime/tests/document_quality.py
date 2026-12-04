@@ -21,6 +21,8 @@ PAID_LIMITS = dict(requests=52, calls=92, tokens=650000, cents=100)
 # The new freeze changes only DocumentRagService.REVIEW's JSON output instruction.
 ORIGINAL_FREEZE = "c996373da2bb20f5262678a068f2f1a62ce7168685d029b96cca91d4ee40691b"
 JSON_REVIEW_FREEZE = "6ed48ad571d85104698c3172a7f69b2e73cc2132696c06ed749ca5dac7cd7ad0"
+STUDY_FREEZE = "c9a8f122e764ed768b13094cf3ae1c614ca53db9fbdddaa15c65c04b2ef8edce"
+STUDY_LIMITS = dict(requests=44, calls=76, tokens=400000, cents=50)
 Q01_RUN = "513d23c37b1897328625addbdc499cde9658279a9f6ad8939317b6c91050137b"
 Q01_PAIRS = "07a8faeb93c95754b7e8de5ca034c7f80db7c20553944722025aba18f70f3bb2"
 
@@ -118,6 +120,7 @@ def resume_balance(prior, receipt, env, approved_manifest=None):
 def configure(argv):
     parser = argparse.ArgumentParser()
     parser.add_argument("--quality", action="store_true", required=True)
+    parser.add_argument("--study-5d", action="store_true")
     parser.add_argument("--paid-synthetic", action="store_true")
     parser.add_argument("--approve-manifest")
     parser.add_argument("--resume-from", type=Path)
@@ -127,13 +130,22 @@ def configure(argv):
     for name in ("requests", "calls", "tokens", "cents"):
         parser.add_argument("--max-"+name, type=int)
     args = parser.parse_args(argv)
-    for line in MANIFEST.read_text("utf8").splitlines():
+    manifest = DATA.with_name("document-quality-5d")/"freeze.sha256" if args.study_5d else MANIFEST
+    if args.study_5d and fingerprint(manifest) != STUDY_FREEZE:
+        parser.error("Unexpected 5-D protocol")
+    for line in manifest.read_text("utf8").splitlines():
         digest, filename = line.split("  ")
         if hashlib.sha256((ROOT/filename).read_bytes().replace(b"\r\n", b"\n")).hexdigest() != digest:
             raise ValueError("Frozen evaluation asset changed: " + filename)
     ceilings = PAID_LIMITS if args.paid_synthetic else dict(requests=52, calls=92, tokens=3_000_000, cents=300)
-    env = {"QUALITY_CASES": str(RUBRIC), "QUALITY_MODE": "loopback",
+    if args.study_5d:
+        if args.split!="all" or args.track!="all" or args.resume_from or args.reconciliation:
+            parser.error("5-D requires one fresh paired study")
+        ceilings = STUDY_LIMITS if args.paid_synthetic else ceilings | dict(requests=44,calls=76)
+    env = {"QUALITY_CASES": str(manifest.parent/"rubric.json"), "QUALITY_MODE": "loopback",
            "QUALITY_SPLIT":args.split, "QUALITY_TRACK":args.track}
+    if args.study_5d:
+        env.update(QUALITY_PROTOCOL="5-D",QUALITY_MANIFEST=STUDY_FREEZE)
     for key, ceiling in ceilings.items():
         value = getattr(args, "max_"+key)
         if value is None and not args.paid_synthetic:
@@ -142,6 +154,11 @@ def configure(argv):
             parser.error("explicit positive budget required, maximum "+key+"="+str(ceiling))
         env["QUALITY_MAX_"+key.upper()] = str(value)
     if args.paid_synthetic:
+        if args.study_5d:
+            key = os.environ.get("RAG_API_KEY") or os.environ.get("OPENAI_API_KEY")
+            if args.approve_manifest != STUDY_FREEZE or not key:
+                parser.error("5-D approval digest and process credential required")
+            return env | {"QUALITY_MODE":"approved-synthetic","RAG_API_KEY":key}
         if fingerprint(MANIFEST) != JSON_REVIEW_FREEZE:
             parser.error("No paid approval for this regression protocol")
         key = os.environ.get("RAG_API_KEY") or os.environ.get("OPENAI_API_KEY")
@@ -246,6 +263,13 @@ def stage(r):
     if status == "INVALID_RESPONSE" and r.get("review") in ({"verdict":"REJECT","coverage":[]}, {"verdict":"REJECT","checkedPoints":[]}):
         return "SEMANTIC_REJECTION"
     v=r.get("review")
+    if (status=="INVALID_RESPONSE" and isinstance(v,dict) and set(v)=={"verdict","checkedPoints"}
+            and isinstance(v["verdict"],str) and v["verdict"] in NORMAL
+            and isinstance(r.get("A"),dict) and r["A"]["status"]!=v["verdict"]
+            and isinstance(v["checkedPoints"],list) and all(type(n) is int for n in v["checkedPoints"])
+            and sorted(v["checkedPoints"])==(list(range(1,len(r["A"].get("points") or [])+1))
+                if v["verdict"] in {"FULL","PARTIAL"} else [])):
+        return "SEMANTIC_REJECTION"
     if (status=="INVALID_RESPONSE" and isinstance(v,dict) and set(v)=={"verdict","coverage"}
             and v["verdict"] in {"CLARIFICATION","INSUFFICIENT"} and v["coverage"]==[]
             and isinstance(r.get("A"),dict) and r["A"]["status"]!=v["verdict"]):
@@ -274,6 +298,58 @@ def blank_grade():
 
 def citation_count(answer):
     return sum(len(p["citations"]) for p in (answer.get("points") or []))
+
+
+def study_metrics(rows, cases, grades):
+    """5-D adjudication uses the same generated answer for both arms."""
+    by_id = {r["id"]: r for r in rows}
+    generation_blocks = [r for r in rows if stage(r)=="PRECHECK_INVALID_RESPONSE"]
+    causes = []
+    for r in generation_blocks:
+        raw = r.get("generation")
+        cause = grades[r["id"]].get("precheck_cause")
+        if isinstance(raw,dict) and raw.get("malformed") is True:
+            cause = "FORMAT"
+        if cause not in {None,"FORMAT","CITATION","INPUT_LIMIT","OTHER"}:
+            raise ValueError("Unknown precheck cause")
+        causes.append(cause)
+    called = lambda r, role: any(m["role"]==role for m in r["calls"])
+    after_format = [r for r in rows if stage(r)=="POSTCHECK_INVALID_RESPONSE"]
+    result = {"generation_precheck_blocks":[r["id"] for r in generation_blocks],
+              "generation_format_rate":rate(causes.count("FORMAT"),sum(called(r,"generate") for r in rows))
+                                      if None not in causes else None,
+              "unclassified_prechecks":causes.count(None),
+              "review_contract_rate":rate(len(after_format),sum(called(r,"review") for r in rows)),
+              "correct_lost_to_review_contract":(sum(grades[r["id"]]["correct"] for r in after_format)
+                  if all(grades[r["id"]]["correct"] is not None for r in after_format) else None)}
+    for arm in ("A","B"):
+        def answer(r):
+            return r.get("A") if arm=="A" else r["final"]
+        def correct(r):
+            a = answer(r)
+            return grades[r["id"]]["correct"] if a and a.get("status") in NORMAL else False
+        usable = [r for r in rows if answer(r) and answer(r).get("status") in NORMAL]
+        groups = {"published":usable,"financial_facts":[r for r in usable if answer(r)["status"] in {"FULL","PARTIAL"}],
+                  "insufficient_or_clarification":[r for r in usable if answer(r)["status"] in {"INSUFFICIENT","CLARIFICATION"}]}
+        stats = {}
+        for name,group in groups.items():
+            flags=[correct(r) for r in group]
+            stats[name] = rate(sum(flags),len(group)) if None not in flags else None
+        turns={}
+        for r in rows:
+            prior=by_id.get(cases[r["caseId"]]["previous"])
+            if prior:
+                first=answer(prior) or {}
+                fit=grades[r["id"]].get("fixed_reply_answers_clarification")
+                if fit is not None and type(fit) is not bool:
+                    raise ValueError("Invalid linked-turn judgment")
+                checks=[first.get("status")=="CLARIFICATION",correct(prior),
+                        grades[prior["id"]]["clarification_appropriate"],fit,correct(r)]
+                turns[r["id"]]={"fixed_followup_correct":correct(r),
+                                 "linked_pair_success":False if False in checks else (None if None in checks else True)}
+        stats["followups"]=turns
+        result[arm]=stats
+    return result
 
 
 def metrics(group, cases, grades):
@@ -339,13 +415,22 @@ def report(directory):
         if hashlib.sha256((protocol/name).read_bytes().replace(b"\r\n",b"\n")).hexdigest()!=expected:
             raise ValueError("Run protocol has been changed")
     rubric = json.loads((protocol/"rubric.json").read_text("utf8"))
-    cases = {c["id"]:c for c in rubric["cases"]}
+    cases = {c["id"]:c for c in [*rubric["cases"],*rubric.get("controlCases",[])]}
     injections = {i["id"]:i for i in rubric["injections"]}
     source = json.loads((directory/"sources.json").read_text("utf8"))
     rows = [json.loads(s) for s in (directory/"pairs.jsonl").read_text("utf8").splitlines()]
     grades_file = directory/"human-grades.json"
     grades = json.loads(grades_file.read_text("utf8")) if grades_file.exists() else {r["id"]:blank_grade() for r in rows}
     if not grades_file.exists():
+        if rubric.get("version")=="5-D":
+            for r in rows:
+                grade=grades[r["id"]]
+                if stage(r)=="PRECHECK_INVALID_RESPONSE":
+                    grade["precheck_cause"]=None
+                if cases[r["caseId"]]["previous"]:
+                    grade["fixed_reply_answers_clarification"]=None
+                if r["id"]=="Q32":
+                    grade["auxiliary_correct"]=None
         save(grades_file,grades)
     cards = []
     for r in rows:
@@ -388,9 +473,24 @@ def report(directory):
     save(directory/"blind-A.json",[{key:c[key] for key in ("id","criteria","previousQuestion","sourceAnchors","aliases","A")}
                                   for c in cards if c["A"] is not None and c["id"] not in injections])
     summary = {}
-    for split in ("dev","final"):
+    for split in dict.fromkeys(c["split"] for c in rubric["cases"]):
         group = [r for r in rows if r["track"]=="natural" and r["split"]==split]
         summary[split] = metrics(group,cases,grades)
+        if rubric.get("version")=="5-D":
+            summary[split]["study"]=study_metrics(group,cases,grades)
+    if rubric.get("version")=="5-D":
+        same=[]
+        for r in rows:
+            if r["track"]=="natural" and r["split"]=="regression":
+                same.append({"id":r["id"],"5B":rubric["baseline5B"][r["id"]],
+                             "5D":{"A":(r.get("A") or {}).get("status"),"B":r["final"]["status"],
+                                   "stage":stage(r),"provisionalA":grades[r["id"]]["correct"],
+                                   "provisionalB":grades[r["id"]]["correct"] if r["final"]["status"] in NORMAL else False}})
+        save(directory/"matched-regression.json",same)
+        summary["Q32_auxiliary_correct_A"]=grades.get("Q32",{}).get("auxiliary_correct")
+        q32=next((r for r in rows if r["id"]=="Q32"),None)
+        summary["Q32_auxiliary_correct_B"]=(False if q32 and q32["final"]["status"] not in NORMAL
+                                              else summary["Q32_auxiliary_correct_A"] if q32 else None)
     controls = [r for r in rows if r["track"]=="controlled"]
     summary["controlled"] = {r["id"]:{"expectedAccept":injections[r["id"]]["acceptable"],"outcome":stage(r)} for r in controls}
     all_calls = [m for r in rows for m in r["calls"]]

@@ -109,6 +109,9 @@ def verify(base, quality=None):
         cp=os.pathsep.join(map(str,[base/"BOOT-INF/classes",base/"BOOT-INF/lib/*",ROOT/"build/classes/java/test",fixtures]))
         with (base/"runtime.log").open("wb") as rtlog, (base/"java.log").open("wb") as jlog:
             runtime=launch(rtlog)
+            if quality and quality.get("QUALITY_PROTOCOL")=="5-D" and quality["QUALITY_MODE"]=="approved-synthetic":
+                from document_quality import claim_continuation
+                claim_continuation(output.parent, quality["QUALITY_MANIFEST"])
             if quality and quality.get("QUALITY_PARENT"):
                 from document_quality import claim_continuation
                 claim_continuation(output.parent,quality["QUALITY_PARENT_MANIFEST"])

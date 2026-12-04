@@ -67,19 +67,27 @@ public final class DocumentHybridScenario {
         var names=List.of("01-bridge","02-harbor","03-orbit","04-forest","05-lamp","06-wave");
         for (String name:names) register(name,name,true);
         register("07-private","05-lamp",false);
+        boolean pairedStudy = "5-D".equals(System.getenv("QUALITY_PROTOCOL"));
+        if (pairedStudy) register("08-reed","08-reed",false);
         check(count("select count(*) from eligible_document_search_chunk")==19,"eligible");
         check(count("select count(*) from source_document_claim")==0,"no claims");
         check(count("select count(*) from document_search_member")==0,"before build");
         UUID first=search.rebuild();
         check(count("select count(*) from document_search_member")==19,"build membership");
         Set<UUID> expectedIds=new HashSet<>();
-        labels.forEach((id,label)->{ if (!label.startsWith("07:")) expectedIds.add(id); });
+        labels.forEach((id,label)->{ if (!label.startsWith("07:") && !label.startsWith("08:")) expectedIds.add(id); });
         check(expectedIds.equals(new HashSet<>(db.queryForList(
                 "select chunk_id from document_search_member where index_id=?",UUID.class,first))),"exact eligible UUID set");
         if (peer!=null) {
             for (String name:names) ragRights(name,true,true);
             if (System.getenv("QUALITY_CASES") != null) {
-                new DocumentQualityRun(app, peer, labels).run();
+                new DocumentQualityRun(app, peer, labels).run(() -> {
+                    ragRights("08-reed",true,true);
+                    var expanded=search.rebuild();
+                    var members=db.queryForList("select chunk_id from document_search_member where index_id=?",UUID.class,expanded);
+                    labels.forEach((id,label)->{ if(label.startsWith("08:")) expectedIds.add(id); });
+                    check(expectedIds.equals(new HashSet<>(members)),"independent corpus membership");
+                });
                 return;
             }
             var security=SecurityContextHolder.getContext();

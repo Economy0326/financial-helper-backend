@@ -81,15 +81,16 @@ final class DocumentQualityRun {
         return type.cast(proxy.getProxy());
     }
 
-    void run() throws IOException {
+    void run(Runnable activateIndependentCorpus) throws IOException {
         // Resolve stable aliases and all gold anchors against the actual normalized source before any model call.
         var snippets = new TreeMap<String,Object>();
         db.query("select canonical_url,normalized_content from source_document where status='ACTIVE'", rs -> {
             String url = rs.getString(1);
-            if (!url.matches("https://fsc\\.go\\.kr/synthetic/0[1-7]-[a-z]+")) throw new IllegalStateException("Unexpected corpus");
+            if (!url.matches("https://fsc\\.go\\.kr/synthetic/(01-bridge|02-harbor|03-orbit|04-forest|05-lamp|06-wave|07-private|08-reed)")) throw new IllegalStateException("Unexpected corpus");
             if (!url.endsWith("07-private")) sources.put(url.substring(url.lastIndexOf('/')+1),rs.getString(2));
         });
-        check(sources.size()==6,"six synthetic documents");
+        boolean pairedStudy="5-D".equals(System.getenv("QUALITY_PROTOCOL"));
+        check(sources.size()==(pairedStudy?7:6) && sources.containsKey("08-reed")==pairedStudy,"synthetic corpus");
         var spans = new TreeMap<String,Object>();
         db.query("select id,source_start_offset,source_end_offset,representation_metadata_json from source_chunk",rs -> {
             var label=labels.get(rs.getObject(1,UUID.class));
@@ -104,8 +105,13 @@ final class DocumentQualityRun {
             snippets.put(key,Map.of("doc",doc,"start",start,"end",start+quote.length(),"quote",quote));
         }
         Files.writeString(out.resolve("sources.json"),JSON.writeValueAsString(Map.of("sources",sources,"chunks",spans,"anchors",snippets)));
-        for (var c:cases.values()) execute(c,null);
+        for (var c:cases.values()) if (!"independent".equals(c.get("split").asString())) execute(c,null);
+        if (pairedStudy) rubric.get("controlCases").forEach(c -> cases.put(c.get("id").asString(),c));
         for (var i:rubric.get("injections")) execute(cases.get(i.get("caseId").asString()),i);
+        if (pairedStudy && !model.budget.stop) {
+            activateIndependentCorpus.run();
+            for (var c:cases.values()) if ("independent".equals(c.get("split").asString())) execute(c,null);
+        }
         System.out.printf("VERIFIED quality requests=%d model HTTP=%d mode=%s stop=%s%n",requests,model.budget.calls,modelId,model.budget.stop);
     }
 

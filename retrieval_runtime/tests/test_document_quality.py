@@ -11,6 +11,48 @@ from document_quality import MANIFEST, ORIGINAL_FREEZE, JSON_REVIEW_FREEZE, ROOT
 
 
 class DocumentQualityContracts(unittest.TestCase):
+    def test_paired_study_freeze_cohorts_and_approval(self):
+        from document_quality import STUDY_FREEZE, STUDY_LIMITS
+        mode=["--quality","--study-5d"]
+        env=configure(mode)
+        self.assertNotIn("RAG_API_KEY",env)
+        self.assertEqual(env["QUALITY_MODE"],"loopback")
+        study=read_json(Path(env["QUALITY_CASES"]))
+        old=read_json(RUBRIC)
+        self.assertEqual(Counter(c["split"] for c in study["cases"]),{"regression":16,"independent":16})
+        self.assertEqual(study["injections"],old["injections"])
+        original={c["id"]:c for c in old["cases"]}
+        for c in study["cases"]:
+            if c["id"] in original:
+                self.assertEqual(original[c["id"]],c|{"split":original[c["id"]]["split"]})
+            else:
+                self.assertNotIn(c["question"],[x["question"] for x in old["cases"]])
+        limits=[v for key,cap in STUDY_LIMITS.items() for v in ("--max-"+key,str(cap))]
+        with patch.dict("os.environ",{"OPENAI_API_KEY":"fixture"},clear=True):
+            opts=mode+["--paid-synthetic"]+limits
+            with self.assertRaises(SystemExit):
+                configure(opts+["--approve-manifest",JSON_REVIEW_FREEZE])
+            with self.assertRaises(SystemExit):
+                configure(opts+["--approve-manifest",STUDY_FREEZE,"--max-calls","77"])
+            cfg=configure(opts+["--approve-manifest",STUDY_FREEZE])
+            self.assertEqual(cfg["QUALITY_MAX_CALLS"],"76")
+            self.assertNotIn("QUALITY_PARENT",cfg)
+
+    def test_scripted_followup_requires_successful_first_turn(self):
+        from document_quality import study_metrics
+        cases={"first":{"previous":""},"second":{"previous":"first"}}
+        def row(id,status):
+            return {"caseId":id,"id":id,"A":{"status":status},"calls":[],
+                    "final":{"status":status,"reviewed":True}}
+        grades={k:blank_grade()|{"correct":True,"clarification_appropriate":True} for k in cases}
+        grades["second"]["fixed_reply_answers_clarification"]=True
+        rows=[row("first","CLARIFICATION"),row("second","FULL")]
+        rows[0]["final"]={"status":"INVALID_RESPONSE","reviewed":False}
+        rows[0]["review"]={"verdict":"REJECT","checkedPoints":[]}
+        stats=study_metrics(rows,cases,grades)
+        self.assertTrue(stats["A"]["followups"]["second"]["linked_pair_success"])
+        self.assertEqual(stats["B"]["followups"]["second"],{"fixed_followup_correct":True,"linked_pair_success":False})
+
     def test_regression_freeze_preserves_historical_assets_and_requires_fresh_paid_approval(self):
         historical = MANIFEST.with_name("freeze-5b.sha256")
         self.assertEqual(fingerprint(historical), JSON_REVIEW_FREEZE)
