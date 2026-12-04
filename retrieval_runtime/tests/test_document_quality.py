@@ -1,11 +1,81 @@
 import json
 import unittest
+import tempfile
+import shutil
+from pathlib import Path
 from collections import Counter
 from unittest.mock import patch
 from document_quality import RUBRIC, blank_grade, configure, distribution, metrics, rate, spans_for, stage
+from document_quality import MODEL, PAID_LIMITS, claim_continuation, cumulative_report, fingerprint, read_json, resume_balance, save
 
 
 class DocumentQualityContracts(unittest.TestCase):
+    def test_reconcile_and_continue_without_replaying_or_rewriting_prior_attempts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            prior = root/"build/reports/document-hybrid/first"
+            shutil.copytree(RUBRIC.parent,prior/"protocol")
+            config = {"QUALITY_MODE":"approved-synthetic","QUALITY_SPLIT":"all","QUALITY_TRACK":"all",
+                      **{"QUALITY_MAX_"+k.upper():str(v) for k,v in PAID_LIMITS.items()}}
+            save(prior/"run.json",config)
+            save(prior/"summary.json",{"mode":"provider","providerCalls":2,"requests":1})
+            usage = {"inputTokens":2332,"outputTokens":99,"cachedInputTokens":0,"nanoUsd":2194500}
+            row = {"id":"Q01","caseId":"Q01","split":"dev","track":"natural","mode":"provider","model":MODEL,
+                   "calls":[{"role":"generate",**usage},{"role":"review"}],
+                   "final":{"status":"MODEL_UNAVAILABLE","points":[],"reviewed":False},"budgetStop":True}
+            pairs = prior/"pairs.jsonl"
+            pairs.write_text(json.dumps(row)+"\n","utf8")
+            digest = fingerprint(pairs)
+            receipt = {"pairsSha256":digest,"finalized":True,"adjustments":{"Q01/review":{
+                "inputTokens":30,"outputTokens":1,"cachedInputTokens":0}}}
+            rows,balance = resume_balance(prior,receipt,config)
+            self.assertEqual(balance,{"QUALITY_PRIOR_IDS":"Q01","QUALITY_PRIOR_CALLS":"2",
+                             "QUALITY_PRIOR_TOKENS":"2462","QUALITY_PRIOR_NANO_USD":"2221500"})
+            receipt_path = root/"receipt.json"
+            save(receipt_path,receipt)
+            options = ["--quality","--paid-synthetic","--approve-manifest",fingerprint(RUBRIC.parent/"freeze.sha256"),
+                       "--resume-from",str(prior),"--reconciliation",str(receipt_path)]
+            for key,cap in PAID_LIMITS.items():
+                options += ["--max-"+key,str(cap)]
+            with patch("document_quality.REPORTS",prior.parent), patch.dict("os.environ",{"OPENAI_API_KEY":"fixture-fallback"},clear=True):
+                self.assertEqual(configure(options)["QUALITY_PRIOR_CALLS"],"2")
+                self.assertEqual(configure(options)["RAG_API_KEY"],"fixture-fallback")
+                with patch.dict("os.environ",{"RAG_API_KEY":"fixture-preferred"}):
+                    self.assertEqual(configure(options)["RAG_API_KEY"],"fixture-preferred")
+            for bad in ({"finalized":False},{"pairsSha256":"different"},{"adjustments":{}},
+                        {"adjustments":{"Q01/review":{"inputTokens":-1,"outputTokens":0,"cachedInputTokens":0}}}):
+                with self.assertRaises(ValueError):
+                    resume_balance(prior,receipt|bad,config)
+            for key,value in (("CALLS","2"),("TOKENS","2400"),("REQUESTS","1")):
+                reduced = config|{"QUALITY_MAX_"+key:value}
+                save(prior/"run.json",reduced)
+                with self.assertRaisesRegex(ValueError,"exhausted"):
+                    resume_balance(prior,receipt,reduced)
+            save(prior/"run.json",config)
+            expensive = {"inputTokens":300000,"outputTokens":250000,"cachedInputTokens":0}
+            with self.assertRaisesRegex(ValueError,"exhausted"):
+                resume_balance(prior,receipt|{"adjustments":{"Q01/review":expensive}},config)
+            with self.assertRaisesRegex(ValueError,"differs"):
+                resume_balance(prior,receipt,config|{"QUALITY_MAX_CENTS":"99"})
+            claim_continuation(root,"approved")
+            with self.assertRaises(FileExistsError):
+                claim_continuation(root,"approved")
+
+            # Use real gold anchors with a deliberately empty result; exercise ordinary report aggregation.
+            sources = {"sources":{},"chunks":{},"anchors":{k:{"doc":v[0],"start":0,"end":1,"quote":v[1]}
+                       for k,v in read_json(RUBRIC)["anchors"].items()}}
+            new = root/"second"
+            shutil.copytree(prior/"protocol",new/"protocol")
+            for directory,case in ((prior,"Q01"),(new,"Q02")):
+                save(directory/"sources.json",sources)
+                save(directory/"human-grades.json",{case:blank_grade()})
+            (new/"pairs.jsonl").write_text(json.dumps(row|{"id":"Q02","caseId":"Q02","calls":[]})+"\n","utf8")
+            cumulative_report(new,prior,balance|{"QUALITY_PARENT_SHA256":digest,
+                    "QUALITY_PRIOR_METERING":json.dumps([[usage,rows[0]["calls"][1]]])})
+            self.assertEqual(read_json(new/"cumulative/summary.json")["requests"],2)
+            self.assertEqual(read_json(new/"cumulative/summary.json")["actualUsd"],0.0022215)
+            self.assertEqual(fingerprint(pairs),digest)
+
     def test_frozen_cohorts_and_followups(self):
         cfg=configure(["--quality"])
         self.assertEqual(cfg["QUALITY_MODE"],"loopback")

@@ -12,10 +12,17 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
+import java.io.InterruptedIOException;
+import java.net.ConnectException;
 import java.net.URI;
+import java.net.UnknownHostException;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Operator-configured Chat Completions endpoint; no default host, model or credentials. */
@@ -54,8 +61,57 @@ class RagChatTransport {
 
     record Completion(String content, Integer inputTokens, Integer outputTokens, Integer cachedInputTokens) {}
 
+    // One observation per exchange. Only explicitly permitted protocol metadata leaves the transport.
+    static final class Observation {
+        final Map<String,Object> fields = new LinkedHashMap<>();
+        Completion usage = new Completion(null,null,null,null);
+        boolean attempted;
+
+        private IOException failure(String kind) {
+            fields.put("failure",kind);
+            return new IOException(kind);
+        }
+    }
+
+    private static final Set<String> ERROR_LABELS = Set.of("invalid_request_error","authentication_error",
+            "permission_error","rate_limit_error","rate_limit_exceeded","insufficient_quota","invalid_api_key",
+            "server_error","internal_server_error","model_not_found","context_length_exceeded","invalid_value",
+            "unsupported_value","unsupported_parameter","invalid_json","billing_hard_limit_reached",
+            "access_terminated","tokens","requests");
+
     Completion exchange(String instructions, Map<String, ?> payload) throws IOException {
+        return exchange(instructions,payload,new Observation());
+    }
+
+    Completion exchange(String instructions, Map<String, ?> payload, Observation observation) throws IOException {
+        var fields = observation.fields;
+        fields.put("startedAt",Instant.now().toString());
+        long start = System.nanoTime();
+        try {
+            return send(instructions,payload,observation);
+        } catch (IOException failure) {
+            if (failure instanceof InterruptedIOException) fields.put("networkError","TIMEOUT");
+            else if (failure instanceof UnknownHostException) fields.put("networkError","DNS");
+            else if (failure instanceof ConnectException) fields.put("networkError","CONNECT");
+            else if (!fields.containsKey("failure")) fields.put("networkError","IO");
+            fields.putIfAbsent("failure",fields.get("networkError"));
+            // Never retain exception text from a peer or HTTP library.
+            throw new IOException((String)fields.get("failure"));
+        } catch (IllegalArgumentException invalid) {
+            fields.put("failure","LOCAL_VALIDATION");
+            throw new IllegalArgumentException("Invalid RAG request");
+        } finally {
+            fields.put("endedAt",Instant.now().toString());
+            fields.put("ms",(System.nanoTime()-start)/1e6);
+            fields.put("attempted",observation.attempted);
+            fields.put("responseReceived",fields.containsKey("httpStatus"));
+        }
+    }
+
+    private Completion send(String instructions, Map<String, ?> payload, Observation observation) throws IOException {
         String input = JSON.writeValueAsString(payload);
+        observation.fields.put("mentionsJson",instructions.toLowerCase(Locale.ROOT).contains("json")
+                || input.toLowerCase(Locale.ROOT).contains("json"));
         if (input.length() > 12_000) throw new IllegalArgumentException("RAG input exceeds budget");
         var body = Map.of("model", model, "max_completion_tokens", 800, "n", 1,
                 "response_format", Map.of("type", "json_object"), "messages", List.of(
@@ -63,24 +119,60 @@ class RagChatTransport {
         var request = new Request.Builder().url(endpoint.toString()).header("Authorization", "Bearer " + key)
                 .tag(AtomicBoolean.class, new AtomicBoolean())
                 .post(RequestBody.create(JSON.writeValueAsBytes(body), MediaType.get("application/json"))).build();
+        var fields = observation.fields;
+        observation.attempted = true;
         try (var response = http.newCall(request).execute()) {
-            if (!response.isSuccessful() || response.body() == null) throw new IOException("Model unavailable");
+            int status = response.code();
+            fields.put("httpStatus",status);
+            String requestId = response.header("x-request-id");
+            if (requestId != null && requestId.matches("(?:req[_-])?[a-fA-F0-9-]{16,64}") && !requestId.contains(key))
+                fields.put("requestId",requestId);
+            if (!response.isSuccessful()) {
+                String kind = switch (status) {
+                    case 401,403 -> "HTTP_AUTH";
+                    case 429 -> "HTTP_LIMIT";
+                    default -> status >= 500 ? "HTTP_PROVIDER" : status >= 400 ? "HTTP_REQUEST" : "HTTP_OTHER";
+                };
+                fields.put("failure",kind);
+            }
+            if (response.body() == null) throw observation.failure((String)fields.getOrDefault("failure","MISSING_BODY"));
             byte[] bytes = response.body().byteStream().readNBytes(MAX_RESPONSE_BYTES + 1);
-            if (bytes.length > MAX_RESPONSE_BYTES) throw new IOException("Model response exceeds budget");
+            if (bytes.length > MAX_RESPONSE_BYTES) throw observation.failure((String)fields.getOrDefault("failure","RESPONSE_TOO_LARGE"));
             var envelope = JSON.readTree(bytes);
-            if (envelope == null || !envelope.isObject()) throw new IOException("Invalid model envelope");
+            if (envelope == null || !envelope.isObject()) throw observation.failure((String)fields.getOrDefault("failure","INVALID_ENVELOPE"));
+            var usage = envelope.path("usage");
+            var counts = new Completion(null,count(usage.path("prompt_tokens")),count(usage.path("completion_tokens")),
+                    count(usage.path("prompt_tokens_details").path("cached_tokens")));
+            observation.usage = counts;
+            fields.put("usageStatus",counts.inputTokens()!=null && counts.outputTokens()!=null && counts.cachedInputTokens()!=null
+                    && counts.cachedInputTokens()<=counts.inputTokens() ? "COMPLETE" : usage.isObject() ? "INVALID_OR_PARTIAL" : "MISSING");
             var choices = envelope.path("choices");
             var choice = choices.path(0);
+            var finish = choice.path("finish_reason");
+            String reason = finish.asString("");
+            if (finish.isString()) fields.put("finishReason",Set.of("stop","length","content_filter","tool_calls","function_call")
+                    .contains(reason) ? reason : "other");
+            if (!response.isSuccessful()) {
+                for (String name : List.of("type","code")) {
+                    var value = envelope.path("error").path(name);
+                    if (value.isString()) fields.put("provider_"+name,ERROR_LABELS.contains(value.asString()) ? value.asString() : "other");
+                }
+                var parameter = envelope.path("error").path("param");
+                if (parameter.isString()) fields.put("provider_param",Set.of("model","messages","response_format",
+                        "max_completion_tokens","n").contains(parameter.asString()) ? parameter.asString() : "other");
+                throw observation.failure((String)fields.get("failure"));
+            }
             var message = choice.path("message");
             var content = message.path("content");
-            if (!choices.isArray() || choices.size() != 1 || !"stop".equals(choice.path("finish_reason").asString())
-                    || !content.isString() || (message.has("refusal") && !message.path("refusal").isNull()))
-                throw new IOException("Incomplete model response");
-            var usage = envelope.path("usage");
-            return new Completion(content.asString(), count(usage.path("prompt_tokens")), count(usage.path("completion_tokens")),
-                    count(usage.path("prompt_tokens_details").path("cached_tokens")));
+            if (!choices.isArray() || choices.size()!=1 || !finish.isString()) throw observation.failure("INVALID_ENVELOPE");
+            if ("length".equals(reason)) throw observation.failure("OUTPUT_LIMIT");
+            if (!"stop".equals(reason) || message.has("refusal") && !message.path("refusal").isNull())
+                throw observation.failure("ABNORMAL_COMPLETION");
+            if (!content.isString()) throw observation.failure("INVALID_ENVELOPE");
+            return new Completion(content.asString(),counts.inputTokens(),counts.outputTokens(),counts.cachedInputTokens());
         } catch (tools.jackson.core.JacksonException invalidEnvelope) {
-            throw new IOException("Invalid model envelope");
+            fields.put("jsonParseFailed",true);
+            throw observation.failure((String)fields.getOrDefault("failure","INVALID_JSON"));
         }
     }
 

@@ -33,6 +33,8 @@ final class DocumentQualityRun {
     private final String modelId = paid ? "gpt-5.4-mini-2026-03-17" : "fixture";
     private final JsonNode rubric;
     private final Path out = Path.of(System.getenv("VERIFY_REPORT")).getParent();
+    private final Set<String> priorIds = new HashSet<>(Arrays.asList(
+            System.getenv().getOrDefault("QUALITY_PRIOR_IDS","").split(",")));
 
     DocumentQualityRun(ApplicationContext app, DocumentRagLoopback peer, Map<UUID,String> labels) throws IOException {
         this.peer = peer;
@@ -56,6 +58,11 @@ final class DocumentQualityRun {
         });
         model = new Meter(paid ? URI.create("https://api.openai.com/v1/chat/completions") : peer.endpoint(),
                 modelId, paid ? Objects.requireNonNull(System.getenv("RAG_API_KEY")) : "fixture");
+        var env = System.getenv();
+        model.budget.calls = Integer.parseInt(env.getOrDefault("QUALITY_PRIOR_CALLS","0"));
+        model.budget.tokens = Long.parseLong(env.getOrDefault("QUALITY_PRIOR_TOKENS","0"));
+        model.budget.nanoUsd = Long.parseLong(env.getOrDefault("QUALITY_PRIOR_NANO_USD","0"));
+        requests = (int)priorIds.stream().filter(id -> !id.isEmpty()).count();
         service = new DocumentRagService(search,reader,model,JSON);
     }
 
@@ -106,6 +113,7 @@ final class DocumentQualityRun {
         String split=System.getenv("QUALITY_SPLIT"), track=System.getenv("QUALITY_TRACK");
         if (!"all".equals(split) && !c.get("split").asString().equals(split)) return;
         if (!"all".equals(track) && !(injected==null?"natural":"controlled").equals(track)) return;
+        if (priorIds.contains((injected==null?c:injected).get("id").asString())) return;
         if (model.budget.stop || requests >= limit("REQUESTS")) return;
         requests++;
         injection=injected;
@@ -178,6 +186,11 @@ final class DocumentQualityRun {
             tokens+=inputBound+800;
             nanoUsd+=reservation(inputBound);
         }
+        void cancelUnsent(int inputBound) {
+            calls--;
+            tokens-=inputBound+800;
+            nanoUsd-=reservation(inputBound);
+        }
         Long settle(int inputBound, RagChatTransport.Completion c) {
             var in=c.inputTokens();
             var output=c.outputTokens();
@@ -218,7 +231,13 @@ final class DocumentQualityRun {
             }
             int bytes=prompt.getBytes(java.nio.charset.StandardCharsets.UTF_8).length + JSON.writeValueAsBytes(payload).length;
             int reserve=bytes+128;
-            budget.reserve(reserve);
+            try {
+                budget.reserve(reserve);
+            } catch (IOException exhausted) {
+                row.put("localFailure",Map.of("role",verification?"review":"generate",
+                        "attempted",false,"failure","BUDGET_STOP"));
+                throw exhausted;
+            }
             var m=new LinkedHashMap<String,Object>();
             @SuppressWarnings("unchecked") var log=(List<Object>)row.get("calls");
             log.add(m);
@@ -226,22 +245,30 @@ final class DocumentQualityRun {
             m.put("promptChars",prompt.length());
             m.put("payloadChars",JSON.writeValueAsString(payload).length());
             m.put("inputBytes",bytes);
-            long start=System.nanoTime();
+            var observation = new Observation();
             try {
-                var completion=super.exchange(prompt,payload);
-                var in=completion.inputTokens();
-                var output=completion.outputTokens();
-                var cached=completion.cachedInputTokens();
-                m.put("inputTokens",in);
-                m.put("outputTokens",output);
-                m.put("cachedInputTokens",cached);
-                if (paid) m.put("nanoUsd",budget.settle(reserve,completion));
+                var completion=super.exchange(prompt,payload,observation);
+                if (paid && !"COMPLETE".equals(observation.fields.get("usageStatus"))) {
+                    observation.fields.put("failure","USAGE_UNAVAILABLE");
+                    throw new IOException("Usage unavailable");
+                }
                 row.put(verification?"review":"generation",safeOutput(completion.content()));
                 return completion.content();
             } catch(IOException failure) {
                 if(paid) budget.stop=true; // A timed-out request may already have been billed.
                 throw failure;
-            } finally { m.put("ms",(System.nanoTime()-start)/1e6); }
+            } finally {
+                m.putAll(observation.fields);
+                var usage = observation.usage;
+                m.put("inputTokens",usage.inputTokens());
+                m.put("outputTokens",usage.outputTokens());
+                m.put("cachedInputTokens",usage.cachedInputTokens());
+                if (!observation.attempted) {
+                    budget.cancelUnsent(reserve);
+                    log.removeLast();
+                    row.put("localFailure",m);
+                } else if (paid) m.put("nanoUsd",budget.settle(reserve,usage));
+            }
         }
 
         private String injectedDraft(JsonNode offered) throws IOException {

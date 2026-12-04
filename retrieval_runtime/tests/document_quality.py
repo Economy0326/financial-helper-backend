@@ -4,15 +4,84 @@ import hashlib
 import json
 import math
 import os
+import shutil
 from pathlib import Path
 from statistics import mean, median
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "src/test/resources/document-quality"
+REPORTS = ROOT / "build/reports/document-hybrid"
 RUBRIC = DATA / "rubric.json"
 MANIFEST = DATA / "freeze.sha256"
 FLAGS = ("unsupported", "number_period_rate", "condition_exception", "table", "effective_date", "clarification_inappropriate")
 NORMAL = {"FULL", "PARTIAL", "INSUFFICIENT", "CLARIFICATION"}
+MODEL = "gpt-5.4-mini-2026-03-17"
+PAID_LIMITS = dict(requests=52, calls=92, tokens=650000, cents=100)
+
+
+def read_json(path):
+    return json.loads(path.read_text("utf8"))
+
+
+def fingerprint(path):
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def resume_balance(prior, receipt, env):
+    """Reconcile a completed runner segment against its immutable raw attempts."""
+    config = read_json(prior/"run.json")
+    protocol = prior/"protocol"
+    if (config != {k:v for k,v in env.items() if k.startswith("QUALITY_") and k!="QUALITY_CASES"}
+            or any(fingerprint(protocol/name) != fingerprint(DATA/name)
+                   for name in ("freeze.sha256", "grading.md", "rubric.json"))):
+        raise ValueError("Prior run configuration or frozen protocol differs")
+    pairs = prior/"pairs.jsonl"
+    rows = [json.loads(line) for line in pairs.read_text("utf8").splitlines()]
+    ids = [r["id"] for r in rows]
+    rubric = read_json(RUBRIC)
+    allowed = [c["id"] for c in rubric["cases"] + rubric["injections"]]
+    if not ids or ids != allowed[:len(ids)]:
+        raise ValueError("Prior run must be an ordered prefix of the approved cohort")
+    summary = read_json(prior/"summary.json")
+    count = sum(len(r["calls"]) for r in rows)
+    if (summary["mode"] != "provider" or summary["providerCalls"] != count or summary["requests"] != len(rows)
+            or any(r["model"] != MODEL or r["mode"] != "provider" for r in rows)):
+        raise ValueError("Missing completed prior accounting or unexpected model")
+    if (receipt.get("finalized") is not True or receipt.get("pairsSha256") != fingerprint(pairs)
+            or not isinstance(receipt.get("adjustments"), dict)):
+        raise ValueError("Final usage reconciliation bound to the prior pairs is required")
+    adjustments = dict(receipt["adjustments"])
+    tokens = nano = 0
+    for r in rows:
+        roles = [m["role"] for m in r["calls"]]
+        allowed_roles = ([],["generate"],["generate","review"]) if r["track"]=="natural" else ([],["review"])
+        if roles not in allowed_roles:
+            raise ValueError("Invalid prior attempt order")
+        for m in r["calls"]:
+            if m.get("nanoUsd") is None:
+                entry = adjustments.pop(r["id"]+"/"+m["role"], None)
+                keys = {"inputTokens","outputTokens","cachedInputTokens"}
+                if not isinstance(entry,dict) or set(entry)!=keys:
+                    raise ValueError("Unresolved prior request usage")
+                if any(m.get(k) is not None and m[k]!=v for k,v in entry.items()):
+                    raise ValueError("Reconciliation contradicts observed usage")
+                m.update(entry)
+            i,o,c = (m.get(k) for k in ("inputTokens","outputTokens","cachedInputTokens"))
+            if any(type(n) is not int or n<0 for n in (i,o,c)) or c>i:
+                raise ValueError("Invalid reconciled token counts")
+            cost = (i-c)*750+c*75+o*4500
+            if m.get("nanoUsd") not in (None,cost):
+                raise ValueError("Prior cost differs from pinned model rates")
+            m["nanoUsd"] = cost
+            tokens += i+o
+            nano += cost
+    if adjustments:
+        raise ValueError("Unmatched reconciliation entries")
+    if (len(ids)>=int(env["QUALITY_MAX_REQUESTS"]) or count>=int(env["QUALITY_MAX_CALLS"])
+            or tokens>=int(env["QUALITY_MAX_TOKENS"]) or nano>=int(env["QUALITY_MAX_CENTS"])*10_000_000):
+        raise ValueError("Cumulative evaluation budget exhausted")
+    return rows, {"QUALITY_PRIOR_IDS":",".join(ids),"QUALITY_PRIOR_CALLS":str(count),
+                  "QUALITY_PRIOR_TOKENS":str(tokens),"QUALITY_PRIOR_NANO_USD":str(nano)}
 
 
 def configure(argv):
@@ -20,6 +89,8 @@ def configure(argv):
     parser.add_argument("--quality", action="store_true", required=True)
     parser.add_argument("--paid-synthetic", action="store_true")
     parser.add_argument("--approve-manifest")
+    parser.add_argument("--resume-from", type=Path)
+    parser.add_argument("--reconciliation", type=Path)
     parser.add_argument("--split", choices=("all","dev","final"), default="all")
     parser.add_argument("--track", choices=("all","natural","controlled"), default="all")
     for name in ("requests", "calls", "tokens", "cents"):
@@ -29,7 +100,7 @@ def configure(argv):
         digest, filename = line.split("  ")
         if hashlib.sha256((ROOT/filename).read_bytes().replace(b"\r\n", b"\n")).hexdigest() != digest:
             raise ValueError("Frozen evaluation asset changed: " + filename)
-    ceilings = dict(requests=52, calls=92, tokens=3_000_000, cents=300)
+    ceilings = PAID_LIMITS if args.paid_synthetic else dict(requests=52, calls=92, tokens=3_000_000, cents=300)
     env = {"QUALITY_CASES": str(RUBRIC), "QUALITY_MODE": "loopback",
            "QUALITY_SPLIT":args.split, "QUALITY_TRACK":args.track}
     for key, ceiling in ceilings.items():
@@ -40,11 +111,55 @@ def configure(argv):
             parser.error("explicit positive budget required, maximum "+key+"="+str(ceiling))
         env["QUALITY_MAX_"+key.upper()] = str(value)
     if args.paid_synthetic:
-        fingerprint = hashlib.sha256(MANIFEST.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
-        if args.approve_manifest != fingerprint or not os.environ.get("RAG_API_KEY"):
-            parser.error("approved frozen manifest and process-scoped RAG_API_KEY required")
-        env.update(QUALITY_MODE="approved-synthetic", RAG_API_KEY=os.environ["RAG_API_KEY"])
+        key = os.environ.get("RAG_API_KEY") or os.environ.get("OPENAI_API_KEY")
+        if args.approve_manifest != fingerprint(MANIFEST) or not key:
+            parser.error("approved manifest and process credential required")
+        if not args.resume_from or not args.reconciliation or args.split!="all" or args.track!="all":
+            parser.error("paid continuation requires prior run and finalized usage reconciliation")
+        prior = args.resume_from.resolve()
+        existing = [p.parent.resolve() for p in REPORTS.glob("*/run.json")
+                    if read_json(p).get("QUALITY_MODE")=="approved-synthetic"]
+        if existing != [prior]:
+            parser.error("Expected the sole previous paid run; inspect newer or interrupted attempts")
+        env["QUALITY_MODE"] = "approved-synthetic"
+        rows, balance = resume_balance(prior, read_json(args.reconciliation), env)
+        env.update(balance, RAG_API_KEY=key, QUALITY_PARENT=prior.name,
+                   QUALITY_PARENT_SHA256=fingerprint(prior/"pairs.jsonl"))
+        # Only reconciled metering is needed in the derived aggregate. Never copy arbitrary receipt fields.
+        env["QUALITY_PRIOR_METERING"] = json.dumps([[{k:m[k] for k in
+                ("inputTokens","outputTokens","cachedInputTokens","nanoUsd")} for m in r["calls"]] for r in rows])
+    elif args.resume_from or args.reconciliation:
+        parser.error("resume options apply only to paid continuation")
     return env
+
+
+def claim_continuation(reports, manifest_hash):
+    # Atomic and durable across concurrent runners and crashes, including a crash before pairs.jsonl is flushed.
+    with (reports/("continuation-"+manifest_hash+".lock")).open("x",encoding="ascii") as f:
+        f.write("One continuation started. Reconcile its attempts before authorizing another.\n")
+
+
+def cumulative_report(directory, prior, env):
+    if fingerprint(prior/"pairs.jsonl") != env["QUALITY_PARENT_SHA256"]:
+        raise ValueError("Prior attempts changed during continuation")
+    if read_json(prior/"sources.json") != read_json(directory/"sources.json"):
+        raise ValueError("Synthetic sources or chunk locations changed")
+    old = [json.loads(s) for s in (prior/"pairs.jsonl").read_text("utf8").splitlines()]
+    new = [json.loads(s) for s in (directory/"pairs.jsonl").read_text("utf8").splitlines()]
+    ids = [r["id"] for r in old+new]
+    if len(ids)!=len(set(ids)):
+        raise ValueError("Repeated scenario across evaluation segments")
+    for row, metering in zip(old,json.loads(env["QUALITY_PRIOR_METERING"]),strict=True):
+        for call, reconciled in zip(row["calls"],metering,strict=True):
+            call.update(reconciled)
+    out = directory/"cumulative"
+    out.mkdir()
+    shutil.copytree(directory/"protocol",out/"protocol")
+    shutil.copyfile(directory/"sources.json",out/"sources.json")
+    save(out/"segments.json",{"previous":prior.name,"continuation":directory.name,"previousCount":len(old)})
+    save(out/"human-grades.json",read_json(prior/"human-grades.json") | read_json(directory/"human-grades.json"))
+    (out/"pairs.jsonl").write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in old+new),encoding="utf8")
+    report(out)
 
 
 def save(path, value):
@@ -63,6 +178,9 @@ def distribution(samples):
 
 def stage(r):
     status = r["final"]["status"]
+    for call in r.get("calls",[]):
+        if call.get("failure") and status in {"MODEL_UNAVAILABLE","SEARCH_UNAVAILABLE"}:
+            return call["role"].upper()+"_"+call["failure"]
     if r.get("budgetStop") and status == "MODEL_UNAVAILABLE":
         return "BUDGET_OR_UNMETERED_STOP"
     if r.get("injectionSkipped"):

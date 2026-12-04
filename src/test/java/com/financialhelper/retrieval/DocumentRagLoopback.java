@@ -12,6 +12,7 @@ import java.util.function.Function;
 
 /** Scripted test peer. Only synthetic requests in memory, never logged. */
 final class DocumentRagLoopback implements AutoCloseable {
+    record HttpReply(int status, String requestId, String body) {}
     static final JsonMapper JSON = JsonMapper.builder().build();
     final List<JsonNode> requests = new CopyOnWriteArrayList<>();
     private volatile Function<JsonNode,Object> script;
@@ -29,6 +30,13 @@ final class DocumentRagLoopback implements AutoCloseable {
                 check(messages.size()==2 && messages.get(0).get("role").asString().equals("system")
                         && messages.get(1).get("role").asString().equals("user") && !envelope.has("tools"),"message roles");
                 var output = script.apply(input);
+                if (output instanceof HttpReply raw) {
+                    byte[] bytes = raw.body().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    exchange.getResponseHeaders().add("x-request-id",raw.requestId());
+                    exchange.sendResponseHeaders(raw.status(),bytes.length);
+                    exchange.getResponseBody().write(bytes);
+                    return;
+                }
                 if (output == null) {
                     exchange.sendResponseHeaders(503,-1);
                     return;
