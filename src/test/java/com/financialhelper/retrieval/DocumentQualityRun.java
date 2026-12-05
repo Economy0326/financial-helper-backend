@@ -179,22 +179,24 @@ final class DocumentQualityRun {
             maxTokens=tokens;
             maxNanoUsd=cents*10_000_000L;
         }
-        static long reservation(int inputBound) { return inputBound*750L+800*4500L; }
-        void reserve(int inputBound) throws IOException {
-            if (stop || calls>=maxCalls || tokens+inputBound+800>maxTokens || nanoUsd+reservation(inputBound)>maxNanoUsd) {
+        static long reservation(int inputBound, int outputBound) { return inputBound*750L+outputBound*4500L; }
+        void reserve(int inputBound) throws IOException { reserve(inputBound, 800); }
+        void reserve(int inputBound, int outputBound) throws IOException {
+            if (stop || calls>=maxCalls || tokens+inputBound+outputBound>maxTokens || nanoUsd+reservation(inputBound, outputBound)>maxNanoUsd) {
                 stop=true;
                 throw new IOException("Evaluation budget reached");
             }
             calls++;
-            tokens+=inputBound+800;
-            nanoUsd+=reservation(inputBound);
+            tokens+=inputBound+outputBound;
+            nanoUsd+=reservation(inputBound, outputBound);
         }
         void cancelUnsent(int inputBound) {
             calls--;
             tokens-=inputBound+800;
-            nanoUsd-=reservation(inputBound);
+            nanoUsd-=reservation(inputBound, 800);
         }
-        Long settle(int inputBound, RagChatTransport.Completion c) {
+        Long settle(int inputBound, RagChatTransport.Completion c) { return settle(inputBound, 800, c); }
+        Long settle(int inputBound, int outputBound, RagChatTransport.Completion c) {
             var in=c.inputTokens();
             var output=c.outputTokens();
             var cached=c.cachedInputTokens();
@@ -203,9 +205,9 @@ final class DocumentQualityRun {
                 return null;
             }
             long actual=(in-cached)*750L+cached*75L+output*4500L;
-            nanoUsd+=actual-reservation(inputBound);
-            tokens+=in+output-inputBound-800;
-            if(in>inputBound || output>800) stop=true;
+            nanoUsd+=actual-reservation(inputBound, outputBound);
+            tokens+=in+output-inputBound-outputBound;
+            if(in>inputBound || output>outputBound) stop=true;
             return actual;
         }
     }

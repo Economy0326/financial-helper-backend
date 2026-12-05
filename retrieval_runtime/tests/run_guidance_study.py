@@ -8,7 +8,7 @@ import tempfile
 
 from run_document_search import ROOT, verify
 
-DATA = ROOT / "src/test/resources/guidance-study"
+DATA = ROOT / "src/test/resources/guidance-study-7b4"
 
 
 def normalized(path):
@@ -34,7 +34,7 @@ def configure(args):
     digest = manifest()
     if (opts.paid_synthetic and opts.approve_manifest != digest) or (opts.loopback and opts.approve_manifest is not None):
         parser.error("Paid execution requires separate approval of the exact guidance manifest")
-    base = ROOT / "build/reports/document-guidance-7b1"
+    base = ROOT / "build/reports/document-guidance-7b4"
     base.mkdir(parents=True, exist_ok=True)
     env = {"GUIDANCE_PROTOCOL": digest, "GUIDANCE_MODE": "loopback"}
     if opts.paid_synthetic:

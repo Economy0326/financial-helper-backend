@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import patch
 
 import run_guidance_study as study
+from summarize_guidance_study import summarize
 
 
 class GuidanceStudyContract(unittest.TestCase):
@@ -16,10 +17,30 @@ class GuidanceStudyContract(unittest.TestCase):
         protocol = json.loads((study.DATA / "cases.json").read_text("utf8"))
         controls = json.loads((study.DATA / "controls.json").read_text("utf8"))
         self.assertEqual([c["id"] for c in controls], protocol["controls"])
-        self.assertEqual(len(set(protocol["controls"])), 8)
+        self.assertEqual(len(set(protocol["controls"])), 6)
         turns = sum(1 + (c["route"] == "submit") for c in protocol["cases"])
-        self.assertEqual(2 * turns + len(controls), protocol["maxCalls"])
-        self.assertEqual(protocol["maxCalls"] * 800 + protocol["maxInputTokens"], protocol["maxTokens"])
+        self.assertEqual(2 * turns + 2 * len(controls) + 2, protocol["maxCalls"])
+        self.assertEqual(protocol["maxCalls"] * 800 + 400 + protocol["maxInputTokens"], protocol["maxTokens"])
+
+    def test_stopped_report_counts_only_reserved_attempts_and_keeps_known_cost(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            summary = {"manifest":study.manifest(), "mode":"provider", "providerAttempts":1,
+                       "accountedNanoUsd":123, "stopped":True}
+            (folder/"summary.json").write_text(json.dumps(summary), "utf8")
+            calls = [{"case":"Q37/baseline", "phase":"control", "role":"verification", "reservedInput":500,
+                      "usageNanoUsd":123, "schemaValid":False},
+                     {"case":"Q37/candidate", "phase":"control", "role":"verification"}]
+            (folder/"calls.jsonl").write_text("".join(json.dumps(c)+"\n" for c in calls), "utf8")
+            result = summarize(folder)
+            self.assertEqual(result["providerUsageNanoUsd"], 123)
+            self.assertEqual(result["controlsObserved"], 1)
+            self.assertEqual(len(result["controlsNotRun"]), 11)
+            self.assertIn("Q37/candidate", result["controlsNotRun"])
+            self.assertEqual(len(result["lengthNotRun"]), 2)
+            calls[0]["usageNanoUsd"] = None
+            (folder/"calls.jsonl").write_text(json.dumps(calls[0])+"\n", "utf8")
+            self.assertIsNone(summarize(folder)["providerUsageNanoUsd"])
 
     def test_paid_requires_exact_separate_approval_and_exclusive_run(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(study,"ROOT",Path(tmp)), \

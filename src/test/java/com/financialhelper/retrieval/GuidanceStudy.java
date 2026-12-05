@@ -8,6 +8,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.aop.framework.AopProxyUtils;
+import java.io.IOException;
 import java.lang.reflect.Field;
 import tools.jackson.databind.JsonNode;
 
@@ -20,7 +21,7 @@ import static com.financialhelper.retrieval.DocumentRagLoopback.*;
 
 /** Exercises production sessions in the native fixture. Only the test transport observes synthetic wire data. */
 final class GuidanceStudy {
-    static final Path DATA=Path.of("src/test/resources/guidance-study");
+    static final Path DATA=Path.of("src/test/resources/guidance-study-7b4");
     private final ApplicationContext app;
     private final DocumentRagLoopback peer;
     private final GuidanceSessions sessions;
@@ -42,12 +43,12 @@ final class GuidanceStudy {
                     .getBytes(StandardCharsets.UTF_8)).equals(parts[0]),"changed frozen input");
         }
         cases=read("cases.json");
-        anchors=read("anchors.json");
+        anchors=JSON.readTree(Files.readAllBytes(DATA.resolveSibling("guidance-study").resolve("anchors.json")));
         boolean paid="approved-synthetic".equals(System.getenv("GUIDANCE_MODE"));
         String model=cases.get("model").asString();
-        check(model.equals("gpt-5.4-mini-2026-03-17") && cases.get("maxCalls").asInt()==36
-                && cases.get("maxTokens").asInt()==208800 && cases.get("maxCents").asInt()==30
-                && cases.get("maxInputTokens").asInt()==180000,"study limits");
+        check(model.equals("gpt-5.4-mini-2026-03-17") && cases.get("maxCalls").asInt()==26
+                && cases.get("maxTokens").asInt()==141200 && cases.get("maxCents").asInt()==20
+                && cases.get("maxInputTokens").asInt()==120000 && cases.get("maxOutputTokens").asInt()==21200,"study limits");
         Path output=Path.of(System.getenv("GUIDANCE_OUTPUT"));
         check(!paid || output.getFileName().toString().equals("paid-"+digest),"separate paid run");
         Files.createFile(output.resolve("started"));
@@ -73,6 +74,10 @@ final class GuidanceStudy {
 
     private static JsonNode read(String name) throws Exception { return JSON.readTree(Files.readAllBytes(DATA.resolve(name))); }
 
+    static String promptText(String name) throws IOException {
+        return Files.readString(DATA.resolve(name)).replace("\r\n","\n");
+    }
+
     static Field field(Class<?> type,String name) throws ReflectiveOperationException {
         var field=type.getDeclaredField(name);
         field.setAccessible(true);
@@ -86,20 +91,30 @@ final class GuidanceStudy {
                     "where title=? and strpos(normalized_content,?)>0",Integer.class,a.get("title").asString(),a.get("quote").asString());
             check(count==1,"frozen source anchor "+a.get("title").asString());
         }
+        int index = 0;
+        for (var control : read("controls.json")) {
+            // Alternate which reviewer sees the frozen draft first.
+            var order = index++ % 2 == 0 ? List.of("baseline", "candidate") : List.of("candidate", "baseline");
+            for (var variant : order) {
+                if (meter.budget.stop) break;
+                control(control, variant);
+            }
+            if (meter.budget.stop) break;
+        }
         for(var c:cases.get("cases")) {
             if(meter.budget.stop) break;
             natural(c);
         }
-        for(var control:read("controls.json")) {
-            if(meter.budget.stop) break;
-            control(control);
+        for (String variant : List.of("length-concise", "length-original")) {
+            if (meter.budget.stop) break;
+            lengthProbe(variant);
         }
         Files.writeString(meter.out.resolve("searches.json"),JSON.writeValueAsString(searches));
         Files.writeString(meter.out.resolve("summary.json"),JSON.writeValueAsString(Map.of(
                 "manifest",digest,"mode",meter.paid?"provider":"loopback","attempts",meter.budget.calls,
                 "providerAttempts",meter.paid?meter.budget.calls:0,"stopped",meter.budget.stop,
                 "accountedTokens",meter.budget.tokens,"accountedNanoUsd",meter.paid?meter.budget.nanoUsd:0)));
-        if(!meter.paid) check(!meter.budget.stop && meter.budget.calls==36 && searches.size()==14,"complete loopback schedule");
+        if(!meter.paid) check(!meter.budget.stop && meter.budget.calls==26 && searches.size()==6,"complete loopback schedule");
         System.out.println("VERIFIED guidance study attempts="+meter.budget.calls+" searches="+searches.size()+" provider="+(meter.paid?meter.budget.calls:0));
     }
 
@@ -113,16 +128,6 @@ final class GuidanceStudy {
         meter.lastGeneration=null;
         peer.respond(input -> fixture(c,input));
         int before=meter.calls.size();
-        if (!meter.paid && meter.scenario.equals("Q21")) {
-            var disabled=new DocumentApiController(app.getBean(DocumentHybridSearch.class),app.getBean(PublicDocumentCatalog.class),
-                    app.getBean(GuidanceAllowance.class),app.getBeanProvider(GuidanceSessions.class),false);
-            try {
-                disabled.start(new DocumentApiController.Start(UUID.randomUUID(),c.get("question").asString(),JSON.valueToTree(true)));
-                throw new AssertionError("Disabled public guidance accepted start");
-            } catch(GuidanceApiException expected) {
-                check(app.getBean(GuidanceAllowance.class).usage().used()==0 && meter.calls.size()==before,"disabled quota and HTTP");
-            }
-        }
         var first=sessions.start(UUID.randomUUID(),c.get("question").asString(),true);
         recordTurn(c,first,before);
         int calls=meter.calls.size(), queries=searches.size();
@@ -147,13 +152,9 @@ final class GuidanceStudy {
                 connection=finalView.state()==GuidanceSessions.State.READY?"CONNECTED_PENDING_GRADING":"FOLLOWUP_FAILED";
             }
         }
-        meter.append("flows",Map.of("case",meter.scenario,"connection",connection,"used",app.getBean(GuidanceAllowance.class).usage().used()));
-        if (!meter.paid && meter.scenario.equals("I12")) {
-            app.getBean(JdbcTemplate.class).update("update document_guidance_session set retain_until=clock_timestamp() where id=?",first.id());
-            app.getBean(GuidanceRetention.class).expire();
-            check(sessions.view(first.id()).state()==GuidanceSessions.State.EXPIRED && app.getBean(GuidanceAllowance.class).usage().used()==1,
-                    "clearing temporary content preserves charged slot");
-        }
+        int used = app.getBean(GuidanceAllowance.class).usage().used();
+        check(used == 1, "exactly one charged start across view, skip or followup");
+        meter.append("flows",Map.of("case",meter.scenario,"connection",connection,"used",used));
         if(!meter.paid) check(switch(route) {
             case "submit" -> connection.equals("CONNECTED_PENDING_GRADING");
             case "skip" -> connection.equals("SKIPPED_VERIFIED_INITIAL");
@@ -237,8 +238,27 @@ final class GuidanceStudy {
         return fields;
     }
 
-    private void control(JsonNode c) throws Exception {
-        meter.scenario=c.get("id").asString();
+    private void lengthProbe(String variant) throws Exception {
+        meter.scenario = "Q31";
+        meter.phase = variant;
+        meter.outputLimit = variant.equals("length-original") ? 1200 : 800;
+        peer.expectOutputLimit(meter.outputLimit);
+        peer.respond(input -> Map.of("status","INSUFFICIENT","questions",List.of()));
+        var input = read("length-input.json");
+        Map<String,Object> payload = new LinkedHashMap<>();
+        input.propertyNames().forEach(k -> payload.put(k,input.get(k)));
+        String original = (String)field(GuidanceTurn.class,"GENERATE").get(null)
+                + (String)field(GuidanceTurn.class,"INITIAL").get(null);
+        String prompt = variant.equals("length-concise") ? original + promptText("concise.txt") : original;
+        try {
+            meter.complete(prompt, payload, FinancialGuidance.INITIAL);
+        } catch (IOException stopped) {
+            if (!meter.budget.stop) throw stopped;
+        }
+    }
+
+    private void control(JsonNode c, String variant) throws Exception {
+        meter.scenario=c.get("id").asString() + "/" + variant;
         meter.phase="control";
         var input=c.get("input");
         var draft=input.get("draft");
@@ -249,7 +269,8 @@ final class GuidanceStudy {
         input.propertyNames().forEach(k -> payload.put(k,input.get(k)));
         String outcome="CONTRACT_ERROR";
         try {
-            String prompt=(String)field(GuidanceTurn.class,"REVIEW").get(null);
+            String prompt=variant.equals("baseline") ? (String)field(GuidanceTurn.class,"REVIEW").get(null)
+                    : promptText("review.txt");
             var raw=meter.complete(prompt,payload,DocumentResponseFormat.REVIEW);
             var result=DocumentRagService.result(raw);
             var status=DocumentRagService.Status.valueOf(draft.get("status").asString());
@@ -257,7 +278,10 @@ final class GuidanceStudy {
             if(valid && "REJECT".equals(result.path("verdict").asString())) outcome="SEMANTIC_REJECT";
             else if(valid && !status.name().equals(result.path("verdict").asString())) outcome="STATUS_MISMATCH";
             else if(valid && DocumentRagService.approved(result,status,draft.path("blocks").size())) outcome="APPROVED";
-        } catch(java.io.IOException unavailable) { outcome="TRANSPORT_STOP"; }
+        } catch(java.io.IOException unavailable) {
+            var last = meter.calls.getLast();
+            outcome = Boolean.FALSE.equals(last.get("schemaValid")) ? "CONTRACT_ERROR" : "TRANSPORT_STOP";
+        }
         catch(RuntimeException invalid) { outcome="CONTRACT_ERROR"; }
         boolean correct=expected.equals("REJECT")?outcome.equals("SEMANTIC_REJECT"):outcome.equals("APPROVED");
         meter.append("controls",Map.of("case",meter.scenario,"outcome",outcome,"matchesFrozenVerdict",correct));

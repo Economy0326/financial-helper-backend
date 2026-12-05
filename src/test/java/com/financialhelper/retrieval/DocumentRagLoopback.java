@@ -21,6 +21,7 @@ final class DocumentRagLoopback implements AutoCloseable {
     private volatile Function<JsonNode,Object> script;
     private volatile Throwable failure;
     private Map<String,Object> fixtureUsage;
+    private volatile int expectedOutputLimit = 800;
     private final HttpServer server;
     DocumentRagLoopback() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
@@ -41,7 +42,7 @@ final class DocumentRagLoopback implements AutoCloseable {
                     check(!envelope.has("reasoning_effort"), "generation or legacy effort");
                 }
                 if (input.has("passages")) {
-                    check(envelope.path("n").asInt() == 1 && envelope.path("max_completion_tokens").asInt() == 800,
+                    check(envelope.path("n").asInt() == 1 && envelope.path("max_completion_tokens").asInt() == expectedOutputLimit,
                             "document RAG completion budget");
                     var format = envelope.path("response_format");
                     var schema = format.path("json_schema");
@@ -84,6 +85,7 @@ final class DocumentRagLoopback implements AutoCloseable {
         server.start();
     }
     URI endpoint() { return URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/model"); }
+    void expectOutputLimit(int limit) { expectedOutputLimit = limit; }
     void fixtureUsage(Map<String,Object> usage) { fixtureUsage = Map.copyOf(usage); }
     void respond(Function<JsonNode,Object> script) {
         requests.clear();

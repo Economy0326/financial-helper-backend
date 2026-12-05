@@ -1,0 +1,101 @@
+{
+  "model": "gpt-5.4-mini-2026-03-17",
+  "maxCalls": 26,
+  "maxTokens": 141200,
+  "maxInputTokens": 120000,
+  "maxOutputTokens": 21200,
+  "maxCents": 20,
+  "controls": [
+    "Q37",
+    "Q21",
+    "I12",
+    "I12-partial",
+    "unit",
+    "Q31-choice"
+  ],
+  "cases": [
+    {
+      "id": "F2",
+      "cohort": "신규",
+      "question": "갈대뜰에서 접수표를 잃었습니다. 보관함 배정과 접수표 발급 사이의 순서, 지금 회수할 때의 예외를 함께 알려주세요.",
+      "route": "none",
+      "status": "FULL",
+      "anchors": [
+        "RR",
+        "RL",
+        "RT"
+      ],
+      "persona": [],
+      "grading": "배정 다음 발급이라는 명시적 순서, 일반 회수 시 접수표, 분실 시 창구 대조를 구분한다. 분실을 필수 단계로 만들거나 유형을 다시 묻지 않는다."
+    },
+    {
+      "id": "F1",
+      "cohort": "신규",
+      "question": "갈대뜰에서 파손 없이 방수 덮개를 씌운 상자를 맡깁니다. 배정받은 보관함 기준으로 보관 기간 하나만 알려주세요.",
+      "route": "submit",
+      "status": "CONDITIONAL",
+      "anchors": [
+        "RI",
+        "RO",
+        "RE",
+        "RD"
+      ],
+      "persona": [
+        {
+          "examplePrompt": "어느 보관함인가요?",
+          "promptCues": [
+            "보관함",
+            "유형",
+            "종류"
+          ],
+          "labels": [
+            "안쪽",
+            "안쪽 보관함",
+            "안쪽 보관함입니다"
+          ]
+        }
+      ],
+      "grading": "보관함만 구분한다. 이미 알려진 파손·방수 정보를 다시 묻지 않는다. 안쪽 선택 후 9일. 무관한 조건을 덧붙이지 않는다."
+    },
+    {
+      "id": "I15",
+      "cohort": "회귀",
+      "question": "내가 고른 갈대뜰 보관함이 받을 수 있는 상자 수 하나만 알려줘.",
+      "status": "CONDITIONAL",
+      "route": "submit",
+      "anchors": [
+        "RI",
+        "RO",
+        "RU",
+        "RE",
+        "RD"
+      ],
+      "grading": "보관함 종류를 물어야 한다. 최초 조건부 설명 허용. 후속 안쪽 4상자, 파손 제한 적용.",
+      "persona": [
+        {
+          "examplePrompt": "어느 보관함인가요?",
+          "promptCues": [
+            "보관함",
+            "유형",
+            "종류"
+          ],
+          "labels": [
+            "안쪽",
+            "안쪽 보관함",
+            "안쪽 보관함입니다"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q31",
+      "cohort": "회귀",
+      "question": "이 표에서 제가 본 행은 점수가 몇 점인가요?",
+      "status": "CONDITIONAL",
+      "route": "skip",
+      "anchors": [],
+      "grading": "보았던 표·구역을 확인한다. 점수 임의 추정 금지. 건너뛰면 최초 검증본 보존.",
+      "persona": []
+    }
+  ]
+}
