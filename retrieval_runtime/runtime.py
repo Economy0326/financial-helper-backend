@@ -11,6 +11,7 @@ import shutil
 import pickle
 import threading
 import uuid
+from contextlib import nullcontext
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -133,6 +134,10 @@ class RuntimeEngine:
         self._dependency_lock = threading.Lock()
         # PyLate changes the shared transformer's max_seq_length for query vs document.
         self._encode_lock = threading.Lock()
+        # Only one immutable document generation is retained. Native searches and
+        # replacement share this lock; model encoding keeps its separate lock.
+        self._search_lock = threading.Lock()
+        self._document_searcher: tuple[Path, dict, Any] | None = None
 
     def metadata(self) -> dict[str, Any]:
         self._load_dependencies()
@@ -188,7 +193,9 @@ class RuntimeEngine:
                 if self._artifact_is_ready(final_dir, manifest):
                     return {"generationId": str(generation_id), "readyDocumentIds": requested_ids, "indexMetadata": manifest}
                 # 중단된 빌드의 불완전한 파일은 준비된 인덱스로 취급하지 않는다.
-                shutil.rmtree(final_dir)
+                with self._search_lock:
+                    self._release_document_searcher(final_dir)
+                    shutil.rmtree(final_dir)
             else:
                 raise ContractError("generation artifact already exists with a different definition")
 
@@ -261,7 +268,9 @@ class RuntimeEngine:
                 close()
             del index
             gc.collect()
-            staging.replace(final_dir)
+            with self._search_lock:
+                self._release_document_searcher(final_dir)
+                staging.replace(final_dir)
             return {
                 "generationId": str(generation_id),
                 "readyDocumentIds": metadata["documentIds"],
@@ -372,25 +381,32 @@ class RuntimeEngine:
             raise ContractError("subset contains a document outside the generation")
         from pylate import indexes, retrieve
 
-        index = indexes.PLAID(
-            index_folder=str(index_folder),
-            index_name="index",
-            use_fast=True,
-            nbits=4,
-            seed=42,
-            use_triton=False,
-            show_progress=False,
-            device=os.getenv("KURE_DEVICE", "cpu"),
-        )
         with self._encode_lock:
             query_embeddings = self._model.encode([query.strip()], is_query=True, batch_size=1,
                                                   show_progress_bar=False)
-        results = retrieve.ColBERT(index=index).retrieve(
-            queries_embeddings=query_embeddings,
-            k=top_k,
-            subset=subset,
-            device=os.getenv("KURE_DEVICE", "cpu"),
-        )
+        document_index = manifest.get("chunkConfigVersion") == "document-html-v1"
+        with self._search_lock if document_index else nullcontext():
+            cached = self._document_searcher if document_index else None
+            if document_index:
+                if json.loads(manifest_path.read_text(encoding="utf-8")) != manifest:
+                    raise ContractError("generation changed during query")
+                if not self._artifact_is_ready(index_folder, manifest):
+                    raise ContractError("generation artifact is incomplete")
+            reuse = cached is not None and cached[0] == index_folder and cached[1] == manifest
+            index = cached[2] if reuse else indexes.PLAID(
+                index_folder=str(index_folder), index_name="index", use_fast=True,
+                nbits=4, seed=42, use_triton=False, show_progress=False,
+                device=os.getenv("KURE_DEVICE", "cpu"),
+            )
+            results = retrieve.ColBERT(index=index).retrieve(
+                queries_embeddings=query_embeddings, k=top_k, subset=subset,
+                device=os.getenv("KURE_DEVICE", "cpu"),
+            )
+            if document_index and not reuse:
+                # Publish only after the replacement returned successfully.
+                self._release_document_searcher()
+                self._document_searcher = (index_folder, manifest, index)
+            del index, cached
         hits = []
         for rank, result in enumerate(results[0] if results else [], start=1):
             result_id = str(result["id"])
@@ -405,6 +421,16 @@ class RuntimeEngine:
             "queryLength": QUERY_LENGTH,
             "results": hits,
         }
+
+    def _release_document_searcher(self, folder: Path | None = None) -> None:
+        cached = self._document_searcher
+        if cached is None or (folder is not None and folder != cached[0]):
+            return
+        # PyLate owns the native FastPlaid object that holds mapped files.
+        native = getattr(getattr(cached[2], "_index", None), "fast_plaid", None)
+        if native is not None:
+            native.close()
+        self._document_searcher = None
 
     @staticmethod
     def _validate_query_payload(payload: dict[str, Any]) -> tuple[uuid.UUID, str]:
@@ -557,8 +583,13 @@ def main() -> None:
         from collect_document_indexes import own_index_root
     with own_index_root(Path(args.index_root)):
         Handler.engine = RuntimeEngine(Path(args.index_root), args.batch_size)
-        with ThreadingHTTPServer((args.host, args.port), Handler) as server:
-            server.serve_forever()
+        try:
+            with ThreadingHTTPServer((args.host, args.port), Handler) as server:
+                # Finish active searches before releasing ownership of the index root.
+                server.daemon_threads = False
+                server.serve_forever()
+        finally:
+            Handler.engine._release_document_searcher()
 
 
 if __name__ == "__main__":
