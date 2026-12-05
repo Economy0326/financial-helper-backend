@@ -1,0 +1,141 @@
+package com.financialhelper.retrieval;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import tools.jackson.databind.node.ObjectNode;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.IntStream;
+
+import static com.financialhelper.retrieval.DocumentRagLoopback.*;
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+class FinancialGuidanceTest {
+    private static final String QUESTION = "안내에 적용되는 기준은 무엇인가요?";
+    private static final String SOURCE = "기본 한도는 500만 원입니다. 신청 이후의 절차 순서는 정하지 않습니다.";
+    private final DocumentHybridSearch search = mock();
+    private final DocumentRagEvidence reader = mock();
+    private final DocumentHybridSearch.Passage passage = new DocumentHybridSearch.Passage(UUID.randomUUID(),
+            UUID.randomUUID(), 1, 0, "https://example.invalid/synthetic", "합성 안내", "기준", 0,
+            SOURCE.length(), "document-sha", "chunk-sha", SOURCE, SOURCE);
+    private final DocumentRagEvidence.Evidence source = new DocumentRagEvidence.Evidence(
+            new DocumentRagEvidence.ModelPassage("E1",1,passage.title(),1,null,"기준",
+                    new DocumentRagEvidence.Span(0,SOURCE),List.of()), passage,UUID.randomUUID());
+    private final DocumentRagEvidence.Reference basis = new DocumentRagEvidence.Reference(
+            passage.chunkId(),"fingerprint",source.usageReview());
+    private DocumentRagLoopback peer;
+    private GuidanceTurn turns;
+
+    @BeforeEach void open() throws Exception {
+        peer = new DocumentRagLoopback();
+        turns = new GuidanceTurn(search,reader,new RagChatTransport(peer.endpoint(),"fixture","fixture"),JSON);
+        var result = new DocumentHybridSearch.Result(UUID.randomUUID(),List.of(),List.of(),List.of(passage),0,0,0);
+        when(search.search(anyString(),eq(5))).thenReturn(result);
+        when(reader.read(result)).thenReturn(List.of(source));
+        when(reader.reference(source)).thenReturn(basis);
+        when(reader.current(anyList())).thenReturn(true);
+    }
+
+    @AfterEach void close() { peer.close(); }
+
+    private ObjectNode insufficient(int count) {
+        var questions = IntStream.range(0,count).mapToObj(i -> Map.of("prompt","확인할 대상 "+i,
+                "options",List.of("첫 번째","두 번째"))).toList();
+        return JSON.valueToTree(Map.of("status","INSUFFICIENT","questions",questions));
+    }
+
+    private ObjectNode full(String text) {
+        var ref = Map.of("id","E1","quote","기본 한도는 500만 원입니다.");
+        return JSON.valueToTree(Map.of("status","FULL","questions",List.of(),
+                "blocks",List.of(Map.of("kind","PARAGRAPH","text",text,"citations",List.of(ref)))));
+    }
+
+    private GuidanceTurn.Verified initial() throws Exception {
+        return turns.run(QUESTION,List.of(),List.of(),() -> true);
+    }
+
+    @ParameterizedTest @ValueSource(ints={0,1,5})
+    void verifiedQuestionsAreIndependentOfWhetherAnyFactsCanBePublished(int count) throws Exception {
+        var draft = insufficient(count);
+        peer.respond(input -> input.has("draft") ? review("INSUFFICIENT") : draft);
+        var result = initial();
+        assertThat(result.draft().guide().blocks()).isEmpty();
+        assertThat(result.draft().questions()).hasSize(count);
+        assertThat(result.basis()).containsExactly(basis);
+        peer.calls(2);
+        assertThat(peer.requests.getLast().get("draft")).isEqualTo(draft);
+    }
+
+    @Test void verifiedFullResolvesAliasToTheServerDocumentAndExactOffset() throws Exception {
+        peer.respond(input -> input.has("draft") ? review("FULL",1) : full("기본 한도는 500만 원입니다."));
+        var guide = initial().draft().guide();
+        var citation = guide.blocks().getFirst().at("/citations/0");
+        assertThat(citation.get("documentId").asString()).isEqualTo(passage.documentId().toString());
+        assertThat(citation.get("start").asInt()).isZero();
+        assertThat(citation.get("end").asInt()).isEqualTo(citation.get("quote").asString().length());
+        peer.calls(2);
+    }
+
+    @ParameterizedTest @ValueSource(strings={"six","duplicate-question","duplicate-option","wrong-type",
+            "missing-option","invented-id","html","invalid-alias","invalid-quote","ragged-table","extra-set"})
+    void invalidDraftIsBlockedBeforeReview(String fault) {
+        var d = insufficient(1);
+        var q = (ObjectNode)d.at("/questions/0");
+        switch (fault) {
+            case "six" -> d = insufficient(6);
+            case "duplicate-question" -> d.withArray("questions").add(q.deepCopy());
+            case "duplicate-option" -> q.set("options",JSON.valueToTree(List.of("하나","하나")));
+            case "wrong-type" -> q.put("options","하나");
+            case "missing-option" -> q.set("options",JSON.valueToTree(List.of("하나")));
+            case "invented-id" -> q.put("id","untrusted");
+            case "html" -> q.put("prompt","<button>선택</button>");
+            case "invalid-alias","invalid-quote" -> {
+                d = full("설명");
+                var ref = (ObjectNode)d.at("/blocks/0/citations/0");
+                if (fault.equals("invalid-alias")) ref.put("id","E9"); else ref.put("quote","없는 원문");
+            }
+            case "ragged-table" -> {
+                d = full("설명");
+                var block = (ObjectNode)d.at("/blocks/0");
+                block.remove("text");
+                block.put("kind","TABLE");
+                block.set("columns",JSON.valueToTree(List.of("항목","설명")));
+                block.set("rows",JSON.valueToTree(List.of(List.of("기준"))));
+            }
+        }
+        var draft = d;
+        peer.respond(input -> draft);
+        var selections = fault.equals("extra-set") ? List.of(new GuidanceTurn.Selection("대상","하나"))
+                : List.<GuidanceTurn.Selection>of();
+        assertThatThrownBy(() -> turns.run(QUESTION,selections,List.of(),() -> true))
+                .isInstanceOf(IllegalArgumentException.class);
+        peer.calls(1);
+    }
+
+    @ParameterizedTest @ValueSource(strings={"금액은 5,000만 원입니다.","자격 확인 없이 우대 한도가 적용됩니다.",
+            "준비 이후에는 반드시 순서대로 방문합니다.","비교표의 두 행에는 같은 기간과 단위가 적용됩니다."})
+    void semanticRejectionWithValidSyntaxAndCitationWithholdsWholeGuide(String error) {
+        peer.respond(input -> input.has("draft") ? review("REJECT") : full(error));
+        assertThatThrownBy(this::initial).isInstanceOf(IllegalArgumentException.class);
+        peer.calls(2);
+    }
+
+    @Test void unnecessaryQuestionRejectedEvenWithoutFinancialBlocks() {
+        peer.respond(input -> input.has("draft") ? review("REJECT") : insufficient(1));
+        assertThatThrownBy(this::initial).isInstanceOf(IllegalArgumentException.class);
+        peer.calls(2);
+    }
+
+    @Test void changedRevisionBetweenGenerationAndReviewSuppressesNextCall() {
+        when(reader.current(List.of(basis))).thenReturn(true,false);
+        peer.respond(input -> full("확인된 한도입니다."));
+        assertThatThrownBy(this::initial).isInstanceOf(IllegalStateException.class);
+        peer.calls(1);
+    }
+}

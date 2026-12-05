@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "src/test/resources/document-quality"
 REPORTS = ROOT / "build/reports/document-hybrid"
 RUBRIC = DATA / "rubric.json"
-MANIFEST = DATA / "freeze-6a.sha256"
+MANIFEST = DATA / "freeze-7a.sha256"
 FLAGS = ("unsupported", "number_period_rate", "condition_exception", "table", "effective_date", "clarification_inappropriate")
 NORMAL = {"FULL", "PARTIAL", "INSUFFICIENT", "CLARIFICATION"}
 MODEL = "gpt-5.4-mini-2026-03-17"
@@ -130,7 +130,7 @@ def configure(argv):
     for name in ("requests", "calls", "tokens", "cents"):
         parser.add_argument("--max-"+name, type=int)
     args = parser.parse_args(argv)
-    manifest = DATA.with_name("document-quality-5d")/"freeze-6a.sha256" if args.study_5d else MANIFEST
+    manifest = DATA.with_name("document-quality-5d")/"freeze-7a.sha256" if args.study_5d else MANIFEST
     if args.study_5d and args.paid_synthetic and fingerprint(manifest) != STUDY_FREEZE:
         parser.error("No paid approval for this structured response protocol")
     for line in manifest.read_text("utf8").splitlines():

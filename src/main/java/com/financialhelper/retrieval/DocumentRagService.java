@@ -83,18 +83,7 @@ public class DocumentRagService {
             var input = new LinkedHashMap<String,Object>();
             input.put("previousUserQuestion", previous);
             input.put("question", current);
-            var passages = new ArrayList<DocumentRagEvidence.ModelPassage>();
-            input.put("passages", passages);
-            var offered = new LinkedHashMap<String,DocumentRagEvidence.Evidence>();
-            // Reserve space for the draft on review; never truncate a table, condition or exception.
-            for (var e : eligible) {
-                passages.add(e.model());
-                if (json.writeValueAsString(input).length() > 8500) {
-                    passages.removeLast();
-                    continue;
-                }
-                offered.put(e.model().id(), e);
-            }
+            var offered = offer(input, eligible, json);
             if (offered.isEmpty()) return Answer.local(Status.BLOCKED);
             String generation = model.complete(GENERATE, input, DocumentResponseFormat.GENERATION);
             try {
@@ -104,7 +93,7 @@ public class DocumentRagService {
                 if (json.writeValueAsString(input).length() > 12000) return Answer.local(Status.INVALID_RESPONSE);
                 if (!reader.read(hits).equals(eligible)) return Answer.local(Status.STALE);
                 String review = model.complete(REVIEW, input, DocumentResponseFormat.REVIEW);
-                if (!approved(result(review), answer)) return Answer.local(Status.INVALID_RESPONSE);
+                if (!approved(result(review), answer.status(), answer.points().size())) return Answer.local(Status.INVALID_RESPONSE);
                 if (!reader.read(hits).equals(eligible)) return Answer.local(Status.STALE);
                 return new Answer(answer.status(), answer.points(), answer.missing(), answer.clarification(), true);
             } catch (IllegalArgumentException | tools.jackson.core.JacksonException malformed) {
@@ -123,6 +112,20 @@ public class DocumentRagService {
         var wrapper = RagChatTransport.parseDecision(response);
         fields(wrapper, "result");
         return wrapper.get("result");
+    }
+
+    static Map<String,DocumentRagEvidence.Evidence> offer(Map<String,Object> input,
+            List<DocumentRagEvidence.Evidence> eligible, JsonMapper json) {
+        var passages = new ArrayList<DocumentRagEvidence.ModelPassage>();
+        input.put("passages", passages);
+        var offered = new LinkedHashMap<String,DocumentRagEvidence.Evidence>();
+        // Reserve space for review and never truncate a table, condition or exception.
+        for (var e : eligible) {
+            passages.add(e.model());
+            if (json.writeValueAsString(input).length() > 8500) passages.removeLast();
+            else offered.put(e.model().id(), e);
+        }
+        return offered;
     }
 
     private static Answer parseDraft(JsonNode draft, Map<String,DocumentRagEvidence.Evidence> offered) {
@@ -169,7 +172,7 @@ public class DocumentRagService {
         return new Answer(status,List.copyOf(points),List.copyOf(missing),clarification,false);
     }
 
-    private static Citation locate(DocumentRagEvidence.Evidence e, String quote) {
+    static Citation locate(DocumentRagEvidence.Evidence e, String quote) {
         require(!quote.isBlank());
         var locations = new HashSet<Integer>();
         var m = e.model();
@@ -186,10 +189,9 @@ public class DocumentRagService {
         return new Citation(p.chunkId(),p.documentId(),p.version(),p.url(),p.title(),start,start+quote.length(),quote);
     }
 
-    private static boolean approved(JsonNode review, Answer answer) {
+    static boolean approved(JsonNode review, Status status, int count) {
         var verdict = string(review,"verdict",20);
-        if (!answer.status().name().equals(verdict)) return false;
-        int count = answer.points().size();
+        if (!status.name().equals(verdict)) return false;
         if (count == 0) {
             fields(review, "verdict");
             return true;
@@ -203,22 +205,22 @@ public class DocumentRagService {
         return seen.size() == count;
     }
 
-    private static String string(JsonNode obj,String key,int max) {
+    static String string(JsonNode obj,String key,int max) {
         var n = obj.path(key);
         require(n.isString() && n.asString().length() <= max);
         ConsultationInputPrivacy.requireSafe(n.asString());
         return n.asString();
     }
-    private static JsonNode array(JsonNode obj,String key,int max) {
+    static JsonNode array(JsonNode obj,String key,int max) {
         var n = obj.path(key);
         require(n.isArray() && n.size() <= max);
         return n;
     }
-    private static void fields(JsonNode n,String... names) {
+    static void fields(JsonNode n,String... names) {
         require(n != null && n.isObject() && n.size() == names.length);
         for (String name : names) require(n.has(name));
     }
-    private static void require(boolean ok) {
+    static void require(boolean ok) {
         if (!ok) throw new IllegalArgumentException("Invalid document RAG response");
     }
 }

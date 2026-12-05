@@ -91,6 +91,8 @@ public final class DocumentHybridScenario {
                 return;
             }
             var security=SecurityContextHolder.getContext();
+            GuidanceSessionScenario.run(app,peer,() -> ragRights("01-bridge",false,false),
+                    () -> ragRights("01-bridge",true,true));
             var scenario=new DocumentRagScenario(app,peer,labels);
             scenario.run(resource("search-cases.tsv"), () -> {
                 SecurityContextHolder.setContext(security);

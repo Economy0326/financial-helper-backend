@@ -20,6 +20,7 @@ class DocumentRagEvidence {
     record ModelPassage(String id, int rank, String title, int version, LocalDate published,
                         String section, Span body, List<Span> tableContext) {}
     record Evidence(ModelPassage model, DocumentHybridSearch.Passage source, UUID usageReview) {}
+    record Reference(UUID chunk, String fingerprint, UUID permission) {}
     private final JdbcTemplate db;
     private final DocumentSearchCorpus corpus;
     private final JsonMapper json;
@@ -28,6 +29,30 @@ class DocumentRagEvidence {
         this.db = db;
         this.corpus = corpus;
         this.json = json;
+    }
+
+    Reference reference(Evidence evidence) {
+        return new Reference(evidence.source().chunkId(), com.financialhelper.source.SourceHashing.sha256(
+                json.writeValueAsString(evidence.source())), evidence.usageReview());
+    }
+
+    /** Revalidate the entire basis, including sources used only for choices or a negative answer. */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public boolean current(List<Reference> references) {
+        if (references.isEmpty()) return true;
+        UUID index = db.queryForObject("select active_id from document_search_pointer where singleton",UUID.class);
+        if (index == null) return false;
+        var members = corpus.read(index,references.stream().map(Reference::chunk).distinct().toList());
+        for (var reference : references) {
+            var member = members.get(reference.chunk());
+            if (member == null || !reference.fingerprint().equals(member.fingerprint())
+                    || !reference.permission().equals(member.usage())) return false;
+            if (!Boolean.TRUE.equals(db.queryForObject("""
+                    select exists(select from source_document_usage_review where id=?
+                      and string_to_array(allowed_scope,',') @> ARRAY['EXCERPT','EXTERNAL_AI'])
+                    """,Boolean.class,member.usage()))) return false;
+        }
+        return true;
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)

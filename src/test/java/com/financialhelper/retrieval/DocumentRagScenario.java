@@ -13,6 +13,7 @@ import static com.financialhelper.retrieval.DocumentRagService.Status.*;
 final class DocumentRagScenario {
     private final DocumentRagService service;
     private final DocumentHybridSearch search;
+    private final GuidanceSessions guidance;
     private final DocumentRagLoopback peer;
     private final Map<UUID,String> labels;
     private int calls;
@@ -22,6 +23,7 @@ final class DocumentRagScenario {
     DocumentRagScenario(ApplicationContext app,DocumentRagLoopback peer,Map<UUID,String> labels) {
         service=app.getBean(DocumentRagService.class);
         search=app.getBean(DocumentHybridSearch.class);
+        guidance=app.getBean(GuidanceSessions.class);
         this.peer=peer;
         this.labels=labels;
     }
@@ -109,11 +111,11 @@ final class DocumentRagScenario {
             });
         }
         regrant.run();
-        runCase("replace-during-review",null,QUESTION,STALE,2,i->{
+        GuidanceSessionScenario.checkReplacement(guidance,peer,() -> runCase("replace-during-review",null,QUESTION,STALE,2,i->{
             if (!i.has("draft")) return grounded(i,false);
             replace.run();
             return review("FULL",1);
-        });
+        }));
         System.out.println("VERIFIED native loopback HTTP total="+calls+" provider=0");
     }
 }

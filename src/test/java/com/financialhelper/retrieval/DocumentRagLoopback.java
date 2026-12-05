@@ -16,6 +16,8 @@ final class DocumentRagLoopback implements AutoCloseable {
     static final JsonMapper JSON = JsonMapper.builder().build();
     final List<JsonNode> formats = new CopyOnWriteArrayList<>();
     final List<JsonNode> requests = new CopyOnWriteArrayList<>();
+    final List<Integer> requestBytes = new CopyOnWriteArrayList<>();
+    final List<Integer> outputBytes = new CopyOnWriteArrayList<>();
     private volatile Function<JsonNode,Object> script;
     private volatile Throwable failure;
     private Map<String,Object> fixtureUsage;
@@ -24,7 +26,9 @@ final class DocumentRagLoopback implements AutoCloseable {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
         server.createContext("/model", exchange -> {
             try (exchange) {
-                var envelope = JSON.readTree(exchange.getRequestBody());
+                var bytesIn = exchange.getRequestBody().readAllBytes();
+                requestBytes.add(bytesIn.length);
+                var envelope = JSON.readTree(bytesIn);
                 var messages = envelope.get("messages");
                 var input = JSON.readTree(messages.get(1).get("content").asString());
                 requests.add(input);
@@ -41,9 +45,11 @@ final class DocumentRagLoopback implements AutoCloseable {
                             "document RAG completion budget");
                     var format = envelope.path("response_format");
                     var schema = format.path("json_schema");
+                    String name = input.has("draft") ? "document_review" : input.has("selections")
+                            ? (input.get("selections").isEmpty() ? "guidance_initial" : "guidance_final") : "document_answer";
                     if (!"json_schema".equals(format.path("type").asString(""))
                             || !schema.path("strict").asBoolean()
-                            || !(input.has("draft") ? "document_review" : "document_answer").equals(schema.path("name").asString())
+                            || !name.equals(schema.path("name").asString())
                             || !schema.path("schema").path("properties").path("result").path("anyOf").isArray()
                             || !messages.get(0).get("content").asString().contains("JSON")) {
                         exchange.sendResponseHeaders(400,-1);
@@ -64,6 +70,7 @@ final class DocumentRagLoopback implements AutoCloseable {
                 }
                 String content = output instanceof String s ? s : JSON.writeValueAsString(
                         input.has("passages") ? Map.of("result", output) : output);
+                outputBytes.add(content.getBytes(java.nio.charset.StandardCharsets.UTF_8).length);
                 var replyBody = new LinkedHashMap<String,Object>();
                 replyBody.put("choices",List.of(Map.of("finish_reason","stop","message",Map.of("content",content))));
                 if (fixtureUsage != null) replyBody.put("usage",fixtureUsage);
@@ -81,6 +88,8 @@ final class DocumentRagLoopback implements AutoCloseable {
     void respond(Function<JsonNode,Object> script) {
         requests.clear();
         formats.clear();
+        requestBytes.clear();
+        outputBytes.clear();
         this.script = script;
     }
     void calls(int count) {
@@ -90,7 +99,8 @@ final class DocumentRagLoopback implements AutoCloseable {
         if (count == 2) {
             var second = requests.getLast();
             check(second.has("draft"),"review second");
-            for (String key : List.of("previousUserQuestion","question","passages"))
+            String context = requests.getFirst().has("selections") ? "selections" : "previousUserQuestion";
+            for (String key : List.of(context,"question","passages"))
                 check(requests.getFirst().get(key).equals(second.get(key)),"review input " + key);
         }
     }
