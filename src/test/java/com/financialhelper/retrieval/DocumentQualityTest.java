@@ -51,9 +51,16 @@ class DocumentQualityTest {
                 if (entry.getKey().equals("OUTPUT_LIMIT")) assertThat(seen.fields).containsEntry("finishReason","length");
                 peer.calls(1);
             }
+            peer.respond(i -> new DocumentRagLoopback.HttpReply(200,REQUEST_ID,"{"+USAGE+
+                    ",\"choices\":[{\"finish_reason\":\"stop\",\"message\":{\"refusal\":\"declined\",\"content\":\"{}\"}}]}"));
+            var refusal = new RagChatTransport.Observation();
+            assertThatThrownBy(() -> transport.exchange("test",Map.of(),refusal,DocumentResponseFormat.REVIEW))
+                    .hasMessage("ABNORMAL_COMPLETION");
+            assertThat(refusal.usage.inputTokens()).isEqualTo(20);
             peer.respond(i -> Map.of("verdict","REJECT"));
             var seen = new RagChatTransport.Observation();
             assertThat(transport.exchange("test",Map.of(),seen).content()).contains("REJECT");
+            assertThat(peer.formats.getFirst().path("type").asString()).isEqualTo("json_object");
             assertThat(seen.fields).containsEntry("usageStatus","MISSING").doesNotContainKey("failure");
         }
     }

@@ -54,6 +54,27 @@ class DocumentRagServiceTest {
         assertThat(citation.chunkId()).isEqualTo(passage.chunkId());
         assertThat(citation.url()).isEqualTo(passage.url());
         peer.calls(2);
+        var generation = peer.formats.getFirst().at("/json_schema/schema/properties/result/anyOf");
+        assertThat(generation.size()).isEqualTo(4);
+        for (var variant : generation) {
+            var properties = variant.get("properties");
+            assertThat(variant.get("additionalProperties").asBoolean()).isFalse();
+            assertThat(variant.get("required").size()).isEqualTo(properties.size());
+            switch (properties.at("/status/enum/0").asString()) {
+                case "PARTIAL" -> {
+                    assertThat(properties.at("/missing/type").asString()).isEqualTo("array");
+                    assertThat(properties.at("/missing/items/type").asString()).isEqualTo("string");
+                    assertThat(properties.at("/points/items/properties/citations/items/required").size()).isEqualTo(2);
+                }
+                case "FULL" -> assertThat(properties.propertyNames()).containsExactlyInAnyOrder("status","points");
+                case "INSUFFICIENT" -> assertThat(properties.propertyNames()).containsExactly("status");
+                case "CLARIFICATION" -> assertThat(properties.at("/clarification/type").asString()).isEqualTo("string");
+                default -> throw new AssertionError("unknown status");
+            }
+        }
+        var review = peer.formats.getLast().at("/json_schema/schema/properties/result/anyOf");
+        assertThat(review.get(0).at("/properties/checkedPoints/items/type").asString()).isEqualTo("integer");
+        assertThat(review.get(1).get("properties").propertyNames()).containsExactly("verdict");
         verify(search,times(1)).search(Q,5);
         assertThat(peer.requests.toString()).doesNotContainIgnoringCase("json");
         assertThat(peer.requests.toString()).doesNotContain(passage.url(),passage.chunkId().toString(),
@@ -136,7 +157,7 @@ class DocumentRagServiceTest {
                 "clarification","어느 교환권을 말씀하시나요?"));
         assertThat(answer(null,"그 이용권은 어디서 쓰나요?",true).status()).isEqualTo(CLARIFICATION);
         peer.calls(2);
-        peer.respond(i -> i.has("draft") ? review("INSUFFICIENT") : "{\"status\":\"INSUFFICIENT\",\"points\":null}");
+        peer.respond(i -> i.has("draft") ? review("INSUFFICIENT") : Map.of("status","INSUFFICIENT"));
         assertThat(answer(null,"이용권의 환불 창구는 어디인가요?",true).status()).isEqualTo(INSUFFICIENT);
         peer.calls(2);
     }

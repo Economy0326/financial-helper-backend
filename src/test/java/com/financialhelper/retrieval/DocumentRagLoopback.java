@@ -14,6 +14,7 @@ import java.util.function.Function;
 final class DocumentRagLoopback implements AutoCloseable {
     record HttpReply(int status, String requestId, String body) {}
     static final JsonMapper JSON = JsonMapper.builder().build();
+    final List<JsonNode> formats = new CopyOnWriteArrayList<>();
     final List<JsonNode> requests = new CopyOnWriteArrayList<>();
     private volatile Function<JsonNode,Object> script;
     private volatile Throwable failure;
@@ -27,12 +28,18 @@ final class DocumentRagLoopback implements AutoCloseable {
                 var messages = envelope.get("messages");
                 var input = JSON.readTree(messages.get(1).get("content").asString());
                 requests.add(input);
+                formats.add(envelope.get("response_format"));
                 check(messages.size()==2 && messages.get(0).get("role").asString().equals("system")
                         && messages.get(1).get("role").asString().equals("user") && !envelope.has("tools"),"message roles");
                 if (input.has("passages")) {
                     check(envelope.path("n").asInt() == 1 && envelope.path("max_completion_tokens").asInt() == 800,
                             "document RAG completion budget");
-                    if (!"json_object".equals(envelope.path("response_format").path("type").asString(""))
+                    var format = envelope.path("response_format");
+                    var schema = format.path("json_schema");
+                    if (!"json_schema".equals(format.path("type").asString(""))
+                            || !schema.path("strict").asBoolean()
+                            || !(input.has("draft") ? "document_review" : "document_answer").equals(schema.path("name").asString())
+                            || !schema.path("schema").path("properties").path("result").path("anyOf").isArray()
                             || !messages.get(0).get("content").asString().contains("JSON")) {
                         exchange.sendResponseHeaders(400,-1);
                         return;
@@ -50,7 +57,8 @@ final class DocumentRagLoopback implements AutoCloseable {
                     exchange.sendResponseHeaders(503,-1);
                     return;
                 }
-                String content = output instanceof String s ? s : JSON.writeValueAsString(output);
+                String content = output instanceof String s ? s : JSON.writeValueAsString(
+                        input.has("passages") ? Map.of("result", output) : output);
                 var replyBody = new LinkedHashMap<String,Object>();
                 replyBody.put("choices",List.of(Map.of("finish_reason","stop","message",Map.of("content",content))));
                 if (fixtureUsage != null) replyBody.put("usage",fixtureUsage);
@@ -67,6 +75,7 @@ final class DocumentRagLoopback implements AutoCloseable {
     void fixtureUsage(Map<String,Object> usage) { fixtureUsage = Map.copyOf(usage); }
     void respond(Function<JsonNode,Object> script) {
         requests.clear();
+        formats.clear();
         this.script = script;
     }
     void calls(int count) {
@@ -81,12 +90,19 @@ final class DocumentRagLoopback implements AutoCloseable {
         }
     }
     static Object draft(String status,List<?> points,List<String> missing,String question) {
-        return Map.of("status",status,"points",points,"missing",missing,"clarification",question);
+        var fields = new LinkedHashMap<String,Object>();
+        fields.put("status",status);
+        if (!points.isEmpty()) fields.put("points",points);
+        if (!missing.isEmpty()) fields.put("missing",missing);
+        if (!question.isEmpty()) fields.put("clarification",question);
+        return fields;
     }
     static Object point(String id,String quote,String explanation) {
         return Map.of("explanation",explanation,"citations",List.of(Map.of("id",id,"quote",quote)));
     }
     static Object review(String verdict, Integer... points) {
+        if (points.length == 0 && Set.of("REJECT","INSUFFICIENT","CLARIFICATION").contains(verdict))
+            return Map.of("verdict",verdict);
         return Map.of("verdict",verdict,"checkedPoints",List.of(points));
     }
     static void check(boolean ok,String message) { if (!ok) throw new AssertionError(message); }

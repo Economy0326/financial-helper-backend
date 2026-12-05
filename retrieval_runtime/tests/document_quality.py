@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "src/test/resources/document-quality"
 REPORTS = ROOT / "build/reports/document-hybrid"
 RUBRIC = DATA / "rubric.json"
-MANIFEST = DATA / "freeze.sha256"
+MANIFEST = DATA / "freeze-5e.sha256"
 FLAGS = ("unsupported", "number_period_rate", "condition_exception", "table", "effective_date", "clarification_inappropriate")
 NORMAL = {"FULL", "PARTIAL", "INSUFFICIENT", "CLARIFICATION"}
 MODEL = "gpt-5.4-mini-2026-03-17"
@@ -130,9 +130,9 @@ def configure(argv):
     for name in ("requests", "calls", "tokens", "cents"):
         parser.add_argument("--max-"+name, type=int)
     args = parser.parse_args(argv)
-    manifest = DATA.with_name("document-quality-5d")/"freeze.sha256" if args.study_5d else MANIFEST
-    if args.study_5d and fingerprint(manifest) != STUDY_FREEZE:
-        parser.error("Unexpected 5-D protocol")
+    manifest = DATA.with_name("document-quality-5d")/"freeze-5e.sha256" if args.study_5d else MANIFEST
+    if args.study_5d and args.paid_synthetic and fingerprint(manifest) != STUDY_FREEZE:
+        parser.error("No paid approval for this structured response protocol")
     for line in manifest.read_text("utf8").splitlines():
         digest, filename = line.split("  ")
         if hashlib.sha256((ROOT/filename).read_bytes().replace(b"\r\n", b"\n")).hexdigest() != digest:
@@ -145,7 +145,7 @@ def configure(argv):
     env = {"QUALITY_CASES": str(manifest.parent/"rubric.json"), "QUALITY_MODE": "loopback",
            "QUALITY_SPLIT":args.split, "QUALITY_TRACK":args.track}
     if args.study_5d:
-        env.update(QUALITY_PROTOCOL="5-D",QUALITY_MANIFEST=STUDY_FREEZE)
+        env.update(QUALITY_PROTOCOL="5-E",QUALITY_MANIFEST=fingerprint(manifest))
     for key, ceiling in ceilings.items():
         value = getattr(args, "max_"+key)
         if value is None and not args.paid_synthetic:
@@ -260,6 +260,23 @@ def stage(r):
         return "PUBLISHED" if r["final"]["reviewed"] else "LOCAL"
     if "A" not in r:
         return "PRECHECK_"+status
+    if status == "INVALID_RESPONSE" and "reviewWire" in r:
+        wire = r["reviewWire"]
+        v = r.get("review")
+        if not isinstance(wire,dict) or set(wire)!={"result"} or wire["result"]!=v or not isinstance(v,dict):
+            return "POSTCHECK_INVALID_RESPONSE"
+        verdict = v.get("verdict")
+        if verdict == "REJECT" and set(v)=={"verdict"}:
+            return "SEMANTIC_REJECTION"
+        if verdict in ("INSUFFICIENT","CLARIFICATION") and set(v)=={"verdict"} and verdict!=r["A"]["status"]:
+            return "VERDICT_MISMATCH"
+        checked = v.get("checkedPoints")
+        count = len(r["A"].get("points") or [])
+        if (verdict in ("FULL","PARTIAL") and set(v)=={"verdict","checkedPoints"}
+                and isinstance(checked,list) and 0<len(checked)<=8 and all(type(n) is int for n in checked)
+                and sorted(checked)==list(range(1,count+1)) and verdict!=r["A"]["status"]):
+            return "VERDICT_MISMATCH"
+        return "POSTCHECK_INVALID_RESPONSE"
     if status == "INVALID_RESPONSE" and r.get("review") in ({"verdict":"REJECT","coverage":[]}, {"verdict":"REJECT","checkedPoints":[]}):
         return "SEMANTIC_REJECTION"
     v=r.get("review")

@@ -13,7 +13,7 @@ import static com.financialhelper.retrieval.DocumentRagService.Status.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
-/** Recorded synthetic model content and source spans, replayed through the real HTTP transport. */
+/** Historical synthetic decisions and source spans, with wire adaptation explicitly separated. */
 class DocumentRagReplayTest {
     @Test void replayRecordedDraftsAndDistinguishHistoricalReviewsFromNewContractFixtures() throws Exception {
         var cases = new HashMap<String,JsonNode>();
@@ -41,8 +41,19 @@ class DocumentRagReplayTest {
                 when(search.search(anyString(),eq(5))).thenReturn(result);
                 when(reader.read(result)).thenReturn(evidence);
                 var generation = row.get("generation");
+                // The exact historical wire object has no result wrapper.
+                peer.respond(i -> generation.toString());
+                assertThat(service.answer(request).status()).isEqualTo(INVALID_RESPONSE);
+                peer.calls(1);
+                var adapted = JSON.createObjectNode().put("status",generation.get("status").asString());
+                for (String field : switch (generation.get("status").asString()) {
+                    case "FULL" -> List.of("points");
+                    case "PARTIAL" -> List.of("points","missing");
+                    case "CLARIFICATION" -> List.of("clarification");
+                    default -> List.<String>of();
+                }) adapted.set(field,generation.get(field));
                 if (row.has("review")) {
-                    peer.respond(i -> i.has("draft") ? row.get("review") : generation);
+                    peer.respond(i -> i.has("draft") ? row.get("review") : adapted);
                     assertThat(service.answer(request).status()).as("old review schema: %s",id).isEqualTo(INVALID_RESPONSE);
                     peer.calls(2);
                     historicalPairs++;
@@ -54,8 +65,8 @@ class DocumentRagReplayTest {
                 var points = new Integer[generation.path("points").size()];
                 Arrays.setAll(points, i -> i+1);
                 peer.respond(input -> {
-                    if (!input.has("draft")) return generation;
-                    assertThat(input.get("draft")).isEqualTo(generation);
+                    if (!input.has("draft")) return adapted;
+                    assertThat(input.get("draft")).isEqualTo(adapted);
                     if (id.equals("Q21")) assertThat(input.get("passages").toString()).contains("별도 자격 확인");
                     return reject ? review("REJECT") : review(status.name(),points);
                 });
@@ -69,6 +80,35 @@ class DocumentRagReplayTest {
             }
             assertThat(scenarios).isEqualTo(51);
             assertThat(historicalPairs).isEqualTo(38);
+        }
+    }
+
+    @Test void recorded5dFormatFaultsRemainBlockedInsideTheNewEnvelope() throws Exception {
+        try (var lines = new BufferedReader(new InputStreamReader(Objects.requireNonNull(
+                getClass().getResourceAsStream("/document-rag-replay/5d-format.jsonl")), StandardCharsets.UTF_8));
+             var peer = new DocumentRagLoopback()) {
+            var corpus = JSON.readTree(lines.readLine());
+            int count = 0;
+            for (String line; (line = lines.readLine()) != null;) {
+                var row = JSON.readTree(line);
+                var search = mock(DocumentHybridSearch.class);
+                var reader = mock(DocumentRagEvidence.class);
+                var evidence = evidence(corpus,row.get("offered"));
+                var result = new DocumentHybridSearch.Result(UUID.randomUUID(),List.of(),List.of(),
+                        evidence.stream().map(DocumentRagEvidence.Evidence::source).toList(),0,0,0);
+                when(search.search(anyString(),eq(5))).thenReturn(result);
+                when(reader.read(result)).thenReturn(evidence);
+                var service = new DocumentRagService(search,reader,new RagChatTransport(peer.endpoint(),"fixture","fixture"),JSON);
+                var question = new DocumentRagService.Request(null,"합성 문서 안내",true);
+                var recorded = row.get("generation");
+                for (Object wire : List.of(recorded.toString(), recorded)) {
+                    peer.respond(i -> wire);
+                    assertThat(service.answer(question).status()).as(row.get("id").asString()).isEqualTo(INVALID_RESPONSE);
+                    peer.calls(1);
+                }
+                count++;
+            }
+            assertThat(count).isEqualTo(8);
         }
     }
 

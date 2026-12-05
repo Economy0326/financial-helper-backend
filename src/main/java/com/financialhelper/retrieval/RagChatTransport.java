@@ -59,6 +59,10 @@ class RagChatTransport {
         return exchange(instructions, payload).content();
     }
 
+    String complete(String instructions, Map<String, ?> payload, Map<String, ?> format) throws IOException {
+        return exchange(instructions, payload, new Observation(), format).content();
+    }
+
     record Completion(String content, Integer inputTokens, Integer outputTokens, Integer cachedInputTokens) {}
 
     // One observation per exchange. Only explicitly permitted protocol metadata leaves the transport.
@@ -84,11 +88,16 @@ class RagChatTransport {
     }
 
     Completion exchange(String instructions, Map<String, ?> payload, Observation observation) throws IOException {
+        return exchange(instructions, payload, observation, Map.of("type", "json_object"));
+    }
+
+    Completion exchange(String instructions, Map<String, ?> payload, Observation observation,
+                        Map<String, ?> responseFormat) throws IOException {
         var fields = observation.fields;
         fields.put("startedAt",Instant.now().toString());
         long start = System.nanoTime();
         try {
-            return send(instructions,payload,observation);
+            return send(instructions,payload,observation,responseFormat);
         } catch (IOException failure) {
             if (failure instanceof InterruptedIOException) fields.put("networkError","TIMEOUT");
             else if (failure instanceof UnknownHostException) fields.put("networkError","DNS");
@@ -108,13 +117,13 @@ class RagChatTransport {
         }
     }
 
-    private Completion send(String instructions, Map<String, ?> payload, Observation observation) throws IOException {
+    private Completion send(String instructions, Map<String, ?> payload, Observation observation, Map<String, ?> responseFormat) throws IOException {
         String input = JSON.writeValueAsString(payload);
         observation.fields.put("mentionsJson",instructions.toLowerCase(Locale.ROOT).contains("json")
                 || input.toLowerCase(Locale.ROOT).contains("json"));
         if (input.length() > 12_000) throw new IllegalArgumentException("RAG input exceeds budget");
         var body = Map.of("model", model, "max_completion_tokens", 800, "n", 1,
-                "response_format", Map.of("type", "json_object"), "messages", List.of(
+                "response_format", responseFormat, "messages", List.of(
                 Map.of("role", "system", "content", instructions), Map.of("role", "user", "content", input)));
         var request = new Request.Builder().url(endpoint.toString()).header("Authorization", "Bearer " + key)
                 .tag(AtomicBoolean.class, new AtomicBoolean())

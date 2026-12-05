@@ -48,7 +48,9 @@ def verify(base, quality=None):
     java_only = {}
     if quality:
         env["VERIFY_DOCUMENT_RAG"] = "1"
-        shutil.copytree(Path(quality["QUALITY_CASES"]).parent,output/"protocol")
+        protocol_dir = Path(quality["QUALITY_CASES"]).parent
+        shutil.copytree(protocol_dir,output/"protocol")
+        shutil.copyfile(protocol_dir/"freeze-5e.sha256",output/"protocol/freeze.sha256")
         java_only = quality | {"QUALITY_CASES":str(output/"protocol/rubric.json")}
         (output/"run.json").write_text(json.dumps({k:v for k,v in quality.items()
                 if k.startswith("QUALITY_") and k!="QUALITY_CASES"},indent=2),encoding="utf8")

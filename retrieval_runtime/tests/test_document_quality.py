@@ -34,9 +34,9 @@ class DocumentQualityContracts(unittest.TestCase):
                 configure(opts+["--approve-manifest",JSON_REVIEW_FREEZE])
             with self.assertRaises(SystemExit):
                 configure(opts+["--approve-manifest",STUDY_FREEZE,"--max-calls","77"])
-            cfg=configure(opts+["--approve-manifest",STUDY_FREEZE])
-            self.assertEqual(cfg["QUALITY_MAX_CALLS"],"76")
-            self.assertNotIn("QUALITY_PARENT",cfg)
+            for digest in (STUDY_FREEZE, env["QUALITY_MANIFEST"]):
+                with self.assertRaises(SystemExit):
+                    configure(opts+["--approve-manifest",digest])
 
     def test_scripted_followup_requires_successful_first_turn(self):
         from document_quality import study_metrics
@@ -58,8 +58,9 @@ class DocumentQualityContracts(unittest.TestCase):
         self.assertEqual(fingerprint(historical), JSON_REVIEW_FREEZE)
         old = historical.read_text("ascii")
         service = ROOT/"src/main/java/com/financialhelper/retrieval/DocumentRagService.java"
-        self.assertEqual(MANIFEST.read_text("ascii"), old.replace(
-            "eef93b21357f853da39b903247eef195e094728d0966a671212b8018e8730655", fingerprint(service)))
+        self.assertEqual(MANIFEST.with_name("freeze.sha256").read_text("ascii"), old.replace(
+            "eef93b21357f853da39b903247eef195e094728d0966a671212b8018e8730655", "df17874ccafa1865a8dbe47a901a6b2195090c58fe4a8f86d0bcb50e80e63a7e"))
+        self.assertIn(fingerprint(service), MANIFEST.read_text("ascii"))
         for digest in (JSON_REVIEW_FREEZE, fingerprint(MANIFEST)):
             options = ["--quality","--paid-synthetic","--approve-manifest",digest]
             for key,cap in PAID_LIMITS.items():
@@ -72,6 +73,7 @@ class DocumentQualityContracts(unittest.TestCase):
             root = Path(tmp)
             prior = root/"build/reports/document-hybrid/first"
             shutil.copytree(RUBRIC.parent,prior/"protocol")
+            shutil.copyfile(MANIFEST, prior/"protocol/freeze.sha256")
             config = {"QUALITY_MODE":"approved-synthetic","QUALITY_SPLIT":"all","QUALITY_TRACK":"all",
                       **{"QUALITY_MAX_"+k.upper():str(v) for k,v in PAID_LIMITS.items()}}
             save(prior/"run.json",config)
@@ -90,7 +92,7 @@ class DocumentQualityContracts(unittest.TestCase):
                              "QUALITY_PRIOR_TOKENS":"2462","QUALITY_PRIOR_NANO_USD":"2221500"})
             receipt_path = root/"receipt.json"
             save(receipt_path,receipt)
-            options = ["--quality","--paid-synthetic","--approve-manifest",fingerprint(RUBRIC.parent/"freeze.sha256"),
+            options = ["--quality","--paid-synthetic","--approve-manifest",fingerprint(MANIFEST),
                        "--resume-from",str(prior),"--reconciliation",str(receipt_path)]
             for key,cap in PAID_LIMITS.items():
                 options += ["--max-"+key,str(cap)]
@@ -134,8 +136,8 @@ class DocumentQualityContracts(unittest.TestCase):
             self.assertEqual(fingerprint(pairs),digest)
 
             # Exercise the cross-protocol route with a receipt bound to synthetic attempts.
-            old_manifest = MANIFEST.read_text("utf8").replace(
-                fingerprint(ROOT/"src/main/java/com/financialhelper/retrieval/DocumentRagService.java"),
+            old_manifest = MANIFEST.with_name("freeze-5b.sha256").read_text("utf8").replace(
+                "eef93b21357f853da39b903247eef195e094728d0966a671212b8018e8730655",
                 "24470a38a49345f9369a5c1d63b6f3d32c1f340a8dfcb8cd05047fe464d62060")
             (prior/"protocol/freeze.sha256").write_text(old_manifest,"utf8")
             self.assertEqual(fingerprint(prior/"protocol/freeze.sha256"),ORIGINAL_FREEZE)
@@ -202,6 +204,10 @@ class DocumentQualityContracts(unittest.TestCase):
         row = {"A":{"status":"PARTIAL"},"final":{"status":"INVALID_RESPONSE"}}
         self.assertEqual(stage(row|{"review":{"verdict":"REJECT","checkedPoints":[]}}),"SEMANTIC_REJECTION")
         self.assertEqual(stage(row|{"review":{"verdict":"PARTIAL","checkedPoints":[99]}}),"POSTCHECK_INVALID_RESPONSE")
+        for decision, expected in (({"verdict":"REJECT"},"SEMANTIC_REJECTION"),
+                                   ({"verdict":"CLARIFICATION"},"VERDICT_MISMATCH"),
+                                   ({"verdict":"REJECT","checkedPoints":[]},"POSTCHECK_INVALID_RESPONSE")):
+            self.assertEqual(stage(row|{"reviewWire":{"result":decision},"review":decision}),expected)
 
     def test_zero_denominator_and_uncertain_grades(self):
         self.assertIsNone(rate(0,0)["rate"])
