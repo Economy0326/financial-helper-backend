@@ -39,7 +39,8 @@ class GuidanceTurn {
             빠진 요구 또는 근거 없는 사실·순서·인과를 승인하지 않는다. 자연스러운 의역과 정확한 부분 설명은 허용한다.
             missing의 보류 범위, 아무 사실도 제공할 수 없는 상태의 타당성을 확인한다. 최초 질문 세트의 필요성·중복·선택지·개인정보도 검토한다.
             이미 제공된 정보를 묻거나, 문서에 없는 내용을 사용자에게 해결하도록 하거나, 후속에서 다시 질문하면 거절한다.
-            초안 전체가 타당할 때만 동일 상태 verdict를 쓰고 FULL·PARTIAL에서는 확인한 모든 블록의 번호를 1부터 checkedPoints에 한 번씩 적는다.
+            안내문의 상태와 선택형 질문을 각각 검토한다. 필요한 질문이 있어도 안내문의 상태는 그대로다.
+            둘 다 타당할 때만 초안과 동일한 verdict를 쓰고 FULL·PARTIAL에서는 확인한 모든 블록의 번호를 1부터 checkedPoints에 한 번씩 적는다.
             하나라도 부적절하면 REJECT한다. 새로운 사실이나 질문을 작성하지 않는다.
             """;
     private final DocumentHybridSearch search;
@@ -88,7 +89,7 @@ class GuidanceTurn {
         input.put("draft",draft);
         require(json.writeValueAsString(input).length()<=12000);
         check(basis,ownsAttempt);
-        var review=result(model.complete(REVIEW,input,DocumentResponseFormat.REVIEW));
+        var review=result(model.complete(REVIEW,input,DocumentResponseFormat.guidanceReview(parsed.guide().status())));
         require(approved(review,parsed.guide().status(),parsed.guide().blocks().size()));
         check(basis,ownsAttempt);
         return new Verified(parsed,basis);

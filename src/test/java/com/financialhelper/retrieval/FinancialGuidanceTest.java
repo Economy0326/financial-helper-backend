@@ -83,6 +83,36 @@ class FinancialGuidanceTest {
         peer.calls(2);
     }
 
+    @ParameterizedTest @ValueSource(strings={"FULL","PARTIAL","INSUFFICIENT"})
+    void reviewCanOnlyConfirmTheDraftWithItsQuestionsOrRejectIt(String status) throws Exception {
+        var draft = full("기본 한도는 500만 원입니다.");
+        draft.put("status",status);
+        draft.set("questions",insufficient(1).get("questions"));
+        if (status.equals("PARTIAL")) draft.set("missing",JSON.valueToTree(List.of("기간은 확인할 수 없습니다.")));
+        if (status.equals("INSUFFICIENT")) draft.remove("blocks");
+        var approval = status.equals("INSUFFICIENT") ? review(status) : review(status,1);
+        peer.respond(input -> input.has("draft") ? approval : draft);
+        var verified = initial();
+        peer.calls(2);
+        assertThat(verified.draft().questions()).hasSize(1);
+        var schema = peer.formats.getLast().at("/json_schema/schema");
+        for (var verdict : List.of("FULL","PARTIAL","INSUFFICIENT","CLARIFICATION","REJECT")) {
+            var response = switch (verdict) {
+                case "FULL","PARTIAL" -> review(verdict,1);
+                default -> review(verdict);
+            };
+            assertThat(DocumentReasoningStudy.matches(schema,JSON.valueToTree(Map.of("result",response))))
+                    .as("verdict %s for draft %s",verdict,status)
+                    .isEqualTo(verdict.equals(status) || verdict.equals("REJECT"));
+        }
+    }
+
+    @Test void unexpectedClarificationVerdictCannotReleaseTheDraft() {
+        peer.respond(input -> input.has("draft") ? review("CLARIFICATION") : insufficient(1));
+        assertThatThrownBy(this::initial).isInstanceOf(IllegalArgumentException.class);
+        peer.calls(2);
+    }
+
     @ParameterizedTest @ValueSource(strings={"six","duplicate-question","duplicate-option","wrong-type",
             "missing-option","invented-id","html","invalid-alias","invalid-quote","ragged-table","extra-set"})
     void invalidDraftIsBlockedBeforeReview(String fault) {

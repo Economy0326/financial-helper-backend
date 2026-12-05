@@ -17,12 +17,29 @@ final class DocumentResponseFormat {
             object(Map.of("status", values("INSUFFICIENT"))),
             object(Map.of("status", values("CLARIFICATION"), "clarification", TEXT))));
 
-    static final Map<String, ?> REVIEW = format("document_review", List.of(
-            object(Map.of("verdict", values("FULL", "PARTIAL"),
-                    "checkedPoints", array(Map.of("type", "integer"), 1, 8))),
+    private static final String REVIEW_NAME = "document_review";
+    static final Map<String, ?> REVIEW = format(REVIEW_NAME, List.of(
+            checkedVerdict("FULL", "PARTIAL"),
             object(Map.of("verdict", values("CLARIFICATION", "INSUFFICIENT", "REJECT")))));
 
     private DocumentResponseFormat() {}
+
+    static Map<String, ?> guidanceReview(DocumentRagService.Status draftStatus) {
+        var approval = switch (draftStatus) {
+            case FULL, PARTIAL -> checkedVerdict(draftStatus.name());
+            case INSUFFICIENT -> object(Map.of("verdict", values(draftStatus.name())));
+            default -> throw new IllegalArgumentException("Invalid guidance draft status");
+        };
+        return format(REVIEW_NAME, List.of(approval, object(Map.of("verdict", values("REJECT")))));
+    }
+
+    private static Map<String, ?> checkedVerdict(String... statuses) {
+        return object(Map.of("verdict", values(statuses), "checkedPoints", array(Map.of("type", "integer"), 1, 8)));
+    }
+
+    static boolean isReview(Map<String, ?> format) {
+        return format.get("json_schema") instanceof Map<?, ?> schema && REVIEW_NAME.equals(schema.get("name"));
+    }
 
     static Map<String, ?> format(String name, List<Map<String, ?>> variants) {
         return Map.of("type", "json_schema", "json_schema", Map.of("name", name, "strict", true,
