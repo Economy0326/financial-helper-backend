@@ -67,7 +67,7 @@ public final class DocumentHybridScenario {
         var names=List.of("01-bridge","02-harbor","03-orbit","04-forest","05-lamp","06-wave");
         for (String name:names) register(name,name,true);
         register("07-private","05-lamp",false);
-        boolean pairedStudy = "5-E".equals(System.getenv("QUALITY_PROTOCOL"));
+        boolean pairedStudy = "6-A".equals(System.getenv("QUALITY_PROTOCOL"));
         if (pairedStudy) register("08-reed","08-reed",false);
         check(count("select count(*) from eligible_document_search_chunk")==19,"eligible");
         check(count("select count(*) from source_document_claim")==0,"no claims");

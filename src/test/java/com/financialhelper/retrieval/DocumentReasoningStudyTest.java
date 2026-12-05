@@ -7,9 +7,8 @@ import static org.assertj.core.api.Assertions.*;
 
 class DocumentReasoningStudyTest {
     @Test void previousPaidAuthorizationDoesNotAuthorizeNewWireInputs() {
-        assertThatThrownBy(() -> DocumentReasoningStudy.main(new String[]{"--paid-synthetic","--approve-manifest",
-                "c9a8f122e764ed768b13094cf3ae1c614ca53db9fbdddaa15c65c04b2ef8edce"}))
-                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(DocumentReasoningStudy::manifest)
+                .isInstanceOf(IllegalStateException.class).hasMessageStartingWith("Changed frozen file ");
     }
 
     @Test void reportsStructuralAdherenceIndependentlyOfSemanticVerdict() {

@@ -31,6 +31,11 @@ final class DocumentRagLoopback implements AutoCloseable {
                 formats.add(envelope.get("response_format"));
                 check(messages.size()==2 && messages.get(0).get("role").asString().equals("system")
                         && messages.get(1).get("role").asString().equals("user") && !envelope.has("tools"),"message roles");
+                if ("document_review".equals(envelope.path("response_format").path("json_schema").path("name").asString(""))) {
+                    check("low".equals(envelope.path("reasoning_effort").asString("")), "document review effort");
+                } else {
+                    check(!envelope.has("reasoning_effort"), "generation or legacy effort");
+                }
                 if (input.has("passages")) {
                     check(envelope.path("n").asInt() == 1 && envelope.path("max_completion_tokens").asInt() == 800,
                             "document RAG completion budget");

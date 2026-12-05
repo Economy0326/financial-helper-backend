@@ -89,7 +89,7 @@ final class DocumentQualityRun {
             if (!url.matches("https://fsc\\.go\\.kr/synthetic/(01-bridge|02-harbor|03-orbit|04-forest|05-lamp|06-wave|07-private|08-reed)")) throw new IllegalStateException("Unexpected corpus");
             if (!url.endsWith("07-private")) sources.put(url.substring(url.lastIndexOf('/')+1),rs.getString(2));
         });
-        boolean pairedStudy="5-E".equals(System.getenv("QUALITY_PROTOCOL"));
+        boolean pairedStudy="6-A".equals(System.getenv("QUALITY_PROTOCOL"));
         check(sources.size()==(pairedStudy?7:6) && sources.containsKey("08-reed")==pairedStudy,"synthetic corpus");
         var spans = new TreeMap<String,Object>();
         db.query("select id,source_start_offset,source_end_offset,representation_metadata_json from source_chunk",rs -> {
