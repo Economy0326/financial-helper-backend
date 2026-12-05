@@ -17,7 +17,7 @@ record DocumentHtmlText(String text, List<Block> blocks, String selector) {
     record Span(int start, int end) {
         String slice(String content) { return content.substring(start, end); }
     }
-    record Block(Span body, String section, List<Span> tableContext) {}
+    record Block(Span body, String section, List<Span> tableContext, boolean keepTogether) {}
 
     static DocumentHtmlText extract(String html) {
         if (html == null || html.isBlank() || html.length() > 2_000_000) throw unsupported();
@@ -27,9 +27,10 @@ record DocumentHtmlText(String text, List<Block> blocks, String selector) {
         root.select("nav,footer,script,style,[role=navigation],[role=contentinfo]").remove();
         if (!root.select("img,svg,canvas,figure,iframe,form,input,object,embed,video,audio,pre,noscript,"
                 + "[hidden],[aria-hidden=true],[style~=(?i)(display\\s*:\\s*none|visibility\\s*:\\s*hidden)],"
-                + "[aria-describedby]:not(table),a[href^=#],sup").isEmpty()) throw unsupported();
+                + "[aria-describedby]:not(table),a[href^=#]").isEmpty()) throw unsupported();
         var builder = new Builder(root);
         builder.children(root, 0);
+        if (!root.select("sup").isEmpty()) throw unsupported();
         String content = builder.text.toString();
         if (content.length() < 20 || content.indexOf('<') >= 0 || content.indexOf('\uFFFD') >= 0) throw unsupported();
         ConsultationInputPrivacy.requireSafe(content);
@@ -60,7 +61,7 @@ record DocumentHtmlText(String text, List<Block> blocks, String selector) {
         }
 
         private void paragraph(String value) {
-            if (!value.isBlank()) blocks.add(new Block(line(value), section(), List.of()));
+            if (!value.isBlank()) blocks.add(new Block(line(value), section(), List.of(), false));
         }
 
         private void children(Element parent, int depth) {
@@ -94,11 +95,59 @@ record DocumentHtmlText(String text, List<Block> blocks, String selector) {
                         }
                     }
                     case "table" -> table(e);
-                    case "p", "small", "aside", "span", "strong", "b", "em" -> paragraph(inline(e));
+                    case "p" -> paragraphWithNote(e);
+                    case "small", "aside", "span", "strong", "b", "em" -> paragraph(inline(e));
                     case "br", "hr" -> { }
                     default -> throw unsupported();
                 }
             }
+        }
+
+        private void paragraphWithNote(Element paragraph) {
+            var superscripts = paragraph.select("sup");
+            if (superscripts.isEmpty()) {
+                paragraph(inline(paragraph));
+                return;
+            }
+            if (superscripts.size() != 1) throw unsupported();
+            var sup = superscripts.first();
+            String marker = sup.text();
+            if (!List.of("*", "†", "‡").contains(marker) || sup.getAllElements().stream()
+                    .anyMatch(e -> e != sup && !e.is("span,b,strong,em,i,u,small"))) throw unsupported();
+            Element note = followingContent(paragraph);
+            if (note == null || !note.normalName().equals("p")) throw unsupported();
+            String definition = inline(note);
+            if (!startsNote(definition, marker)) throw unsupported();
+            Element following = followingContent(note);
+            if (following != null && following.is("p") && startsNote(following.text(), marker)) throw unsupported();
+
+            // Unwrap only the verified marker. Its own text stays at the original inline position.
+            sup.unwrap();
+            String reference = inline(paragraph);
+            if (reference.indexOf(marker) <= 0 || reference.indexOf(marker) != reference.lastIndexOf(marker))
+                throw unsupported();
+            var start = line(reference);
+            var end = line(definition);
+            blocks.add(new Block(new Span(start.start(), end.end()), section(), List.of(), true));
+            note.remove();
+        }
+
+        private boolean startsNote(String text, String marker) {
+            return text.startsWith(marker) && text.length() > marker.length()
+                    && Character.isWhitespace(text.charAt(marker.length())) && !text.substring(marker.length()).isBlank();
+        }
+
+        private Element followingContent(Element paragraph) {
+            for (Node n = paragraph.nextSibling(); n != null; n = n.nextSibling()) {
+                if (n instanceof org.jsoup.nodes.Comment || n instanceof TextNode text && text.isBlank()) continue;
+                if (!(n instanceof Element e)) throw unsupported();
+                if (e.is("p") && e.text().isBlank()) {
+                    inline(e); // Only skip empty formatting paragraphs.
+                    continue;
+                }
+                return e;
+            }
+            return null;
         }
 
         private String inline(Element e) {
@@ -161,7 +210,7 @@ record DocumentHtmlText(String text, List<Block> blocks, String selector) {
             for (int i = 0; i < bodies.size(); i++) {
                 int start = i == 0 ? context.getFirst().start() : bodies.get(i).start();
                 int end = i == bodies.size() - 1 ? text.length() : bodies.get(i).end();
-                blocks.add(new Block(new Span(start, end), section(), List.copyOf(context)));
+                blocks.add(new Block(new Span(start, end), section(), List.copyOf(context), true));
             }
         }
 

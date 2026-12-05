@@ -60,6 +60,38 @@ class DocumentHtmlTextTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test void adjacentFootnotesKeepTheirLocalReferenceAndUtf16Offsets() {
+        var body = "<div class=body><div class=cont><p>😀 첫 범위<sup><span>*</span></sup> 설명입니다.</p><p><br></p>"
+                + "<p>* 조건 하나입니다.</p><p>다른 범위<sup>*</sup> 설명입니다.</p><p>* 별개의 조건입니다.</p></div></div>";
+        var article = DocumentHtmlText.extract(body);
+        assertThat(article.blocks()).hasSize(2).allMatch(DocumentHtmlText.Block::keepTogether);
+        assertThat(article.blocks().getFirst().body().slice(article.text())).isEqualTo("😀 첫 범위* 설명입니다.\n* 조건 하나입니다.");
+        assertThat(article.blocks().getLast().body().slice(article.text())).isEqualTo("다른 범위* 설명입니다.\n* 별개의 조건입니다.");
+        var tokenizer = new SourceChunkTokenizer() {
+            public int countDocumentTokens(String text) { return text.length(); }
+        };
+        var chunker = new SourceChunkingService(null, tokenizer,
+                new SourceChunkingProperties(20, 40, 0, "test", "unknown", "unknown"), JsonMapper.builder().build());
+        assertThat(chunker.prepareHtml("제목", article)).hasSize(2).allSatisfy(c ->
+                assertThat(article.text().substring(c.sourceStartOffset(), c.sourceEndOffset())).isEqualTo(c.body()));
+        assertThatThrownBy(() -> chunker.prepareHtml("제목", DocumentHtmlText.extract(body.replace("조건 하나", "긴 주석".repeat(30)))))
+                .isInstanceOf(SourceChunkingException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "<p>수식 x<sup>2</sup></p><p>2 지수 설명</p>",
+            "<p>표식<sup>*</sup></p><p>일반 문장</p><p>* 떨어진 주석</p>",
+            "<p>표식<sup>*</sup></p><p>* 첫 정의</p><p>* 또 다른 정의</p>",
+            "<p>표식<sup>*</sup>과 다른 표식<sup>*</sup></p><p>* 모호한 설명</p>",
+            "<p>표식<sup>*</sup></p>중간 내용<p>* 설명</p>",
+            "<table><tbody><tr><td>첫 셀</td><td>다음 셀</td></tr></tbody></table>"
+    })
+    void ambiguousOrUnrepresentableStructuresAreRejected(String fragment) {
+        assertThatThrownBy(() -> DocumentHtmlText.extract("<div class=body><div class=cont><p>충분한 길이의 원문 소개 문단입니다.</p>"
+                + fragment + "</div></div>")).isInstanceOf(IllegalArgumentException.class);
+    }
+
     @Test void ambiguousTablesAndMissingBodyFailClosed() {
         assertThatThrownBy(() -> DocumentHtmlText.extract("<p>no article</p>")).isInstanceOf(IllegalArgumentException.class);
         String merged = "<div class=body><div class=cont><table><thead><tr><th colspan=2>merged</th></tr>"

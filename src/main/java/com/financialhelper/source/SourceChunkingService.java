@@ -171,7 +171,8 @@ public class SourceChunkingService {
             boolean tableRow = !block.tableContext().isEmpty();
             while (i + 1 < blocks.size()) {
                 var next = blocks.get(i + 1);
-                if (!next.section().equals(block.section()) || !next.tableContext().equals(block.tableContext())
+                if ((!tableRow && (block.keepTogether() || next.keepTogether()))
+                        || !next.section().equals(block.section()) || !next.tableContext().equals(block.tableContext())
                         || next.body().end() - start > 4000
                         || countTokens(prefix + article.text().substring(start, next.body().end())) > properties.targetTokens())
                     break;
@@ -181,7 +182,7 @@ public class SourceChunkingService {
             while (start < end) {
                 int stop = end;
                 if (end - start > 4000 || countTokens(prefix + article.text().substring(start, end)) > properties.maxTokens()) {
-                    if (tableRow) throw new SourceChunkingException("Table row and its context exceed the token budget");
+                    if (block.keepTogether()) throw new SourceChunkingException("Indivisible source block exceeds the token budget");
                     stop = largestSafeBoundary(start, Math.min(start + 4000, end), article.text(), prefix);
                     if (stop <= start) throw new SourceChunkingException("Cannot split document text safely");
                 }
