@@ -191,8 +191,13 @@ public class SourceChunkingService {
                 int tokenCount = countTokens(prefix + body);
                 if (body.isBlank() || tokenCount > properties.maxTokens())
                     throw new SourceChunkingException("Invalid document chunk");
-                String metadata = jsonMapper.writeValueAsString(Map.of("inputTokens", tokenCount,
-                        "tableContext", block.tableContext(), "kind", DocumentHtmlText.VERSION));
+                var fields = new java.util.LinkedHashMap<String, Object>();
+                fields.put("inputTokens", tokenCount);
+                fields.put("tableContext", block.tableContext());
+                fields.put("kind", DocumentHtmlText.VERSION);
+                if (!DocumentHtmlText.VERSION.equals(article.extractionPolicy()))
+                    fields.put("extractionPolicy", article.extractionPolicy());
+                String metadata = jsonMapper.writeValueAsString(fields);
                 result.add(new SourceChunkData.Definition(version, configuration, result.size(), body,
                         block.section().isEmpty() ? null : block.section(), null, null,
                         "normalized-content:utf16:" + start + "-" + bodyEnd, start, bodyEnd, metadata));

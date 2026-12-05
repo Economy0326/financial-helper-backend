@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Objects;
 
 /** Normalized, non-executable article text. All spans use UTF-16 offsets in that text. */
-record DocumentHtmlText(String text, List<Block> blocks, String selector) {
+record DocumentHtmlText(String text, List<Block> blocks, String selector, String extractionPolicy) {
     static final String VERSION = "document-html-v1";
     record Span(int start, int end) {
         String slice(String content) { return content.substring(start, end); }
@@ -32,9 +32,25 @@ record DocumentHtmlText(String text, List<Block> blocks, String selector) {
         builder.children(root, 0);
         if (!root.select("sup").isEmpty()) throw unsupported();
         String content = builder.text.toString();
-        if (content.length() < 20 || content.indexOf('<') >= 0 || content.indexOf('\uFFFD') >= 0) throw unsupported();
+        if (content.length() < 20 || containsMarkupDelimiter(content) || content.indexOf('\uFFFD') >= 0) throw unsupported();
         ConsultationInputPrivacy.requireSafe(content);
-        return new DocumentHtmlText(content, List.copyOf(builder.blocks), selector);
+        return new DocumentHtmlText(content, List.copyOf(builder.blocks), selector,
+                builder.usedPanel || content.contains("<") ? "document-html-v1.1" : VERSION);
+    }
+
+    // A literal bracketed non-ASCII word cannot open an HTML tag. Keep its exact source offsets.
+    // All other raw less-than delimiters still fail the text-only storage check.
+    static boolean containsMarkupDelimiter(String text) {
+        for (int at = text.indexOf('<'); at >= 0; at = text.indexOf('<', at + 1)) {
+            int end = at + 1;
+            while (end < text.length()) {
+                int cp = text.codePointAt(end);
+                if (cp < 128 || !Character.isLetter(cp)) break;
+                end += Character.charCount(cp);
+            }
+            if (end == at + 1 || end >= text.length() || text.charAt(end) != '>') return true;
+        }
+        return false;
     }
 
     private static IllegalArgumentException unsupported() {
@@ -43,6 +59,7 @@ record DocumentHtmlText(String text, List<Block> blocks, String selector) {
 
     private static final class Builder {
         private final Element root;
+        private boolean usedPanel;
         private final StringBuilder text = new StringBuilder();
         private final List<Block> blocks = new ArrayList<>();
         private final String[] headings = new String[6];
@@ -158,7 +175,55 @@ record DocumentHtmlText(String text, List<Block> blocks, String selector) {
             return e.text().strip();
         }
 
+        // Only one physical column, ordinary paragraph cells and no header or span semantics.
+        // A blank line marks a cell boundary. Nothing is interpreted as a header or duplicated in a quote.
+        private void paragraphPanel(Element table) {
+            if (!table.ownText().isBlank() || table.childrenSize() != 1 || !table.child(0).is("tbody")
+                    || !table.child(0).ownText().isBlank() || table.child(0).childrenSize() == 0
+                    || table.child(0).childrenSize() > 200
+                    || !table.select("[scope],[headers],[role],[aria-label],[aria-describedby],[aria-labelledby],[abbr],[rowspan],[colspan],sup").isEmpty()
+                    || table.hasAttr("summary")) throw unsupported();
+            var rows = new ArrayList<String>();
+            for (var row : table.child(0).children()) {
+                if (!row.is("tr") || !row.ownText().isBlank() || row.childrenSize() != 1 || !row.child(0).is("td"))
+                    throw unsupported();
+                var cell = row.child(0);
+                if (!cell.ownText().isBlank() || cell.children().isEmpty()) throw unsupported();
+                var paragraphs = new ArrayList<String>();
+                for (var p : cell.children()) {
+                    if (!p.is("p")) throw unsupported();
+                    String value = inline(p);
+                    if (!value.isBlank()) paragraphs.add(value);
+                }
+                if (paragraphs.isEmpty()) throw unsupported();
+                rows.add(String.join("\n", paragraphs));
+            }
+            // Keep adjacent prose with the entire panel without assigning it to a particular row.
+            // The ordinary note validator consumes a reference and its definition together.
+            int start = line(String.join("\n\n", rows)).start();
+            var next = followingContent(table);
+            if (next == null && table.parent() != root) throw unsupported();
+            if (next != null && !next.is("h1,h2,h3,h4,h5,h6")) {
+                if (!next.is("p")) throw unsupported();
+                paragraphWithNote(next);
+                blocks.removeLast();
+                // Without a paragraph break or heading the scope of further qualifiers is unknown.
+                Node boundary = next.nextSibling();
+                while (boundary instanceof org.jsoup.nodes.Comment || boundary instanceof TextNode t && t.isBlank())
+                    boundary = boundary.nextSibling();
+                if (boundary != null && !(boundary instanceof Element e && (e.is("h1,h2,h3,h4,h5,h6")
+                        || e.is("p") && inline(e).isBlank()))) throw unsupported();
+                next.remove();
+            }
+            blocks.add(new Block(new Span(start, text.length()), section(), List.of(), true));
+            usedPanel = true;
+        }
+
         private void table(Element e) {
+            if (e.select("thead,th,caption,tfoot").isEmpty()) {
+                paragraphPanel(e);
+                return;
+            }
             var preview = new StructuredTablePreview().extract(e);
             if (preview.tables().size() != 1 || preview.tables().getFirst().status().equals("HOLD")
                     || !e.select("[headers],th[scope]:not([scope=col])").isEmpty()) throw unsupported();
@@ -182,7 +247,8 @@ record DocumentHtmlText(String text, List<Block> blocks, String selector) {
                 if (foot.childrenSize() != 1) throw unsupported();
                 var cell = foot.child(0);
                 if (!cell.normalName().equals("td") || cell.hasAttr("rowspan")
-                        || (width > 1 && !String.valueOf(width).equals(cell.attr("colspan")))) throw unsupported();
+                        || ((width > 1 || cell.hasAttr("colspan")) && !String.valueOf(width).equals(cell.attr("colspan"))))
+                    throw unsupported();
                 context.add(line(inline(cell)));
             }
             // A following note is table context only when the HTML explicitly links it.

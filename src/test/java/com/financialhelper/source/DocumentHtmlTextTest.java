@@ -7,6 +7,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Objects;
 import static org.assertj.core.api.Assertions.*;
 
@@ -90,6 +91,36 @@ class DocumentHtmlTextTest {
     void ambiguousOrUnrepresentableStructuresAreRejected(String fragment) {
         assertThatThrownBy(() -> DocumentHtmlText.extract("<div class=body><div class=cont><p>충분한 길이의 원문 소개 문단입니다.</p>"
                 + fragment + "</div></div>")).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test void singleColumnPanelPreservesRowParagraphAndLiteralLabelOffsets() {
+        String panel = "<table><tbody><tr><td><p>😀 합성 제목</p></td></tr>"
+                + "<tr><td><p>단위는 원입니다.</p><p>특정 조건에서만 적용됩니다.</p></td></tr></tbody></table>";
+        String source = "<div class=body><div class=cont><p>&lt;안내&gt; 원문</p>" + panel + "</div></div>";
+        var article = DocumentHtmlText.extract(source);
+        assertThat(article.extractionPolicy()).isEqualTo("document-html-v1.1");
+        var block = article.blocks().getLast();
+        assertThat(block.keepTogether()).isTrue();
+        assertThat(block.body().slice(article.text())).isEqualTo("😀 합성 제목\n\n단위는 원입니다.\n특정 조건에서만 적용됩니다.");
+        assertThat(article.text()).startsWith("<안내>");
+        var adjacent = DocumentHtmlText.extract(source.replace("</table>", "</table><p>😀 참조<sup>*</sup>가 붙은 문단</p><p>* 적용 범위</p>"));
+        assertThat(adjacent.blocks().getLast().body().slice(adjacent.text())).endsWith("문단\n* 적용 범위");
+        for (String bad : List.of(panel.replaceFirst("<td>", "<td rowspan=2>"),
+                panel.replaceFirst("<td>", "<td headers=x>"), panel.replaceFirst("😀 합성 제목", ""),
+                panel.replaceFirst("<table>", "<table aria-label='별도의 표 제목'>"),
+                panel + "<p>표 밖의 조건</p><p>범위가 불명확한 후속 조건</p>",
+                panel.replace("원입니다.", "&lt;script&gt;원입니다.")))
+            assertThatThrownBy(() -> DocumentHtmlText.extract(source.replace(panel,bad)))
+                    .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test void fullWidthExplicitFooterStaysWithEachDataRow() {
+        String source = "<div class=body><div class=cont><table><thead><tr><th>분류</th><th>수량</th></tr></thead>"
+                + "<tbody><tr><td>가</td><td>10개</td></tr><tr><td>나</td><td>20개</td></tr></tbody>"
+                + "<tfoot><tr><td colspan=2>단위 및 적용 조건을 포함한 주석</td></tr></tfoot></table></div></div>";
+        var article = DocumentHtmlText.extract(source);
+        assertThat(article.blocks()).hasSize(2).allSatisfy(row ->
+                assertThat(row.tableContext().getLast().slice(article.text())).isEqualTo("단위 및 적용 조건을 포함한 주석"));
     }
 
     @Test void ambiguousTablesAndMissingBodyFailClosed() {

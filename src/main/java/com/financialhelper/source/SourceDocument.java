@@ -192,7 +192,11 @@ public class SourceDocument {
                 && originalContent != null) {
             for (byte value : originalContent) {
                 if (value == (byte) '<') {
-                    throw new SourceIngestionException("SOURCE_HTML_TEXT_ONLY_REQUIRED", "HTML requires text-only storage");
+                    if (normalizedContent == null || !"text/plain;charset=UTF-8".equals(contentType)
+                            || !java.util.Arrays.equals(originalContent, normalizedContent.getBytes(java.nio.charset.StandardCharsets.UTF_8))
+                            || DocumentHtmlText.containsMarkupDelimiter(normalizedContent))
+                        throw new SourceIngestionException("SOURCE_HTML_TEXT_ONLY_REQUIRED", "HTML requires text-only storage");
+                    break;
                 }
             }
         }
