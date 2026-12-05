@@ -12,6 +12,24 @@ import java.util.Objects;
 import static org.assertj.core.api.Assertions.*;
 
 class DocumentHtmlTextTest {
+    @Test
+    void reusesExactTokenInputsOnlyWithinOneHtmlPreparation() {
+        var calls = new java.util.HashMap<String,Integer>();
+        SourceChunkTokenizer tokenizer = text -> {
+            calls.merge(text, 1, Integer::sum);
+            return text.codePointCount(0, text.length());
+        };
+        var chunker = new SourceChunkingService(null, tokenizer,
+                new SourceChunkingProperties(60, 80, 0, "test", "unknown", "unknown"), JsonMapper.builder().build());
+        var doc = DocumentHtmlText.extract("<div class='body'><div class='cont'><p>문자 🧭와 결합 문자 é를 포함한 시험 문단입니다.</p></div></div>");
+        var first = chunker.prepareHtml("제목", doc);
+        assertThat(first).hasSize(1);
+        String fullInput = "제목\n" + first.getFirst().body();
+        assertThat(calls.get(fullInput)).isEqualTo(1);
+        assertThat(chunker.prepareHtml("제목", doc)).isEqualTo(first);
+        assertThat(calls.get(fullInput)).isEqualTo(2);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"01-bridge","02-harbor","03-orbit","04-forest","05-lamp","06-wave"})
     void reproducesNormalizedSpansAndBoundsContext(String name) throws Exception {

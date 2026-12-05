@@ -9,7 +9,9 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.ToIntFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -158,13 +160,23 @@ public class SourceChunkingService {
         String version = DocumentHtmlText.VERSION + "-" + properties.configVersion();
         String configuration = configurationJson();
         List<DocumentHtmlText.Block> blocks = article.blocks();
+        // The tokenizer and its encoding options are fixed for this registration.
+        var recent = new LinkedHashMap<String, Integer>();
+        ToIntFunction<String> count = text -> {
+            Integer known = recent.get(text);
+            if (known != null) return known;
+            int tokens = countTokens(text);
+            if (recent.size() == 64) recent.pollFirstEntry();
+            recent.put(text, tokens);
+            return tokens;
+        };
         for (int i = 0; i < blocks.size(); i++) {
             var block = blocks.get(i);
             var context = new StringBuilder(title).append('\n');
             if (!block.section().isEmpty()) context.append(block.section()).append('\n');
             for (var span : block.tableContext()) context.append(span.slice(article.text())).append('\n');
             String prefix = context.toString();
-            if (prefix.length() > 4000 || countTokens(prefix) >= properties.maxTokens())
+            if (prefix.length() > 4000 || count.applyAsInt(prefix) >= properties.maxTokens())
                 throw new SourceChunkingException("Document context exceeds the token budget");
             int start = block.body().start();
             int end = block.body().end();
@@ -174,21 +186,21 @@ public class SourceChunkingService {
                 if ((!tableRow && (block.keepTogether() || next.keepTogether()))
                         || !next.section().equals(block.section()) || !next.tableContext().equals(block.tableContext())
                         || next.body().end() - start > 4000
-                        || countTokens(prefix + article.text().substring(start, next.body().end())) > properties.targetTokens())
+                        || count.applyAsInt(prefix + article.text().substring(start, next.body().end())) > properties.targetTokens())
                     break;
                 end = next.body().end();
                 i++;
             }
             while (start < end) {
                 int stop = end;
-                if (end - start > 4000 || countTokens(prefix + article.text().substring(start, end)) > properties.maxTokens()) {
+                if (end - start > 4000 || count.applyAsInt(prefix + article.text().substring(start, end)) > properties.maxTokens()) {
                     if (block.keepTogether()) throw new SourceChunkingException("Indivisible source block exceeds the token budget");
-                    stop = largestSafeBoundary(start, Math.min(start + 4000, end), article.text(), prefix);
+                    stop = largestSafeBoundary(start, Math.min(start + 4000, end), article.text(), prefix, count);
                     if (stop <= start) throw new SourceChunkingException("Cannot split document text safely");
                 }
                 int bodyEnd = trimTrailingWhitespace(stop, start, article.text());
                 String body = article.text().substring(start, bodyEnd);
-                int tokenCount = countTokens(prefix + body);
+                int tokenCount = count.applyAsInt(prefix + body);
                 if (body.isBlank() || tokenCount > properties.maxTokens())
                     throw new SourceChunkingException("Invalid document chunk");
                 var fields = new java.util.LinkedHashMap<String, Object>();
@@ -511,10 +523,11 @@ public class SourceChunkingService {
     }
 
     private int largestSafeBoundary(int startOffset, int endOffset, String content) {
-        return largestSafeBoundary(startOffset, endOffset, content, "");
+        return largestSafeBoundary(startOffset, endOffset, content, "", this::countTokens);
     }
 
-    private int largestSafeBoundary(int startOffset, int endOffset, String content, String prefix) {
+    private int largestSafeBoundary(int startOffset, int endOffset, String content, String prefix,
+                                    ToIntFunction<String> count) {
         int low = startOffset + 1;
         int high = endOffset;
         int safe = -1;
@@ -522,7 +535,7 @@ public class SourceChunkingService {
             int middle = low + ((high - low) / 2);
             int candidate = middle < content.length() && Character.isLowSurrogate(content.charAt(middle))
                     ? middle - 1 : middle;
-            if (candidate == startOffset || countTokens(prefix + content.substring(startOffset, candidate))
+            if (candidate == startOffset || count.applyAsInt(prefix + content.substring(startOffset, candidate))
                     <= properties.maxTokens()) {
                 safe = candidate;
                 low = middle + 1;
