@@ -46,12 +46,14 @@ class GuidanceTurn {
     private final DocumentRagEvidence evidence;
     private final RagChatTransport model;
     private final JsonMapper json;
+    private final PublicDocumentCatalog catalog;
 
-    GuidanceTurn(DocumentHybridSearch search,DocumentRagEvidence evidence,RagChatTransport model,JsonMapper json) {
+    GuidanceTurn(DocumentHybridSearch search,DocumentRagEvidence evidence,RagChatTransport model,JsonMapper json, PublicDocumentCatalog catalog) {
         this.search=search;
         this.evidence=evidence;
         this.model=model;
         this.json=json;
+        this.catalog=catalog;
     }
 
     public Verified run(String question,List<Selection> selections,List<DocumentRagEvidence.Reference> prior,
@@ -62,7 +64,7 @@ class GuidanceTurn {
         require(query.length()<=2000);
         ConsultationInputPrivacy.requireSafe(query.toString());
         check(prior,ownsAttempt);
-        var hits=search.search(query.toString(),5);
+        var hits=search.searchPublic(query.toString());
         if (hits.passages().isEmpty()) {
             var guide=new FinancialGuidance.Guide(Status.INSUFFICIENT,List.of(),List.of());
             return new Verified(new FinancialGuidance.Draft(guide,List.of()),prior);
@@ -93,7 +95,7 @@ class GuidanceTurn {
     }
 
     private void check(List<DocumentRagEvidence.Reference> basis,BooleanSupplier ownsAttempt) {
-        if (!ownsAttempt.getAsBoolean() || !evidence.current(basis))
+        if (!ownsAttempt.getAsBoolean() || !catalog.current(basis))
             throw new IllegalStateException("Consultation or evidence is no longer current");
     }
 }

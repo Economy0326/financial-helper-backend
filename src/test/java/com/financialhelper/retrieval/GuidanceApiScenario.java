@@ -1,0 +1,199 @@
+package com.financialhelper.retrieval;
+
+import com.financialhelper.account.*;
+import org.springframework.context.ApplicationContext;
+import org.springframework.jdbc.core.JdbcTemplate;
+import tools.jackson.databind.JsonNode;
+
+import java.net.URI;
+import java.net.http.*;
+import java.time.*;
+import java.util.*;
+import java.util.concurrent.*;
+import static com.financialhelper.retrieval.DocumentRagLoopback.*;
+
+/** Only invoked inside the isolated native runner. Tokens never leave loopback or enter its output. */
+final class GuidanceApiScenario {
+    private final JdbcTemplate db;
+    private final AccountSessionService accounts;
+    private final URI base;
+    private final HttpClient http=HttpClient.newHttpClient();
+    private final String csrf;
+    private final String cookieName;
+    private final DocumentRagLoopback peer;
+    private static final String Q="솔다리 시연지원에서 접수 내역은 어떻게 확인하나요?";
+    private record User(UUID id,String token) {}
+    private record Reply(int code,JsonNode body) {}
+
+    GuidanceApiScenario(ApplicationContext app,DocumentRagLoopback peer) throws Exception {
+        db=app.getBean(JdbcTemplate.class);
+        accounts=app.getBean(AccountSessionService.class);
+        cookieName=app.getBean(AccountProperties.class).cookieName();
+        this.peer=peer;
+        base=URI.create("http://127.0.0.1:"+app.getEnvironment().getRequiredProperty("local.server.port")+"/api/v1/");
+        var session=http.send(HttpRequest.newBuilder(base.resolve("session")).GET().build(),HttpResponse.BodyHandlers.ofString());
+        check(session.statusCode()==200 && session.headers().firstValue("Cache-Control").orElse("").contains("no-store"),"session no-store");
+        csrf=session.headers().firstValue("X-XSRF-TOKEN").orElseThrow();
+    }
+
+    private User user() {
+        var session=accounts.createSession(AccountProvider.NAVER,UUID.randomUUID().toString(),"시연");
+        return new User(session.account().getId(),session.rawToken());
+    }
+
+    private Reply call(User user,String path,Object input) throws Exception {
+        var request=HttpRequest.newBuilder(base.resolve(path)).timeout(Duration.ofMinutes(3))
+                .header("Cookie","XSRF-TOKEN="+csrf+(user==null?"":"; "+cookieName+"="+user.token()));
+        if (input==null) request.GET();
+        else request.header("Content-Type","application/json").header("X-XSRF-TOKEN",csrf)
+                .POST(HttpRequest.BodyPublishers.ofByteArray(JSON.writeValueAsBytes(input)));
+        var reply=http.send(request.build(),HttpResponse.BodyHandlers.ofByteArray());
+        check(reply.headers().firstValue("Cache-Control").orElse("").contains("no-store"),"no-store "+path);
+        return new Reply(reply.statusCode(),reply.body().length==0?null:JSON.readTree(reply.body()));
+    }
+
+    private static Map<String,Object> start(UUID key) { return Map.of("question",Q,"startKey",key,"consent",true); }
+    private int used(User user) throws Exception { return call(user,"guidance/usage",null).body().get("used").asInt(); }
+
+    void emptyAndQuota() throws Exception {
+        peer.respond(i -> { throw new AssertionError("empty corpus called model"); });
+        var a=user();
+        var key=UUID.randomUUID();
+        var attempt=start(key);
+        check(call(null,"guidance",attempt).code()==401 && call(null,"guidance/usage",null).code()==401,"anonymous guidance blocked");
+        var denied=http.send(HttpRequest.newBuilder(base.resolve("official-documents/search")).POST(
+                HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.discarding());
+        check(denied.statusCode()==403 && denied.headers().firstValue("Cache-Control").orElse("").contains("no-store"),"CSRF enforced");
+        check(call(a,"guidance",Map.of("startKey",key,"question"," ","consent",true)).code()==400,"blank start");
+        check(call(a,"guidance",Map.of("startKey",key,"question",Q,"consent",false)).code()==400,"explicit consent");
+        check(call(a,"guidance",Map.of("startKey",key,"question",Q,"consent","true")).code()==400,"consent requires a JSON boolean");
+        check(call(a,"guidance",Map.of("startKey",key,"question",Q,"consent",true,"used",0)).code()==400,"untrusted fields");
+        check(call(a,"guidance",Map.of("startKey",key,"question","fixture@example.invalid","consent",true)).code()==400,"privacy");
+        check(call(null,"official-documents/search",Map.of("question",Q)).body().isEmpty()
+                && call(null,"official-documents",null).body().get("documents").isEmpty() && used(a)==0,"unpublished corpus");
+
+        // Roll back a real failing INSERT. Its slot and start key must both remain available.
+        db.execute("create function fixture_abort_start() returns trigger language plpgsql as $$begin raise exception 'fixture abort'; end$$");
+        db.execute("create trigger fixture_abort_start after insert on document_guidance_session for each row execute function fixture_abort_start()");
+        try { check(call(a,"guidance",attempt).code()==500 && used(a)==0,"rollback of failed start"); }
+        finally { db.execute("drop trigger fixture_abort_start on document_guidance_session"); db.execute("drop function fixture_abort_start()"); }
+
+        var gates=new CountDownLatch(1);
+        var keys=List.of(key,UUID.randomUUID(),UUID.randomUUID(),UUID.randomUUID(),UUID.randomUUID());
+        var success=new ArrayList<UUID>();
+        try(var pool=Executors.newFixedThreadPool(keys.size())) {
+            var jobs=keys.stream().map(k -> pool.submit(() -> {gates.await();return call(a,"guidance",start(k));})).toList();
+            gates.countDown();
+            for(int n=0;n<jobs.size();n++) {
+                Reply result=jobs.get(n).get(60,TimeUnit.SECONDS);
+                if(result.code()==200) success.add(keys.get(n));
+                else check(result.code()==429 && !result.body().at("/error/nextAvailableAt").isNull(),"exhausted");
+            }
+        }
+        check(success.size()==3 && used(a)==3,"five concurrent starts only three charges");
+        var accepted=success.getFirst();
+        var replay=call(a,"guidance",start(accepted));
+        check(replay.code()==200 && replay.body().at("/guide/status").asString().equals("INSUFFICIENT"),"replay after exhaustion");
+        check(call(a,"guidance",Map.of("startKey",accepted,"question","다른 질문","consent",true)).code()==409,"key conflict");
+        var b=user();
+        check(call(b,"guidance/"+replay.body().get("id").asString(),null).code()==404,"foreign owner");
+        check(call(b,"guidance",start(accepted)).code()==200 && used(b)==1,"independent account");
+        db.update("update document_guidance_session set charge_day=charge_day-1 where account_id=?",a.id());
+        check(used(a)==0 && call(a,"guidance",start(UUID.randomUUID())).code()==200 && used(a)==1,"new day allowance");
+        var before=GuidanceAllowance.Day.at(Instant.parse("2026-11-30T14:59:59.999Z"));
+        var after=GuidanceAllowance.Day.at(Instant.parse("2026-11-30T15:00:00Z"));
+        check(before.date().plusDays(1).equals(after.date()) && before.midnight().toInstant()
+                .equals(Instant.parse("2026-11-30T15:00:00Z")),"Seoul boundary");
+        peer.calls(0);
+        System.out.println("VERIFIED public empty results, auth, CSRF, validation, atomic rollback, concurrent 3/5 and Seoul day");
+    }
+
+    void published(Runnable restrict,Runnable restore) throws Exception {
+        User a=user();
+        peer.respond(i -> {throw new AssertionError("search used model");});
+        var results=call(null,"official-documents/search",Map.of("question",Q));
+        check(results.code()==200 && !results.body().isEmpty() && results.body().toString().contains("접수 내역"),"anonymous excerpts");
+        var signed=call(a,"official-documents/search",Map.of("question",Q));
+        check(signed.code()==200 && signed.body().equals(results.body()),"signed public search");
+        restrict.run();
+        var limited=call(null,"official-documents/search",Map.of("question",Q));
+        boolean restricted=false;
+        for(var hit:limited.body()) if(hit.at("/document/url").asString().endsWith("/01-bridge")) {
+            check(hit.get("excerpts").isEmpty(),"no excerpt permission"); restricted=true;
+        }
+        check(restricted && used(a)==0,"metadata only");
+        restore.run();
+        peer.calls(0);
+
+        peer.respond(i -> GuidanceSessionScenario.reply(i,1));
+        var initial=call(a,"guidance",start(UUID.randomUUID()));
+        check(initial.body().get("state").asString().equals("CHOOSING"),"initial HTTP");
+        String id=initial.body().get("id").asString();
+        JsonNode q=initial.body().get("questions").get(0);
+        var choice=Map.of("questionId",q.get("id").asString(),"optionId",q.at("/options/0/id").asString());
+        check(call(a,"guidance/"+id+"/answers", Map.of("choices",List.of(Map.of("questionId",choice.get("questionId"),
+                "optionId",choice.get("optionId"),"label","조작")))).code()==400,"untrusted choice text");
+        var second=call(a,"guidance",start(UUID.randomUUID()));
+        check(second.code()==200,"second start");
+        peer.respond(i -> null);
+        var failure=call(a,"guidance",start(UUID.randomUUID()));
+        check(failure.body().get("state").asString().equals("FAILED") && used(a)==3,"model failure retains charge");
+        peer.respond(i -> {
+            if(!i.has("draft")) db.update("update document_guidance_session set expires_at=clock_timestamp()-interval '1 second' where id=?",UUID.fromString(id));
+            return GuidanceSessionScenario.reply(i,0);
+        });
+        var answer=Map.of("choices",List.of(choice));
+        check(call(a,"guidance/"+id+"/answers",answer).body().get("state").asString().equals("READY"),"accepted before midnight finishes");
+        check(call(a,"guidance/"+id+"/answers",answer).code()==200 && used(a)==3,"followup replay after midnight");
+        peer.calls(2);
+        var pending=second.body();
+        var q2=pending.get("questions").get(0);
+        var id2=UUID.fromString(pending.get("id").asString());
+        db.update("update document_guidance_session set expires_at=clock_timestamp()-interval '1 second' where id=?",id2);
+        check(call(a,"guidance/"+id2+"/answers",Map.of("choices",List.of(Map.of("questionId",q2.get("id").asString(),
+                "optionId",q2.at("/options/0/id").asString())))).code()==410,"new followup closed");
+        check(call(a,"guidance/"+id2,null).body().get("state").asString().equals("READY"),"retained first result");
+        check(call(a,"guidance/"+id2+"/skip",Map.of()).code()==200,"skip after cutoff");
+        peer.calls(2);
+        System.out.println("VERIFIED public search without charge/model, excerpt rights, exhausted account followup, midnight completion and retention");
+    }
+
+    void deadlinesAndSearchFailure() throws Exception {
+        User a=user();
+        UUID key=UUID.randomUUID();
+        peer.respond(input -> {
+            if (!input.has("draft")) return GuidanceSessionScenario.reply(input,0);
+            db.update("update document_guidance_session set processing_until=clock_timestamp() where account_id=? and start_key=?",a.id(),key);
+            try {
+                check(call(a,"guidance",start(key)).body().get("state").asString().equals("FAILED"),"expired pending read");
+            } catch (Exception e) { throw new AssertionError(e); }
+            return review("PARTIAL",1,2,3);
+        });
+        check(call(a,"guidance",start(key)).body().get("state").asString().equals("FAILED") && used(a)==1,"late reply discarded");
+        peer.calls(2);
+        peer.respond(input -> {throw new AssertionError("search failure reached model");});
+        String manifest=db.queryForObject("select manifest::text from document_search_pointer where singleton",String.class);
+        try {
+            db.update("update document_search_pointer set manifest=manifest || '{\"fixtureMismatch\":true}'::jsonb where singleton");
+            var failed=call(a,"guidance",start(UUID.randomUUID()));
+            check(failed.body().get("state").asString().equals("FAILED") && used(a)==2,"search failure charged once");
+        } finally { db.update("update document_search_pointer set manifest=?::jsonb where singleton",manifest); }
+        peer.calls(0);
+        System.out.println("VERIFIED processing deadline, late response fenced and failed search retains charge");
+    }
+
+    void pages() throws Exception {
+        peer.respond(i -> {throw new AssertionError("catalog called model");});
+        var first=call(null,"official-documents?page=0",null).body();
+        var second=call(null,"official-documents?page=1",null).body();
+        check(first.get("documents").size()==10 && first.get("hasNext").asBoolean() && !second.get("documents").isEmpty(),"10 per page");
+        var unique=new HashSet<String>();
+        for(var page:List.of(first,second)) for(var doc:page.get("documents"))
+            check(unique.add(doc.get("url").asString()) && doc.size()==5,"current versions only");
+        var filter=java.net.URLEncoder.encode("솔다리",java.nio.charset.StandardCharsets.UTF_8);
+        var filtered=call(null,"official-documents?title="+filter,null).body().get("documents");
+        check(filtered.size()==1 && filtered.get(0).get("title").asString().contains("솔다리"),"literal title search");
+        peer.calls(0);
+        System.out.println("VERIFIED PostgreSQL directory pagination, title filter and current-version uniqueness");
+    }
+}

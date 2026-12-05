@@ -34,7 +34,7 @@ public final class DocumentHybridScenario {
         rights=app.getBean(DocumentClaimReviewerService.class);
     }
 
-    public static void main(String[] args) throws Exception {
+    static void verifyIsolation() throws Exception {
         // Check the fresh cluster before Spring can run Flyway.
         String expected=System.getenv("VERIFY_DB");
         String url=System.getenv("SPRING_DATASOURCE_URL");
@@ -45,12 +45,16 @@ public final class DocumentHybridScenario {
             check(rs.next() && expected.equals(rs.getString(1)) && Path.of(rs.getString(2)).toRealPath()
                     .equals(Path.of(System.getenv("VERIFY_DATA")).toRealPath()),"cluster identity");
         }
+    }
+
+    public static void main(String[] args) throws Exception {
+        verifyIsolation();
         try(var peer="1".equals(System.getenv("VERIFY_DOCUMENT_RAG")) ? new DocumentRagLoopback() : null) {
             var options=new ArrayList<>(List.of(args));
             if (peer!=null) {
                 options.remove("--app.rag.enabled=false");
                 options.addAll(List.of("--app.rag.enabled=true","--app.rag.endpoint="+peer.endpoint(),
-                        "--app.rag.model=fixture","--app.rag.api-key=fixture"));
+                        "--app.rag.public-consultations-enabled=true","--app.rag.model=fixture","--app.rag.api-key=fixture"));
             }
             try(var ctx=SpringApplication.run(FinancialHelperBackendApplication.class,options.toArray(String[]::new))) {
             ctx.getBean(Flyway.class).validate();
@@ -91,6 +95,12 @@ public final class DocumentHybridScenario {
                 return;
             }
             var security=SecurityContextHolder.getContext();
+            var api=new GuidanceApiScenario(app,peer);
+            api.emptyAndQuota();
+            for (String name:names) db.update("insert into public_document_version values(?)",activeDocument(inputs.get(name)));
+            api.published(() -> ragRights("01-bridge",false,false),() -> ragRights("01-bridge",true,true));
+            api.deadlinesAndSearchFailure();
+            GuidanceRestartProbe.test(app);
             GuidanceSessionScenario.run(app,peer,() -> ragRights("01-bridge",false,false),
                     () -> ragRights("01-bridge",true,true));
             var scenario=new DocumentRagScenario(app,peer,labels);
@@ -110,6 +120,15 @@ public final class DocumentHybridScenario {
                 ragRights("01-bridge",false,false);
                 ragRights("02-harbor",true,false);
             });
+            allow(activeDocument(inputs.get("01-bridge")),true);
+            db.update("insert into public_document_version values(?)",activeDocument(inputs.get("01-bridge")));
+            for (int n=10;n<15;n++) {
+                String alias=n+"-catalog";
+                register(alias,"05-lamp",true);
+                db.update("insert into public_document_version values(?)",activeDocument(inputs.get(alias)));
+            }
+            search.rebuild();
+            api.pages();
             return;
         }
         evaluate();

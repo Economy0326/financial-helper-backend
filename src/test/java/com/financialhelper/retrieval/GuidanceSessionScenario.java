@@ -64,7 +64,11 @@ final class GuidanceSessionScenario {
     static void run(ApplicationContext app,DocumentRagLoopback peer,Runnable revoke,Runnable regrant) throws Exception {
         var service=app.getBean(GuidanceSessions.class);
         var db=app.getBean(JdbcTemplate.class);
-        var security=SecurityContextHolder.getContext();
+        var reviewer=SecurityContextHolder.getContext();
+        var user=app.getBean(AccountSessionService.class).createSession(AccountProvider.NAVER,UUID.randomUUID().toString(),"시연").account();
+        var security=SecurityContextHolder.createEmptyContext();
+        security.setAuthentication(new UsernamePasswordAuthenticationToken(new AccountPrincipal(user.getId(),AccountProvider.NAVER,"fixture"),null,List.of()));
+        SecurityContextHolder.setContext(security);
         UUID start=UUID.randomUUID();
         var entered=new CountDownLatch(1);
         var release=new CountDownLatch(1);
@@ -92,7 +96,7 @@ final class GuidanceSessionScenario {
             check(ready.state()==READY && ready.guide().blocks().size()==3 && ready.questions().isEmpty(),"first result");
             check(service.view(ready.id()).equals(ready)&&service.start(start,QUERY,true).equals(ready),"read and lost response replay");
             peer.calls(2);
-            expect(IllegalArgumentException.class,()->service.start(start,QUERY+" 다른 질문",true));
+            expect(GuidanceApiException.class,()->service.start(start,QUERY+" 다른 질문",true));
         } finally {release.countDown();worker.shutdownNow();}
 
         peer.respond(i->reply(i,5));
@@ -102,8 +106,8 @@ final class GuidanceSessionScenario {
         System.out.printf("VERIFIED guidance wire bytes generation/review=%s output bytes=%s%n",peer.requestBytes,peer.outputBytes);
         var q=offered.questions().getFirst();
         var choice=new GuidanceSessions.Choice(q.id(),q.options().getFirst().id());
-        expect(IllegalArgumentException.class,()->service.submit(offered.id(),List.of(choice,choice)));
-        expect(IllegalArgumentException.class,()->service.submit(offered.id(),List.of(new GuidanceSessions.Choice(q.id(),UUID.randomUUID()))));
+        expect(GuidanceApiException.class,()->service.submit(offered.id(),List.of(choice,choice)));
+        expect(GuidanceApiException.class,()->service.submit(offered.id(),List.of(new GuidanceSessions.Choice(q.id(),UUID.randomUUID()))));
         var skip=service.skip(offered.id());
         check(skip.state()==READY && skip.guide().equals(offered.guide()) && peer.requests.size()==2,"skip no further calls");
         check(service.skip(offered.id()).equals(skip),"skip replay");
@@ -112,7 +116,7 @@ final class GuidanceSessionScenario {
         var one=service.start(UUID.randomUUID(),QUERY,true);
         var follow=one.questions().getFirst();
         var selected=new GuidanceSessions.Choice(follow.id(),follow.options().getFirst().id());
-        expect(IllegalArgumentException.class,()->service.submit(one.id(),List.of(choice)));
+        expect(GuidanceApiException.class,()->service.submit(one.id(),List.of(choice)));
         var secondEntered=new CountDownLatch(1);
         var secondRelease=new CountDownLatch(1);
         peer.respond(i->{
@@ -130,7 +134,7 @@ final class GuidanceSessionScenario {
             check(secondEntered.await(90,TimeUnit.SECONDS),"followup claim");
             try{
                 check(service.submit(one.id(),List.of(selected)).state()==FOLLOWUP,"same submission pending");
-                expect(IllegalArgumentException.class,()->service.skip(one.id()));
+                expect(GuidanceApiException.class,()->service.skip(one.id()));
             }finally{secondRelease.countDown();}
             var done=future.get(90,TimeUnit.SECONDS);
             check(done.state()==READY && done.questions().isEmpty() && done.guide().blocks().size()==3,"final result");
@@ -144,22 +148,31 @@ final class GuidanceSessionScenario {
         other.setAuthentication(new UsernamePasswordAuthenticationToken(new AccountPrincipal(account.getId(),AccountProvider.NAVER,"fixture"),null,List.of()));
         SecurityContextHolder.setContext(other);
         try{
-            expect(NoSuchElementException.class,()->service.view(one.id()));
-            expect(NoSuchElementException.class,()->service.submit(one.id(),List.of(selected)));
-            expect(NoSuchElementException.class,()->service.skip(one.id()));
+            expect(GuidanceApiException.class,()->service.view(one.id()));
+            expect(GuidanceApiException.class,()->service.submit(one.id(),List.of(selected)));
+            expect(GuidanceApiException.class,()->service.skip(one.id()));
         }finally{SecurityContextHolder.setContext(security);}
+        SecurityContextHolder.setContext(other);
         peer.respond(i->reply(i,1));
         var stale=service.start(UUID.randomUUID(),QUERY,true);
+        SecurityContextHolder.setContext(reviewer);
         revoke.run();
-        check(service.skip(stale.id()).state()==FAILED && service.view(one.id()).guide()==null && peer.requests.size()==2,"stale results withheld");
+        SecurityContextHolder.setContext(other);
+        check(service.skip(stale.id()).state()==FAILED && peer.requests.size()==2,"stale results withheld");
+        SecurityContextHolder.setContext(security);
+        check(service.view(one.id()).guide()==null,"previous owner cannot disclose stale result");
+        SecurityContextHolder.setContext(reviewer);
         regrant.run();
+        SecurityContextHolder.setContext(other);
         UUID key=UUID.randomUUID();
         peer.respond(i->null);
         var failed=service.start(key,QUERY,true);
         check(failed.state()==FAILED && service.start(key,QUERY,true).equals(failed) && peer.requests.size()==1,"unknown outcome not retried");
-        db.update("update document_guidance_session set expires_at=now()-interval '1 second' where id=?",offered.id());
+        SecurityContextHolder.setContext(security);
+        db.update("update document_guidance_session set retain_until=now()-interval '1 second' where id=?",offered.id());
         check(service.view(offered.id()).state()==EXPIRED && service.submit(offered.id(),List.of(choice)).state()==EXPIRED,"expired");
         check(db.queryForObject("select verified is null and question is null from document_guidance_session where id=?",Boolean.class,offered.id()),"expired payload removed");
+        SecurityContextHolder.setContext(reviewer);
         System.out.println("VERIFIED guidance three paths, ownership, expiry, replay, competing requests, disclosure and transport failure");
     }
 }

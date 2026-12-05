@@ -34,10 +34,15 @@ class DocumentSearchCorpus {
     }
 
     Map<UUID,Member> read(UUID index, List<UUID> ids) {
+        return read(index, ids, false);
+    }
+
+    Map<UUID,Member> read(UUID index, List<UUID> ids, boolean publishedOnly) {
         if (ids != null && ids.isEmpty()) return Map.of();
         String sql = "SELECT e.*" + (index == null ? "" : ",m.fingerprint")
                 + " FROM eligible_document_search_chunk e "
                 + (index == null ? "" : " JOIN document_search_member m ON m.chunk_id=e.id AND m.index_id=? ")
+                + (publishedOnly ? " JOIN public_document_version pub ON pub.document_id=e.document_id " : "")
                 + " WHERE e.chunk_config_version=?"
                 + (ids == null ? "" : " AND e.id IN (" + String.join(",", Collections.nCopies(ids.size(), "?")) + ")")
                 + " ORDER BY e.id";

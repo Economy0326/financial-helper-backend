@@ -20,6 +20,7 @@ class FinancialGuidanceTest {
     private static final String QUESTION = "안내에 적용되는 기준은 무엇인가요?";
     private static final String SOURCE = "기본 한도는 500만 원입니다. 신청 이후의 절차 순서는 정하지 않습니다.";
     private final DocumentHybridSearch search = mock();
+    private final PublicDocumentCatalog catalog = mock();
     private final DocumentRagEvidence reader = mock();
     private final DocumentHybridSearch.Passage passage = new DocumentHybridSearch.Passage(UUID.randomUUID(),
             UUID.randomUUID(), 1, 0, "https://example.invalid/synthetic", "합성 안내", "기준", 0,
@@ -34,12 +35,12 @@ class FinancialGuidanceTest {
 
     @BeforeEach void open() throws Exception {
         peer = new DocumentRagLoopback();
-        turns = new GuidanceTurn(search,reader,new RagChatTransport(peer.endpoint(),"fixture","fixture"),JSON);
+        turns = new GuidanceTurn(search,reader,new RagChatTransport(peer.endpoint(),"fixture","fixture"),JSON,catalog);
         var result = new DocumentHybridSearch.Result(UUID.randomUUID(),List.of(),List.of(),List.of(passage),0,0,0);
-        when(search.search(anyString(),eq(5))).thenReturn(result);
+        when(search.searchPublic(anyString())).thenReturn(result);
         when(reader.read(result)).thenReturn(List.of(source));
         when(reader.reference(source)).thenReturn(basis);
-        when(reader.current(anyList())).thenReturn(true);
+        when(catalog.current(anyList())).thenReturn(true);
     }
 
     @AfterEach void close() { peer.close(); }
@@ -133,7 +134,7 @@ class FinancialGuidanceTest {
     }
 
     @Test void changedRevisionBetweenGenerationAndReviewSuppressesNextCall() {
-        when(reader.current(List.of(basis))).thenReturn(true,false);
+        when(catalog.current(List.of(basis))).thenReturn(true,false);
         peer.respond(input -> full("확인된 한도입니다."));
         assertThatThrownBy(this::initial).isInstanceOf(IllegalStateException.class);
         peer.calls(1);

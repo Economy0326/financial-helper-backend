@@ -143,20 +143,30 @@ public class DocumentHybridSearch {
     }
 
     public Result search(String question,int limit) {
+        return search(question,limit,false);
+    }
+
+    public Result searchPublic(String question) {
+        return search(question,5,true);
+    }
+
+    private Result search(String question,int limit,boolean publishedOnly) {
         if (question==null || question.isBlank() || question.length()>2000 || limit<1 || limit>100)
             throw new IllegalArgumentException("Invalid document search request");
         ConsultationInputPrivacy.requireSafe(question);
         for (int attempt=0;attempt<2;attempt++) {
             Snapshot snapshot=read.execute(tx -> {
                 UUID id=active();
+                if (id==null && publishedOnly) return null;
                 if (id==null) throw new IllegalStateException("No active document search index");
-                var members=corpus.read(id);
+                var members=publishedOnly ? corpus.read(id,null,true) : corpus.read(id);
                 long start=System.nanoTime();
                 var keywords=corpus.keyword(id,members.keySet(),question,100);
                 long keywordTime=System.nanoTime()-start;
                 String manifest=db.queryForObject("SELECT manifest::text FROM document_search_pointer WHERE singleton",String.class);
                 return new Snapshot(id,manifest,members,keywords,keywordTime);
             });
+            if (snapshot==null) return new Result(null,List.of(),List.of(),List.of(),0,0,0);
             long start=System.nanoTime();
             List<RankedHit> semantic=new ArrayList<>();
             if (!snapshot.members().isEmpty()) {
@@ -182,7 +192,7 @@ public class DocumentHybridSearch {
             long fusionTime=System.nanoTime()-start;
             Result result=read.execute(tx -> {
                 if (!snapshot.index().equals(active())) return null;
-                var current=corpus.read(snapshot.index());
+                var current=publishedOnly ? corpus.read(snapshot.index(),null,true) : corpus.read(snapshot.index());
                 var hits=fused.stream().filter(h -> current.containsKey(h.sourceChunkId()))
                         .map(h -> current.get(h.sourceChunkId()).passage()).toList();
                 return new Result(snapshot.index(),semantic.stream().map(RankedHit::sourceChunkId).filter(current::containsKey).toList(),

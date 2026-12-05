@@ -66,6 +66,14 @@ public class SecurityConfig {
                 )
 
                 .exceptionHandling(exceptions -> exceptions
+                        .defaultAuthenticationEntryPointFor((request,response,failure) -> {
+                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                            response.setContentType("application/json;charset=UTF-8");
+                            response.getWriter().write("{\"error\":{\"code\":\"GENERAL_CONSULTATION_LOGIN_REQUIRED\",\"message\":\"로그인이 필요합니다.\"}}");
+                        }, request -> request.getServletPath().equals("/api/v1/guidance")
+                                || request.getServletPath().startsWith("/api/v1/guidance/"))
+                        .defaultAuthenticationEntryPointFor(new org.springframework.security.web.authentication.Http403ForbiddenEntryPoint(),
+                                org.springframework.security.web.util.matcher.AnyRequestMatcher.INSTANCE)
                         .accessDeniedHandler((request, response, exception) -> {
                             if (exception instanceof CsrfException) {
                                 log.warn(
@@ -97,6 +105,10 @@ public class SecurityConfig {
 
                     .requestMatchers("/api/v1/auth/**")
                     .permitAll()
+
+                    .requestMatchers(HttpMethod.GET, "/api/v1/official-documents").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/v1/official-documents/search").permitAll()
+                    .requestMatchers("/api/v1/guidance", "/api/v1/guidance/**").authenticated()
 
                     .requestMatchers("/api/v1/account/**")
                     .authenticated()
