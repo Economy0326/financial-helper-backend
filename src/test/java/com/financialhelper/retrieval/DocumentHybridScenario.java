@@ -84,6 +84,18 @@ public final class DocumentHybridScenario {
                 "select chunk_id from document_search_member where index_id=?",UUID.class,first))),"exact eligible UUID set");
         if (peer!=null) {
             for (String name:names) ragRights(name,true,true);
+            if (System.getenv("GUIDANCE_PROTOCOL") != null) {
+                register("08-reed","08-reed",true);
+                ragRights("08-reed",true,true);
+                for (var name:inputs.keySet()) if (!name.equals("07-private"))
+                    db.update("insert into public_document_version values(?)",activeDocument(inputs.get(name)));
+                var generation=search.rebuild();
+                var members=new HashSet<>(db.queryForList("select chunk_id from document_search_member where index_id=?",UUID.class,generation));
+                labels.forEach((id,label) -> { if(label.startsWith("08:")) expectedIds.add(id); });
+                check(members.equals(expectedIds) && count("select count(*) from public_document_version")==7,"frozen synthetic corpus");
+                new GuidanceStudy(app,peer).run();
+                return;
+            }
             if (System.getenv("QUALITY_CASES") != null) {
                 new DocumentQualityRun(app, peer, labels).run(() -> {
                     ragRights("08-reed",true,true);

@@ -25,7 +25,7 @@ def port():
         return sock.getsockname()[1]
 
 
-def verify(base, quality=None):
+def verify(base, quality=None, guidance=None):
     data = base / "pg"
     index = base / "indexes"
     user = "fixture_" + secrets.token_hex(8)
@@ -46,7 +46,12 @@ def verify(base, quality=None):
                SPRING_DATASOURCE_PASSWORD=password, SPRING_DATASOURCE_USERNAME=user,
                SPRING_DATASOURCE_URL=f"jdbc:postgresql://127.0.0.1:{dbport}/{name}")
     java_only = {}
-    if quality:
+    if guidance:
+        env["VERIFY_DOCUMENT_RAG"] = "1"
+        java_only = guidance
+        output = Path(guidance["GUIDANCE_OUTPUT"])
+        env["VERIFY_REPORT"] = str(output/"trace.json")
+    elif quality:
         env["VERIFY_DOCUMENT_RAG"] = "1"
         protocol_dir = Path(quality["QUALITY_CASES"]).parent
         shutil.copytree(protocol_dir,output/"protocol")
