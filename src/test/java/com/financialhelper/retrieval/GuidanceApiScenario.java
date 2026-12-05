@@ -42,9 +42,14 @@ final class GuidanceApiScenario {
     }
 
     private Reply call(User user,String path,Object input) throws Exception {
+        return request(user,path,input==null ? "GET" : "POST",input);
+    }
+
+    private Reply request(User user,String path,String method,Object input) throws Exception {
         var request=HttpRequest.newBuilder(base.resolve(path)).timeout(Duration.ofMinutes(3))
                 .header("Cookie","XSRF-TOKEN="+csrf+(user==null?"":"; "+cookieName+"="+user.token()));
-        if (input==null) request.GET();
+        if ("DELETE".equals(method)) request.header("X-XSRF-TOKEN",csrf).DELETE();
+        else if (input==null) request.GET();
         else request.header("Content-Type","application/json").header("X-XSRF-TOKEN",csrf)
                 .POST(HttpRequest.BodyPublishers.ofByteArray(JSON.writeValueAsBytes(input)));
         var reply=http.send(request.build(),HttpResponse.BodyHandlers.ofByteArray());
@@ -133,6 +138,7 @@ final class GuidanceApiScenario {
         var choice=Map.of("questionId",q.get("id").asString(),"optionId",q.at("/options/0/id").asString());
         check(call(a,"guidance/"+id+"/answers", Map.of("choices",List.of(Map.of("questionId",choice.get("questionId"),
                 "optionId",choice.get("optionId"),"label","조작")))).code()==400,"untrusted choice text");
+        check(call(a,"guidance/"+id+"/report",Map.of()).code()==409,"unfinished report cannot be saved");
         var second=call(a,"guidance",start(UUID.randomUUID()));
         check(second.code()==200,"second start");
         peer.respond(i -> null);
@@ -155,7 +161,41 @@ final class GuidanceApiScenario {
         check(call(a,"guidance/"+id2,null).body().get("state").asString().equals("READY"),"retained first result");
         check(call(a,"guidance/"+id2+"/skip",Map.of()).code()==200,"skip after cutoff");
         peer.calls(2);
+        savedReports(a,UUID.fromString(id),restrict,restore);
+        peer.calls(2);
         System.out.println("VERIFIED public search without charge/model, excerpt rights, exhausted account followup, midnight completion and retention");
+    }
+
+    private void savedReports(User user,UUID id,Runnable restrict,Runnable restore) throws Exception {
+        String list="guidance/reports", detail=list+"/"+id, save="guidance/"+id+"/report";
+        var other=user();
+        var guide=call(user,"guidance/"+id,null).body().get("guide");
+        check(call(user,list,null).body().get("items").isEmpty(),"no implicit report");
+        check(call(null,list,null).code()==401 && call(other,save,Map.of()).code()==404,"report owner required");
+        try(var pool=Executors.newFixedThreadPool(2)) {
+            var first=pool.submit(() -> call(user,save,Map.of()));
+            var second=pool.submit(() -> call(user,save,Map.of()));
+            check(first.get().code()==200 && second.get().code()==200,"concurrent explicit saves");
+        }
+        var items=call(user,list,null).body().get("items");
+        check(items.size()==1 && items.get(0).hasNonNull("savedAt"),"only one dated report");
+        check(call(other,detail,null).code()==404 && request(other,detail,"DELETE",null).code()==404,"foreign report protected");
+        db.update("update document_guidance_session set retain_until=clock_timestamp() where id=?",id);
+        check(call(user,"guidance/"+id,null).code()==410,"temporary guide expired");
+        var doc=UUID.fromString(guide.at("/blocks/0/citations/0/documentId").asString());
+        db.update("update source_document set status='SUPERSEDED',superseded_at=clock_timestamp() where id=?",doc);
+        try {
+            var historical=call(user,detail,null);
+            check(historical.code()==200 && guide.equals(historical.body().get("guide")),"historic guide and citations unchanged");
+        } finally { db.update("update source_document set status='ACTIVE',superseded_at=null where id=?",doc); }
+        restrict.run();
+        try {
+            var denied=call(user,detail,null);
+            check(denied.code()==409 && !denied.body().has("guide"),"revoked historical basis withheld");
+            check(request(user,detail,"DELETE",null).code()==204 && call(user,detail,null).code()==404,"delete restricted report");
+        } finally { restore.run(); }
+        check(used(user)==3 && call(user,list,null).body().get("items").isEmpty(),"deletion does not refund charge");
+        System.out.println("VERIFIED saved guide opt-in, concurrent saves, ownership, expiry, historical version, revocation and deletion");
     }
 
     void deadlinesAndSearchFailure() throws Exception {
