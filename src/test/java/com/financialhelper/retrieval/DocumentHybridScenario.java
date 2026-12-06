@@ -21,7 +21,7 @@ public final class DocumentHybridScenario {
     private final ApplicationContext app;
     private final JdbcTemplate db;
     private final DocumentHybridSearch search;
-    private final DocumentClaimReviewerService rights;
+    private final DocumentUsageReviewService rights;
     private final Map<UUID,String> labels=new HashMap<>();
     private final Map<String,TextOnlySourceRegistrationService.FetchedRegistration> inputs=new HashMap<>();
     private static final DocumentChunkRegistrationService.Permission GRANT=new DocumentChunkRegistrationService.Permission(
@@ -31,7 +31,7 @@ public final class DocumentHybridScenario {
         this.app=app;
         db=app.getBean(JdbcTemplate.class);
         search=app.getBean(DocumentHybridSearch.class);
-        rights=app.getBean(DocumentClaimReviewerService.class);
+        rights=app.getBean(DocumentUsageReviewService.class);
     }
 
     static void verifyIsolation() throws Exception {

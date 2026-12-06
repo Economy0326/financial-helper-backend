@@ -26,7 +26,7 @@ final class DocumentRegistrationScenario {
     private final TextOnlySourceRegistrationService legacy;
     private final SourceRegistryRepository registries;
     private final SourceChunkRepository chunks;
-    private final DocumentClaimReviewerService usage;
+    private final DocumentUsageReviewService usage;
     private final DocumentChunkRegistrationService service;
     private final AccountPrincipal principal;
     private final String key = UUID.randomUUID().toString();
@@ -39,7 +39,7 @@ final class DocumentRegistrationScenario {
         legacy = app.getBean(TextOnlySourceRegistrationService.class);
         registries = app.getBean(SourceRegistryRepository.class);
         chunks = app.getBean(SourceChunkRepository.class);
-        usage = app.getBean(DocumentClaimReviewerService.class);
+        usage = app.getBean(DocumentUsageReviewService.class);
         var account = app.getBean(AccountSessionService.class).createSession(AccountProvider.NAVER, key, "시연").account();
         db.update("insert into source_reviewer_grant(account_id,granted_by) values (?,'synthetic')", account.getId());
         principal = new AccountPrincipal(account.getId(), AccountProvider.NAVER, key);

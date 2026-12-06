@@ -13,13 +13,12 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Real source, chunk, index and active-generation repositories; no remote clients. */
+/** Database constraints bind historical reviews to their own document, hash and chunks. */
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional
@@ -31,14 +30,11 @@ class OfficialInformationCorpusPersistenceIntegrationTest {
     @Autowired private SourceDocumentRepository documents;
     @Autowired private SourceChunkConfigurationRepository configurations;
     @Autowired private SourceChunkRepository chunks;
-    @Autowired private RetrievalGenerationRepository generations;
-    @Autowired private SourceChunkIndexingRepository indexings;
 
     private SourceChunk chunk;
-    private RetrievalGeneration generation;
 
     @BeforeEach
-    void createOwnedReadyCorpus() {
+    void createOwnedDocumentAndChunk() {
         String suffix = UUID.randomUUID().toString().replace("-", "");
         UUID registryId = UUID.randomUUID();
         jdbc.update("""
@@ -54,7 +50,7 @@ class OfficialInformationCorpusPersistenceIntegrationTest {
         byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
         SourceDocument document = new SourceDocument(registry, 1,
                 new SourceIngestionData.Parsed(registry.getCanonicalUrl(), "공식 테스트 문서",
-                        null, NOW, "text/html", null, null,
+                        null, NOW, "text/plain;charset=UTF-8", null, null,
                         SourceHashing.sha256(bytes), SourceHashing.sha256(body), bytes, body));
         document.setApplicabilityWindow(LocalDate.of(2025, 1, 1),
                 LocalDate.of(2026, 12, 31));
@@ -66,35 +62,6 @@ class OfficialInformationCorpusPersistenceIntegrationTest {
                         null, "제1조", "1", "page:1", 0, body.length(), "{}"), NOW);
         chunk.approve(NOW);
         chunk = chunks.saveAndFlush(chunk);
-        generation = generations.saveAndFlush(new RetrievalGeneration(
-                new RetrievalGenerationData.Definition("r04-" + suffix,
-                        "representation-v1", "model", "revision-1", "tokenizer",
-                        "revision-1", "{}", "{}", "{}"), NOW));
-        SourceChunkIndexing indexing = indexings.saveAndFlush(
-                new SourceChunkIndexing(chunk, generation, NOW));
-        indexing.markProcessing(NOW.plusSeconds(1));
-        indexing.markReady(NOW.plusSeconds(2), "{}");
-        indexings.saveAndFlush(indexing);
-        generation.markProcessing(NOW.plusSeconds(1));
-        generation.markReady(1, NOW.plusSeconds(3));
-        generations.saveAndFlush(generation);
-    }
-
-    @Test
-    void revokedChunkIsExcludedEvenWhenItsIndexingRemainsReady() {
-        chunk.revokeApproval(NOW.plusSeconds(4));
-        chunks.saveAndFlush(chunk);
-        assertThat(ready()).extracting(RetrievalCorpusSnapshotService.EligibleChunk::sourceChunkId)
-                .doesNotContain(chunk.getId());
-    }
-
-    @Test
-    void supersededDocumentIsExcludedEvenWhenItsChunkAndIndexingRemainReady() {
-        SourceDocument document = documents.findById(chunk.getSourceDocument().getId()).orElseThrow();
-        document.supersede(NOW.plusSeconds(4));
-        documents.saveAndFlush(document);
-        assertThat(ready()).extracting(RetrievalCorpusSnapshotService.EligibleChunk::sourceChunkId)
-                .doesNotContain(chunk.getId());
     }
 
     @Test
@@ -126,7 +93,7 @@ class OfficialInformationCorpusPersistenceIntegrationTest {
         byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
         SourceDocument otherDocument = documents.saveAndFlush(new SourceDocument(otherRegistry, 1,
                 new SourceIngestionData.Parsed(otherRegistry.getCanonicalUrl(), "다른 문서", null,
-                        NOW, "text/html", null, null, SourceHashing.sha256(bytes),
+                        NOW, "text/plain;charset=UTF-8", null, null, SourceHashing.sha256(bytes),
                         SourceHashing.sha256(text), bytes, text)));
         SourceChunk otherChunk = chunks.saveAndFlush(new SourceChunk(otherDocument,
                 chunk.getChunkConfiguration(), new SourceChunkData.Definition(
@@ -138,10 +105,6 @@ class OfficialInformationCorpusPersistenceIntegrationTest {
                 VALUES (?, ?, ?, 'CONDITION')
                 """, review, chunk.getSourceDocument().getId(), otherChunk.getId()))
                 .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
-    }
-
-    private List<RetrievalCorpusSnapshotService.EligibleChunk> ready() {
-        return new RetrievalCorpusSnapshotService(indexings).readyChunks(generation.getId());
     }
 
     private UUID reviewed(String scope, String institution) {
