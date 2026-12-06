@@ -87,6 +87,7 @@ final class IndexTransactionProbe {
     static void raceDisable(JdbcTemplate db, ManagedDocumentService documents, UUID registry, UUID reviewer,
                             long revision, boolean publicationFirst) throws Exception {
         UUID original=db.queryForObject(ACTIVE,UUID.class);
+        int retiredBefore=db.queryForObject("select count(*) from retired_document_search_index",Integer.class);
         try (var workers=Executors.newFixedThreadPool(2); var gate=db.getDataSource().getConnection();
              var sql=gate.createStatement()) {
             gate.setAutoCommit(false);
@@ -121,6 +122,8 @@ final class IndexTransactionProbe {
                 disabler.get(15,TimeUnit.SECONDS);
                 boolean switched=!original.equals(db.queryForObject(ACTIVE,UUID.class));
                 if (switched!=publicationFirst) throw new AssertionError("unexpected generation switch");
+                if (db.queryForObject("select count(*) from retired_document_search_index",Integer.class)!=retiredBefore+1)
+                    throw new AssertionError("unexpected extra build during target deactivation");
                 System.out.println("VERIFIED committed deactivation; publication="+expected+" pointer switched="+switched);
             } finally { gate.rollback(); }
         }
@@ -207,7 +210,7 @@ final class IndexTransactionProbe {
                 .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
     }
 
-    private static void await(BooleanSupplier condition) throws Exception {
+    static void await(BooleanSupplier condition) throws Exception {
         long until=System.nanoTime()+Duration.ofSeconds(120).toNanos();
         while (!condition.getAsBoolean()) {
             if (System.nanoTime()>until) throw new AssertionError("audit barrier timeout");

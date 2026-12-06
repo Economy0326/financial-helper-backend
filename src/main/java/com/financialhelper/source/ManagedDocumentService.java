@@ -259,8 +259,10 @@ public class ManagedDocumentService {
                 || !List.of(row.scopes().split(",")).contains("SEARCH")) throw problem("DOCUMENT_SEARCH_RIGHT_REQUIRED");
         if (operation.equals("PUBLISH"))
             db.update("update managed_official_document set wants_publication=true where registry_id=? and revision=?",row.id(),lease);
-        search.rebuildManaged(row.id(),lease,() -> guard(row.id(),lease,operation),() -> {
+        Runnable authorize=() -> {
             if (scheduled) approver(row.reviewId()); else access();
+        };
+        search.rebuildManaged(row.id(),lease,row.documentId(),row.reviewId(),authorize,() -> guard(row.id(),lease,operation),() -> {
             int count=db.update("""
                     insert into public_document_version(document_id)
                     select distinct e.document_id from buildable_document_search_chunk e

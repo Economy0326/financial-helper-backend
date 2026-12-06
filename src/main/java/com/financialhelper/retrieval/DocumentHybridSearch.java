@@ -59,22 +59,57 @@ public class DocumentHybridSearch {
     }
 
     public UUID rebuild() {
-        return rebuild(reviewer::requireReviewer, () -> {}, () -> {});
+        return rebuild(null,reviewer::requireReviewer, () -> {}, () -> {});
     }
 
     /** The caller owns a revision-checked management lease; finalize publication with the pointer. */
-    public UUID rebuildManaged(UUID registry, long revision, Runnable lockOperation, Runnable publish) {
+    public UUID rebuildManaged(UUID registry, long revision, UUID document, UUID usage, Runnable authorize,
+                               Runnable lockOperation, Runnable publish) {
         Runnable verify = () -> {
+            authorize.run();
             if (!Boolean.TRUE.equals(db.queryForObject("""
                     select exists(select from managed_official_document m join source_registry r on r.id=m.registry_id
                       where r.enabled and r.id=? and m.revision=? and m.operation in ('COLLECT','PUBLISH')
-                      and m.started_at>clock_timestamp()-interval '10 minutes')
-                    """,Boolean.class,registry,revision))) throw new IllegalStateException("Document operation expired");
+                      and m.started_at>clock_timestamp()-interval '10 minutes' and not m.requires_review
+                      and exists(select from buildable_document_search_chunk e join source_document d on d.id=e.document_id
+                        where d.source_registry_id=r.id and e.document_id=? and e.usage_id=? and e.chunk_config_version=?))
+                    """,Boolean.class,registry,revision,document,usage,DocumentSearchCorpus.KIND+"-"+chunking.configVersion())))
+                throw publicationStateChanged();
         };
-        return rebuild(verify,lockOperation,publish);
+        for (int attempt=0;attempt<2;attempt++) {
+            try {
+                return rebuild(registry,verify,lockOperation,publish);
+            } catch (PublicationConflict conflict) {
+                if (!conflict.otherDocumentsDisabled) break;
+            }
+        }
+        throw publicationStateChanged();
     }
 
-    private UUID rebuild(Runnable authority, Runnable lockOperation, Runnable publish) {
+    private static SourceReviewException publicationStateChanged() {
+        return new SourceReviewException(org.springframework.http.HttpStatus.CONFLICT,"DOCUMENT_STATE_CHANGED");
+    }
+
+    private static final class PublicationConflict extends IllegalStateException {
+        private final boolean otherDocumentsDisabled;
+        PublicationConflict(String message,boolean otherDocumentsDisabled) {
+            super(message);
+            this.otherDocumentsDisabled=otherDocumentsDisabled;
+        }
+    }
+
+    private boolean onlyOtherDocumentsDisabled(UUID registry, Map<UUID,DocumentSearchCorpus.Member> before,
+                                                Map<UUID,DocumentSearchCorpus.Member> current) {
+        if (current.size()>=before.size() || !before.entrySet().containsAll(current.entrySet())) return false;
+        UUID[] removed=before.entrySet().stream().filter(e -> !current.containsKey(e.getKey()))
+                .map(e -> e.getValue().passage().documentId()).distinct().toArray(UUID[]::new);
+        return db.queryForObject("""
+                select count(*) from source_document d join source_registry r on r.id=d.source_registry_id
+                where d.id=any(?::uuid[]) and not r.enabled and r.id<>?
+                """,Integer.class,removed,registry)==removed.length;
+    }
+
+    private UUID rebuild(UUID registry,Runnable authority, Runnable lockOperation, Runnable publish) {
         authority.run();
         UUID previous=active();
         var members=corpus.read(null);
@@ -107,7 +142,6 @@ public class DocumentHybridSearch {
             });
             write.executeWithoutResult(tx -> {
                 db.queryForObject("SELECT singleton FROM document_search_pointer WHERE singleton FOR UPDATE",Boolean.class);
-                if (!Objects.equals(previous,active())) throw new IllegalStateException("Concurrent index replacement");
                 // A management writer holding these rows must be able to finish its UPDATE
                 // before this transaction takes SHARE locks on its tables.
                 lockOperation.run();
@@ -115,7 +149,12 @@ public class DocumentHybridSearch {
                 // No network or embedding under locks. Include inserts into rights/change history and new registries.
                 db.execute("LOCK TABLE source_document,source_chunk,source_registry,official_source_domain,"
                         +"source_document_usage_review,document_change_observation,managed_official_document,source_reviewer_grant,account IN SHARE MODE");
-                if (!members.equals(corpus.read(null))) throw new IllegalStateException("Document corpus changed during build");
+                var current=corpus.read(null);
+                if (!members.equals(current)) {
+                    throw new PublicationConflict("Document corpus changed during build",
+                            registry!=null && onlyOtherDocumentsDisabled(registry,members,current));
+                }
+                if (!Objects.equals(previous,active())) throw new PublicationConflict("Concurrent index replacement",false);
                 db.update("""
                         INSERT INTO retired_document_search_index SELECT active_id,corpus_sha256
                         FROM document_search_pointer WHERE active_id IS NOT NULL

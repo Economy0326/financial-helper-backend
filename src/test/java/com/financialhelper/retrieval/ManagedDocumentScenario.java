@@ -53,7 +53,8 @@ public class ManagedDocumentScenario {
             beans.removeBeanDefinition("pinnedOfficialSourceContentFetcher");
             beans.registerBeanDefinition("pinnedOfficialSourceContentFetcher",new RootBeanDefinition(SourceContentFetcher.class,
                     () -> (SourceContentFetcher) source -> {
-                        check(!TransactionSynchronizationManager.isActualTransactionActive() && URL.equals(source.canonicalUrl()),"registered fetch outside transaction");
+                        check(!TransactionSynchronizationManager.isActualTransactionActive() &&
+                                (URL.equals(source.canonicalUrl()) || CONFLICT_URLS.contains(source.canonicalUrl())),"registered fetch outside transaction");
                         String extra="<p>이 문서는 화면과 검색 흐름을 확인하기 위한 안내문입니다. 세부 설명과 예외를 함께 검토합니다.</p>".repeat(5);
                         int attempt=fetched.incrementAndGet();
                         if(offline) throw new SourceIngestionException("SOURCE_HTTP_ERROR","synthetic unavailable",503);
@@ -61,7 +62,7 @@ public class ManagedDocumentScenario {
                         if(attempt>=4) extra+="<p>새 판본에서 문서 안내가 변경되었습니다.</p>";
                         String html=new String(fixture,StandardCharsets.UTF_8).replace("</ol>","</ol>"+extra+
                                 (attempt==1?"<iframe></iframe>":""));
-                        return new SourceIngestionData.Fetched(URL,"text/html",null,null,html.getBytes(StandardCharsets.UTF_8),OffsetDateTime.now(),200);
+                        return new SourceIngestionData.Fetched(source.canonicalUrl(),"text/html",null,null,html.getBytes(StandardCharsets.UTF_8),OffsetDateTime.now(),200);
                     }));
         }));
         try(var app=application.run(args)) {new ManagedDocumentScenario(app,fetched).run();}
@@ -174,7 +175,10 @@ public class ManagedDocumentScenario {
             && !evidence.current(references) && call("official-documents/search",Map.of("question","접수 내역"),200).isEmpty(),"known change held on preparation failure");
         db.execute("drop trigger fixture_fail on source_document");
         db.execute("create trigger fixture_fail before insert on public_document_version for each row execute function fixture_fail()");
+        int retiredBefore=db.queryForObject("select count(*) from retired_document_search_index",Integer.class);
         due();
+        check(db.queryForObject("select count(*) from retired_document_search_index",Integer.class)==retiredBefore+1,
+                "ordinary publication failure did not retry");
         check(row().get("version").asInt()==3 && !row().get("searchable").asBoolean() && firstIndex.equals(index()),"failed activation leaves pointer intact");
         db.execute("drop trigger fixture_fail on public_document_version");
         due();
@@ -202,6 +206,96 @@ public class ManagedDocumentScenario {
         call(path+"collect",Map.of("revision",row().get("revision").asLong(),"permission",permission),409);
         check(fetched.get()==count && db.queryForObject("select count(*) from source_document_claim",Integer.class)==0,"revoked source not fetched");
         System.out.println("VERIFIED daily freshness, changed-version hold, failed index switch, same-hash recovery, inactive filters, reviewed reactivation and revocation with PostgreSQL and Hybrid search");
+        if (Boolean.getBoolean("fixture.audit.transactions")) verifyConflictRetries();
+    }
+
+    private static final List<String> CONFLICT_URLS=List.of(
+            "https://www.fsc.go.kr/no010101/999991","https://www.fsc.go.kr/no010101/999992",
+            "https://www.fsc.go.kr/no010101/999993","https://www.fsc.go.kr/no010101/999994");
+
+    private JsonNode managed(String id) throws Exception {
+        for (var item:call(PATH,null,200).get("items")) if (item.get("id").asString().equals(id)) return item;
+        throw new AssertionError("missing active fixture registry");
+    }
+
+    private void verifyConflictRetries() throws Exception {
+        List<String> ids=new ArrayList<>();
+        for (String url:CONFLICT_URLS) {
+            String id=call(PATH,Map.of("url",url),200).asString();
+            ids.add(id);
+            String path=PATH+"/"+id+"/";
+            call(path+"collect",Map.of("revision",0,"permission",permission),204);
+            var grant=new HashMap<>(review(managed(id),"ALLOWED",List.of("STORE","EXTRACT","REVIEW","SEARCH","EXCERPT","EXTERNAL_AI")));
+            grant.put("futureVersions",true);
+            call(path+"rights",grant,204);
+            call(path+"publish",Map.of("revision",managed(id).get("revision").asLong()),204);
+        }
+        scheduledConflict(ids.getFirst(),List.of(ids.get(1)));
+        scheduledConflict(ids.getFirst(),ids.subList(2,4));
+    }
+
+    private void scheduledConflict(String subject,List<String> peers) throws Exception {
+        UUID registry=UUID.fromString(subject);
+        var disabledDocs=new HashSet<UUID>();
+        for (String id:peers) disabledDocs.add(UUID.fromString(managed(id).get("documentId").asString()));
+        var priorEvidence=evidence.read(search.search("접수 내역",100)).stream()
+                .filter(e -> disabledDocs.contains(e.source().documentId())).toList();
+        check(priorEvidence.stream().map(e -> e.source().documentId()).distinct().count()==peers.size(),
+                "all peers retrieved before deactivation");
+        var oldIndex=index();
+        int fetches=fetched.get();
+        int oldVersion=managed(subject).get("version").asInt();
+        revision.incrementAndGet();
+        db.update("update managed_official_document set last_attempt_day=null where registry_id=?",registry);
+        db.execute("create sequence fixture_build_number");
+        db.execute("""
+                create function fixture_build_gate() returns trigger language plpgsql as $$
+                begin perform pg_advisory_xact_lock(73081,nextval('fixture_build_number')::integer); return new; end $$
+                """);
+        db.execute("create trigger fixture_build_gate after insert on document_search_build for each row execute function fixture_build_gate()");
+        try (var workers=java.util.concurrent.Executors.newSingleThreadExecutor(); var gate=db.getDataSource().getConnection();
+             var sql=gate.createStatement()) {
+            try {
+                for (int i=1;i<=peers.size();i++) sql.executeQuery("select pg_advisory_lock(73081,"+i+")").close();
+                var refresh=workers.submit(management::checkDaily);
+                for (int i=0;i<peers.size();i++) {
+                    int attempt=i+1;
+                    IndexTransactionProbe.await(() -> refresh.isDone() || db.queryForObject("""
+                            select exists(select from pg_locks where locktype='advisory' and not granted
+                            and classid=73081 and objid=? and objsubid=2 and database=(select oid from pg_database where datname=current_database()))
+                            """,Boolean.class,attempt));
+                    check(!refresh.isDone(),"scheduled build reached expected attempt "+attempt);
+                    String peer=peers.get(i);
+                    call(PATH+"/"+peer+"/disable",Map.of("revision",managed(peer).get("revision").asLong()),204);
+                    sql.executeQuery("select pg_advisory_unlock(73081,"+attempt+")").close();
+                }
+                refresh.get(180,java.util.concurrent.TimeUnit.SECONDS);
+            } finally { sql.executeQuery("select pg_advisory_unlock_all()").close(); }
+            check(db.queryForObject("select last_value from fixture_build_number",Integer.class)==2,"exactly two build attempts");
+        } finally {
+            db.execute("drop trigger fixture_build_gate on document_search_build");
+            db.execute("drop function fixture_build_gate()");
+            db.execute("drop sequence fixture_build_number");
+        }
+        boolean successful=peers.size()==1;
+        var result=managed(subject);
+        check(fetched.get()==fetches+1 && result.get("version").asInt()==oldVersion+1,"one fetch and one new revision");
+        check(result.get("searchable").asBoolean()==successful && oldIndex.equals(index())!=successful,"publication and pointer match outcome");
+        if (!successful) check("DOCUMENT_STATE_CHANGED".equals(result.get("error").asString()),"state conflict reported for manual retry");
+        check(db.queryForObject("select refresh_failures from managed_official_document where registry_id=?",Integer.class,registry)
+                ==(successful?0:1),"one job failure at most");
+        var hits=search.search("접수 내역",100);
+        check(hits.passages().stream().noneMatch(p -> disabledDocs.contains(p.documentId()))
+                && !evidence.current(priorEvidence.stream().map(evidence::reference).toList()),"disabled peers excluded from retrieval and guidance");
+        UUID current=UUID.fromString(result.get("documentId").asString());
+        check(hits.passages().stream().anyMatch(p -> p.documentId().equals(current))==successful,"current revision visibility");
+        if (successful) {
+            check(db.queryForObject("""
+                    select count(*) from document_search_member m join document_search_pointer p on p.active_id=m.index_id
+                    join source_chunk c on c.id=m.chunk_id where c.source_document_id=any(?::uuid[])
+                    """,Integer.class,(Object)disabledDocs.toArray(UUID[]::new))==0,"replacement physically excludes disabled peers");
+        }
+        System.out.println("VERIFIED scheduled refresh: one fetch, two build attempts, new revision published="+successful);
     }
     private void verifyCommittedDisable(String id,boolean publicationFirst) throws Exception {
         var references=evidence.read(search.searchPublic("접수 내역")).stream().map(evidence::reference).toList();
