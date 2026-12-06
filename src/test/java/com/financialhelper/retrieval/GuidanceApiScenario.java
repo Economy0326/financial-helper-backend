@@ -94,7 +94,14 @@ final class GuidanceApiScenario {
             for(int n=0;n<jobs.size();n++) {
                 Reply result=jobs.get(n).get(60,TimeUnit.SECONDS);
                 if(result.code()==200) success.add(keys.get(n));
-                else check(result.code()==429 && !result.body().at("/error/nextAvailableAt").isNull(),"exhausted");
+                else {
+                    check(result.code()==429 && "ACCOUNT_NEW_CONSULTATION_QUOTA_EXHAUSTED".equals(
+                            result.body().at("/error/code").asString()),"exhausted error code");
+                    LocalDate charged=db.queryForObject("select distinct charge_day from document_guidance_session where account_id=?",
+                            LocalDate.class,a.id());
+                    Instant reset=OffsetDateTime.parse(result.body().at("/error/nextAvailableAt").asString()).toInstant();
+                    check(reset.equals(charged.plusDays(1).atStartOfDay(ZoneId.of("Asia/Seoul")).toInstant()),"exhausted reset time");
+                }
             }
         }
         check(success.size()==3 && used(a)==3,"five concurrent starts only three charges");
