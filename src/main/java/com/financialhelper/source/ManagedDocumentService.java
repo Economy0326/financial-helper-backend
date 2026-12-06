@@ -19,9 +19,9 @@ import java.util.UUID;
 public class ManagedDocumentService {
     record Row(UUID id, long revision, boolean enabled, String url, String title, UUID documentId, Integer version,
                OffsetDateTime checkedAt, OffsetDateTime changedAt, UUID reviewId, String decision, String scopes,
-               String basisUrl, boolean searchable, String operation, String error) {}
+               String basisUrl, boolean standing, boolean reactivating, boolean held, boolean retryPaused, boolean wantsPublication, boolean requiresReview, boolean searchable, String operation, String error) {}
     record Review(long revision, UUID documentId, UUID reviewId, String basisUrl, String reason,
-                  List<String> scopes, boolean privacyReviewed, boolean thirdPartyReviewed, String decision) {}
+                  List<String> scopes, boolean privacyReviewed, boolean thirdPartyReviewed, String decision, Boolean futureVersions) {}
     private final JdbcTemplate db;
     private final TextOnlySourceRegistrationService fetcher;
     private final DocumentChunkRegistrationService registration;
@@ -39,10 +39,10 @@ public class ManagedDocumentService {
 
     public void access() { SourceReviewerService.requireReviewer(db); }
 
-    public List<Row> list(int page) {
+    public List<Row> list(int page, boolean inactive) {
         access();
         if (page<0) throw problem("DOCUMENT_PAGE_INVALID");
-        return rows(" order by r.created_at desc,r.id limit 21 offset ?",20L*page);
+        return rows(" where (not r.enabled or m.reactivating)=? order by r.created_at desc,r.id limit 21 offset ?",inactive,20L*page);
     }
 
     private List<Row> rows(String tail,Object... args) {
@@ -52,7 +52,9 @@ public class ManagedDocumentService {
         return db.query("""
             select r.id,m.revision,r.enabled,r.canonical_url,d.title,d.id as doc,d.document_version,
                 d.last_checked_at,case when d.document_version>1 then d.retrieved_at end as changed,
-                u.id as review,u.decision,u.allowed_scope,u.basis_url,
+                u.id as review,u.decision,u.allowed_scope,u.basis_url,m.standing_review=u.id as standing,
+                m.reactivating,m.refresh_failures>=3 as retry_paused,m.wants_publication,m.requires_review,
+                (m.blocked_version=d.id or d.last_checked_at<=current_timestamp-interval '72 hours') as held,
                 exists(select from eligible_document_search_chunk e
                     join document_search_member mem on mem.chunk_id=e.id
                     join document_search_pointer ptr on ptr.active_id=mem.index_id
@@ -70,7 +72,8 @@ public class ManagedDocumentService {
                 rs.getString("canonical_url"),rs.getString("title"),rs.getObject("doc",UUID.class),rs.getObject("document_version",Integer.class),
                 rs.getObject("last_checked_at",OffsetDateTime.class),rs.getObject("changed",OffsetDateTime.class),
                 rs.getObject("review",UUID.class),rs.getString("decision"),rs.getString("allowed_scope"),rs.getString("basis_url"),
-                rs.getBoolean("searchable"),rs.getString("operation"),rs.getString("error")),params.toArray());
+                rs.getBoolean("standing"),rs.getBoolean("reactivating"),rs.getBoolean("held"),rs.getBoolean("retry_paused"),
+                rs.getBoolean("wants_publication"),rs.getBoolean("requires_review"),rs.getBoolean("searchable"),rs.getString("operation"),rs.getString("error")),params.toArray());
     }
 
     public UUID candidate(String url) {
@@ -90,28 +93,36 @@ public class ManagedDocumentService {
     }
 
     private Row lock(UUID id,long revision) {
-        access();
         var rows=rows(" where m.registry_id=? and m.revision=? for update of m,r",id,revision);
         if (rows.size()!=1 || !rows.getFirst().enabled()) throw problem("DOCUMENT_STATE_CHANGED");
         return rows.getFirst();
     }
 
-    private Row begin(UUID id,long revision,String operation) {
+    private Row begin(UUID id,long revision,String operation,boolean scheduled) {
         return tx.execute(t -> {
             var row=lock(id,revision);
             if (row.operation()!=null) throw problem("DOCUMENT_BUSY");
-            db.update("update managed_official_document set revision=revision+1,operation=?,started_at=clock_timestamp(),error_code=null where registry_id=?",operation,id);
+            int claimed=db.update("""
+                    update managed_official_document set revision=revision+1,operation=?,started_at=clock_timestamp(),
+                    last_attempt_day=case when ?='COLLECT' then (clock_timestamp() at time zone 'Asia/Seoul')::date else last_attempt_day end,
+                    error_code=null
+                    where registry_id=? and (not ? or (not reactivating and refresh_failures<3
+                    and last_attempt_day is distinct from (clock_timestamp() at time zone 'Asia/Seoul')::date))
+                    """,operation,operation,id,scheduled);
+            if (claimed!=1) throw problem("DOCUMENT_BUSY");
             return row;
         });
     }
 
-    private void guard(UUID id,long revision,String operation) {
+    private Row guard(UUID id,long revision,String operation) {
         var row=lock(id,revision);
         if (!operation.equals(row.operation())) throw problem("DOCUMENT_STATE_CHANGED");
+        return row;
     }
 
     private void finish(UUID id,long revision,String error) {
-        db.update("update managed_official_document set operation=null,started_at=null,error_code=? where registry_id=? and revision=?",error,id,revision);
+        db.update("update managed_official_document set operation=null,started_at=null,error_code=?,"
+                +"refresh_failures=case when ? then 0 else refresh_failures+1 end where registry_id=? and revision=?",error,error==null,id,revision);
     }
 
     public void collect(UUID id,long revision,DocumentChunkRegistrationService.Permission permission) {
@@ -121,54 +132,121 @@ public class ManagedDocumentService {
         rights.validateBasis(permission.basisUrl());
         if (permission.reason()==null || permission.reason().isBlank() || permission.reason().length()>1000)
             throw problem("SOURCE_USAGE_DECISION_INVALID");
-        var row=begin(id,revision,"COLLECT");
+        collect(id,revision,permission,false);
+    }
+
+    @org.springframework.scheduling.annotation.Scheduled(cron="${app.managed-documents.check-cron:0 0 3 * * *}",zone="Asia/Seoul")
+    public void checkDaily() {
+        var due=rows("""
+                 where r.enabled and not m.reactivating and d.id is not null and u.decision='ALLOWED'
+                 and m.refresh_failures<3 and m.last_attempt_day is distinct from (clock_timestamp() at time zone 'Asia/Seoul')::date
+                 and (m.operation is null or m.started_at<=clock_timestamp()-interval '10 minutes')
+                 order by r.id
+                """);
+        for (var row:due) {
+            try { collect(row.id(),row.revision(),null,true); }
+            catch (RuntimeException failure) {
+                org.slf4j.LoggerFactory.getLogger(getClass()).warn("Managed document refresh deferred for {}",row.id());
+            }
+        }
+    }
+
+    private UUID approver(UUID review) {
+        var users=db.queryForList("""
+                select u.reviewer_account_id from source_document_usage_review u
+                join source_reviewer_grant g on g.account_id=u.reviewer_account_id and g.revoked_at is null
+                join account a on a.id=g.account_id and a.status='ACTIVE'
+                where u.id=? and u.decision='ALLOWED' and u.privacy_reviewed and u.third_party_reviewed
+                and not exists(select from source_document_usage_review n where n.previous_review_id=u.id)
+                """,UUID.class,review);
+        if (users.size()!=1) throw problem("SOURCE_USAGE_REVIEW_REQUIRED");
+        return users.getFirst();
+    }
+
+    private void collect(UUID id,long revision,DocumentChunkRegistrationService.Permission submitted,boolean scheduled) {
+        var row=begin(id,revision,"COLLECT",scheduled);
+        long lease=revision+1;
         try {
-            if (row.documentId()!=null && (!"ALLOWED".equals(row.decision()) || row.scopes()==null
-                    || !List.of(row.scopes().split(",")).containsAll(List.of("STORE","EXTRACT","REVIEW"))))
+            var scopes=row.scopes()==null ? List.<String>of() : List.of(row.scopes().split(","));
+            if (row.documentId()!=null && (!"ALLOWED".equals(row.decision()) || !scopes.containsAll(List.of("STORE","EXTRACT","REVIEW"))))
                 throw problem("SOURCE_USAGE_REVIEW_REQUIRED");
-            var fetched=fetcher.fetchRegistered(id,true,true,true);
-            registration.register(fetched,permission,row.documentId(),() -> guard(id,revision+1,"COLLECT"));
-            finish(id,revision+1,null);
+            java.util.function.Supplier<UUID> actor=scheduled ? () -> approver(row.reviewId()) : () -> SourceReviewerService.requireReviewer(db);
+            actor.get();
+            var permission=scheduled ? new DocumentChunkRegistrationService.Permission(row.basisUrl(),
+                    "등록 URL의 후속 판본에 확인된 이용 범위 적용",true,true,true) : submitted;
+            var fetched=fetcher.fetchCandidate(id);
+            boolean carry=row.standing() && row.basisUrl().equals(permission.basisUrl());
+            Runnable check=() -> {
+                var current=guard(id,lease,"COLLECT");
+                if (row.reviewId()!=null && !java.util.Objects.equals(row.reviewId(),current.reviewId()))
+                    throw problem("SOURCE_USAGE_STALE_DECISION");
+            };
+            registration.registerManaged(fetched,permission,row.documentId(),check,actor,
+                    carry ? scopes : List.of("STORE","EXTRACT","REVIEW"),() -> {
+                        tx.executeWithoutResult(t -> {
+                            check.run();
+                            db.update("update managed_official_document set blocked_version=? where registry_id=?",row.documentId(),id);
+                        });
+                        if (scheduled && !carry) throw problem("DOCUMENT_CHANGED_RIGHTS_REQUIRED");
+                    },newReview -> db.update("update managed_official_document set standing_review=? where registry_id=?",carry?newReview:null,id));
+            var current=tx.execute(t -> {
+                guard(id,lease,"COLLECT");
+                db.update("update managed_official_document set blocked_version=null where registry_id=?",id);
+                return lock(id,lease);
+            });
+            if (current.wantsPublication() && !current.reactivating() && !current.searchable()
+                    && List.of(current.scopes().split(",")).contains("SEARCH"))
+                publishCurrent(current,lease,"COLLECT",scheduled);
+            else finish(id,lease,null);
         } catch (RuntimeException failure) {
             String code=failure instanceof ApiException a ? a.getCode() :
                     failure instanceof SourceIngestionException s ? s.getCode() :
                     failure instanceof DocumentChunkRegistrationService.UnsupportedStructure ? "DOCUMENT_STRUCTURE_UNSUPPORTED" : "DOCUMENT_COLLECTION_FAILED";
-            finish(id,revision+1,code);
+            tx.executeWithoutResult(t -> {
+                if (row.documentId()!=null && !isTemporaryFetchFailure(failure,code))
+                    db.update("update managed_official_document set blocked_version=? where registry_id=? and revision=?",row.documentId(),id,lease);
+                finish(id,lease,code);
+                if (code.equals("DOCUMENT_CHANGED_RIGHTS_REQUIRED") || code.equals("DOCUMENT_STRUCTURE_UNSUPPORTED"))
+                    db.update("update managed_official_document set refresh_failures=3 where registry_id=? and revision=?",id,lease);
+            });
             throw problem(code);
         }
     }
 
+    private static boolean isTemporaryFetchFailure(RuntimeException failure,String code) {
+        if (failure instanceof SourceIngestionException fetch && fetch.getHttpStatus()!=null) {
+            int status=fetch.getHttpStatus();
+            return status==408 || status==429 || status>=500 && status<=599;
+        }
+        return switch (code) {
+            case "SOURCE_REQUEST_TIMEOUT", "SOURCE_REQUEST_FAILED", "SOURCE_HTTP_ERROR",
+                 "SOURCE_EMPTY_RESPONSE", "SOURCE_ERROR_PAGE" -> true;
+            default -> false;
+        };
+    }
+
     public void review(UUID id,Review input) {
+        access();
         tx.executeWithoutResult(t -> {
             var row=lock(id,input.revision());
             if (row.documentId()==null || !row.documentId().equals(input.documentId())
                     || !java.util.Objects.equals(row.reviewId(),input.reviewId())) throw problem("DOCUMENT_STATE_CHANGED");
             String raw=db.queryForObject("select raw_sha256 from source_document where id=?",String.class,row.documentId());
-            rights.decideUsage(row.documentId(),raw,row.version(),input.basisUrl(),input.scopes(),input.privacyReviewed(),
+            var grant=rights.decideUsage(row.documentId(),raw,row.version(),input.basisUrl(),input.scopes(),input.privacyReviewed(),
                     input.thirdPartyReviewed(),input.decision(),input.reason(),input.reviewId());
-            db.update("update managed_official_document set revision=revision+1,operation=null,started_at=null,error_code=null where registry_id=?",id);
+            db.update("""
+                    update managed_official_document set revision=revision+1,operation=null,started_at=null,error_code=null,
+                    refresh_failures=0,standing_review=?,requires_review=? where registry_id=?
+                    ""","ALLOWED".equals(input.decision()) && Boolean.TRUE.equals(input.futureVersions()) ? grant.id():null,
+                    !"ALLOWED".equals(input.decision()),id);
         });
     }
 
     public void publish(UUID id,long revision) {
-        var row=begin(id,revision,"PUBLISH");
+        access();
+        var row=begin(id,revision,"PUBLISH",false);
         try {
-            if (row.documentId()==null || !"ALLOWED".equals(row.decision()) || !List.of(row.scopes().split(",")).contains("SEARCH"))
-                throw problem("DOCUMENT_SEARCH_RIGHT_REQUIRED");
-            UUID generation=search.rebuild();
-            tx.executeWithoutResult(t -> {
-                guard(id,revision+1,"PUBLISH");
-                db.queryForObject("select singleton from document_search_pointer where singleton for share",Boolean.class);
-                int count=db.update("""
-                    insert into public_document_version(document_id)
-                    select distinct e.document_id from eligible_document_search_chunk e
-                    join document_search_member m on m.chunk_id=e.id join document_search_pointer p on p.active_id=m.index_id
-                    where e.document_id=? and e.usage_id=? and p.active_id=? and e.chunk_config_version=?
-                    on conflict(document_id) do update set document_id=excluded.document_id
-                    """,row.documentId(),row.reviewId(),generation,DocumentHtmlText.VERSION+"-"+chunks.configVersion());
-                if(count!=1) throw problem("DOCUMENT_STATE_CHANGED");
-                finish(id,revision+1,null);
-            });
+            publishCurrent(row,revision+1,"PUBLISH",false);
         } catch(RuntimeException failure) {
             String code=failure instanceof ApiException a ? a.getCode() : "DOCUMENT_PUBLICATION_FAILED";
             finish(id,revision+1,code);
@@ -176,11 +254,46 @@ public class ManagedDocumentService {
         }
     }
 
+    private void publishCurrent(Row row,long lease,String operation,boolean scheduled) {
+        if (row.documentId()==null || row.held() || row.requiresReview() || !"ALLOWED".equals(row.decision())
+                || !List.of(row.scopes().split(",")).contains("SEARCH")) throw problem("DOCUMENT_SEARCH_RIGHT_REQUIRED");
+        if (operation.equals("PUBLISH"))
+            db.update("update managed_official_document set wants_publication=true where registry_id=? and revision=?",row.id(),lease);
+        search.rebuildManaged(row.id(),lease,() -> {
+            if (scheduled) approver(row.reviewId()); else access();
+            guard(row.id(),lease,operation);
+            int count=db.update("""
+                    insert into public_document_version(document_id)
+                    select distinct e.document_id from buildable_document_search_chunk e
+                    join document_search_member m on m.chunk_id=e.id join document_search_pointer p on p.active_id=m.index_id
+                    where e.document_id=? and e.usage_id=? and e.chunk_config_version=?
+                    on conflict(document_id) do update set document_id=excluded.document_id
+                    """,row.documentId(),row.reviewId(),DocumentHtmlText.VERSION+"-"+chunks.configVersion());
+            if(count!=1) throw problem("DOCUMENT_STATE_CHANGED");
+            db.update("update managed_official_document set reactivating=false where registry_id=?",row.id());
+            finish(row.id(),lease,null);
+        });
+    }
+
+    public void reactivate(UUID id,long revision) {
+        access();
+        tx.executeWithoutResult(t -> {
+            var rows=rows(" where m.registry_id=? and m.revision=? for update of m,r",id,revision);
+            if (rows.size()!=1 || rows.getFirst().enabled()) throw problem("DOCUMENT_STATE_CHANGED");
+            db.update("update source_registry set enabled=true,updated_at=clock_timestamp() where id=?",id);
+            db.update("""
+                    update managed_official_document set revision=revision+1,reactivating=true,requires_review=true,
+                    standing_review=null,wants_publication=false,blocked_version=?,refresh_failures=0,error_code=null where registry_id=?
+                    """,rows.getFirst().documentId(),id);
+        });
+    }
+
     public void disable(UUID id,long revision) {
+        access();
         tx.executeWithoutResult(t -> {
             lock(id,revision);
             db.update("update source_registry set enabled=false,updated_at=clock_timestamp() where id=?",id);
-            db.update("update managed_official_document set revision=revision+1,operation=null,started_at=null,error_code=null where registry_id=?",id);
+            db.update("update managed_official_document set revision=revision+1,reactivating=false,operation=null,started_at=null,error_code=null where registry_id=?",id);
         });
     }
 

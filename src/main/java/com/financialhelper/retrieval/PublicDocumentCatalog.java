@@ -15,7 +15,7 @@ import java.util.*;
 @Service
 @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
 class PublicDocumentCatalog {
-    record Document(UUID id,String title,String organization,LocalDate published,String url) {}
+    record Document(UUID id,String title,String organization,LocalDate published,LocalDate lastChecked,String url) {}
     record Hit(Document document,List<String> excerpts) {}
     record Page(List<Document> documents,int page,boolean hasNext) {}
     private final JdbcTemplate db;
@@ -36,7 +36,7 @@ class PublicDocumentCatalog {
     public Page list(String title,int page) {
         if (page<0 || title.length()>200) throw GuidanceApiException.invalid();
         var rows=db.query("""
-                select d.id,d.title,d.organization_name,d.published_at,d.canonical_url,d.official_domain
+                select d.id,d.title,d.organization_name,d.published_at,d.canonical_url,d.official_domain,(d.last_checked_at at time zone 'Asia/Seoul')::date
                 from public_document_version pub join source_document d on d.id=pub.document_id
                 where strpos(lower(d.title),lower(?))>0 and exists (
                     select from eligible_document_search_chunk e
@@ -45,7 +45,7 @@ class PublicDocumentCatalog {
                     where e.document_id=d.id and e.chunk_config_version=?)
                 order by d.published_at desc nulls last,d.id limit 11 offset ?
                 """,(rs,n) -> new Document(rs.getObject(1,UUID.class),rs.getString(2),rs.getString(3),
-                rs.getObject(4,LocalDate.class),urls.validate(rs.getString(5),rs.getString(6)).toString()),
+                rs.getObject(4,LocalDate.class),rs.getObject(7,LocalDate.class),urls.validate(rs.getString(5),rs.getString(6)).toString()),
                 title.strip(),DocumentSearchCorpus.KIND+"-"+chunks.configVersion(),page*10L);
         return new Page(List.copyOf(rows.subList(0,Math.min(10,rows.size()))),page,rows.size()>10);
     }
@@ -60,12 +60,12 @@ class PublicDocumentCatalog {
             var current=members.get(p.chunkId());
             if (current==null || !current.passage().equals(p)) continue;
             db.query("""
-                    select d.organization_name,d.published_at,'EXCERPT'=any(string_to_array(u.allowed_scope,','))
+                    select d.organization_name,d.published_at,(d.last_checked_at at time zone 'Asia/Seoul')::date,'EXCERPT'=any(string_to_array(u.allowed_scope,','))
                     from source_document_usage_review u join source_document d on d.id=u.source_document_id where u.id=?
                     """,(org.springframework.jdbc.core.RowCallbackHandler)rs -> {
-                var doc=new Document(p.documentId(),p.title(),rs.getString(1),rs.getObject(2,LocalDate.class),p.url());
+                var doc=new Document(p.documentId(),p.title(),rs.getString(1),rs.getObject(2,LocalDate.class),rs.getObject(3,LocalDate.class),p.url());
                 var hit=output.computeIfAbsent(doc.id(),ignored -> new Hit(doc,new ArrayList<>()));
-                if (rs.getBoolean(3)) {
+                if (rs.getBoolean(4)) {
                     try {
                         ConsultationInputPrivacy.requireSafe(p.body());
                         hit.excerpts().add(p.body());

@@ -101,7 +101,7 @@ public class TextOnlySourceRegistrationService {
                 typeOne ? policyPreviewHash(candidate) : null);
     }
 
-    private FetchedRegistration fetchCandidate(UUID registryId) {
+    FetchedRegistration fetchCandidate(UUID registryId) {
         var registry = registries.findById(registryId).orElseThrow(() -> failure("SOURCE_NOT_FOUND"));
         if (!registry.isEnabled() || registry.getAcquisitionType() != SourceAcquisitionType.HTML
                 || !domains.existsByDomainAndEnabledTrue(registry.getOfficialDomain())) throw failure("SOURCE_TEXT_REGISTRY_INVALID");

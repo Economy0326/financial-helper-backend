@@ -26,7 +26,13 @@ public class DocumentUsageReviewService {
     public UsageReview decideUsage(UUID documentId, String expectedRaw, int expectedVersion, String basisUrl,
             List<String> scopes, boolean privacyReviewed, boolean thirdPartyReviewed, String decision, String reason,
             UUID expectedPreviousReviewId) {
-        UUID reviewer = SourceReviewerService.requireReviewer(jdbc);
+        return recordDecision(SourceReviewerService.requireReviewer(jdbc), documentId, expectedRaw, expectedVersion,
+                basisUrl, scopes, privacyReviewed, thirdPartyReviewed, decision, reason, expectedPreviousReviewId);
+    }
+
+    UsageReview recordDecision(UUID reviewer, UUID documentId, String expectedRaw, int expectedVersion, String basisUrl,
+            List<String> scopes, boolean privacyReviewed, boolean thirdPartyReviewed, String decision, String reason,
+            UUID expectedPreviousReviewId) {
         SourceDocument doc = locked(documentId, expectedRaw);
         if (doc.getDocumentVersion() != expectedVersion || decision == null
                 || !Set.of("HOLD", "ALLOWED", "REJECTED").contains(decision)

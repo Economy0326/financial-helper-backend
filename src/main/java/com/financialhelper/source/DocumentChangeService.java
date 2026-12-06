@@ -56,7 +56,8 @@ public class DocumentChangeService {
                 SELECT d.id FROM source_document d JOIN source_registry r ON r.id=d.source_registry_id AND r.enabled
                 JOIN official_source_domain domain ON domain.domain=r.official_domain AND domain.organization_name=r.organization_name AND domain.enabled
                 LEFT JOIN document_change_observation o ON o.source_document_id=d.id
-                WHERE d.status='ACTIVE' AND EXISTS (SELECT 1 FROM source_document_claim c WHERE c.source_document_id=d.id)
+                WHERE d.status='ACTIVE' AND NOT EXISTS (SELECT FROM managed_official_document m WHERE m.registry_id=r.id)
+                  AND EXISTS (SELECT 1 FROM source_document_claim c WHERE c.source_document_id=d.id)
                   AND (o.lease_until IS NULL OR o.lease_until<=CURRENT_TIMESTAMP) AND
                 """ + DUE, (rs, n) -> rs.getObject(1, UUID.class));
         for (UUID id : ids) {

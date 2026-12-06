@@ -30,6 +30,11 @@ public class ManagedDocumentScenario {
     private final JdbcTemplate db;
     private final UUID account;
     private final AtomicInteger fetched;
+    private final ManagedDocumentService management;
+    private final DocumentRagEvidence evidence;
+    private final DocumentHybridSearch search;
+    private static final AtomicInteger revision=new AtomicInteger();
+    private static boolean offline;
     private final Map<String,Object> permission=Map.of("storageAndExtractionApproved",true,"privacyReviewed",true,
             "thirdPartyReviewed",true,"basisUrl",BASIS,"reason","합성 이용 범위 검토");
 
@@ -49,6 +54,8 @@ public class ManagedDocumentScenario {
                         check(!TransactionSynchronizationManager.isActualTransactionActive() && URL.equals(source.canonicalUrl()),"registered fetch outside transaction");
                         String extra="<p>이 문서는 화면과 검색 흐름을 확인하기 위한 안내문입니다. 세부 설명과 예외를 함께 검토합니다.</p>".repeat(5);
                         int attempt=fetched.incrementAndGet();
+                        if(offline) throw new SourceIngestionException("SOURCE_HTTP_ERROR","synthetic unavailable",503);
+                        if(revision.get()>0) extra+="<p>확인된 판본 "+revision.get()+"의 합성 변경 안내입니다.</p>";
                         if(attempt>=4) extra+="<p>새 판본에서 문서 안내가 변경되었습니다.</p>";
                         String html=new String(fixture,StandardCharsets.UTF_8).replace("</ol>","</ol>"+extra+
                                 (attempt==1?"<iframe></iframe>":""));
@@ -60,6 +67,9 @@ public class ManagedDocumentScenario {
 
     ManagedDocumentScenario(ApplicationContext app,AtomicInteger fetched) throws Exception {
         this.fetched=fetched;
+        management=app.getBean(ManagedDocumentService.class);
+        evidence=app.getBean(DocumentRagEvidence.class);
+        search=app.getBean(DocumentHybridSearch.class);
         db=app.getBean(JdbcTemplate.class);
         var session=app.getBean(AccountSessionService.class).createSession(AccountProvider.NAVER,UUID.randomUUID().toString(),"시연");
         account=session.account().getId();
@@ -82,6 +92,13 @@ public class ManagedDocumentScenario {
         return Map.of("revision",row.get("revision").asLong(),"documentId",row.get("documentId").asString(),
                 "reviewId",row.get("reviewId").asString(),"decision",decision,"basisUrl",BASIS,"scopes",scopes,
                 "privacyReviewed",true,"thirdPartyReviewed",true,"reason","합성 이용 범위 검토");
+    }
+    private void due() {
+        db.update("update managed_official_document set last_attempt_day=null");
+        management.checkDaily();
+    }
+    private String index() {
+        return db.queryForObject("select active_id::text from document_search_pointer",String.class);
     }
     private void run() throws Exception {
         check(http.send(HttpRequest.newBuilder(base.resolve(PATH)).GET().build(),HttpResponse.BodyHandlers.discarding()).statusCode()==403,"login gate");
@@ -109,19 +126,76 @@ public class ManagedDocumentScenario {
         doc=row();
         check(doc.get("version").asInt()==2 && !doc.get("changedAt").isNull() && !priorId.equals(doc.get("documentId").asString())
                 && !doc.get("searchable").asBoolean(),"changed content creates a new unpublished version");
-        var grant=review(doc,"ALLOWED",List.of("STORE","EXTRACT","REVIEW","SEARCH"));
+        var grant=new HashMap<>(review(doc,"ALLOWED",List.of("STORE","EXTRACT","REVIEW","SEARCH")));
+        grant.put("futureVersions",true);
         call(path+"rights",grant,204);call(path+"rights",grant,409);
         call(path+"publish",Map.of("revision",row().get("revision").asLong()),204);
         check(row().get("searchable").asBoolean(),"published with live index");
         var hits=call("official-documents/search",Map.of("question","접수 내역"),200);
         check(hits.size()==1 && hits.get(0).get("excerpts").isEmpty(),"SEARCH without EXCERPT");
-        call(path+"rights",review(row(),"HOLD",List.of()),204);
-        check(!row().get("searchable").asBoolean() && call("official-documents/search",Map.of("question","접수 내역"),200).isEmpty(),"revoked from live search");
-        call(path+"collect",Map.of("revision",row().get("revision").asLong(),"permission",permission),409);
-        check(fetched.get()==4,"revoked document not fetched");
+        var publicRows=call("official-documents",null,200).get("documents");
+        check(publicRows.size()==1 && !publicRows.get(0).get("lastChecked").isNull(),"catalog last successful date");
+        var syntheticRights=new HashMap<>(review(row(),"ALLOWED",List.of("STORE","EXTRACT","REVIEW","SEARCH","EXCERPT","EXTERNAL_AI")));
+        syntheticRights.put("futureVersions",true);
+        call(path+"rights",syntheticRights,204);
+        call(path+"publish",Map.of("revision",row().get("revision").asLong()),204);
+        var passages=search.searchPublic("접수 내역");
+        var references=evidence.read(passages).stream().map(evidence::reference).toList();
+        check(!references.isEmpty() && evidence.current(references),"synthetic evidence valid before hold");
+        var firstIndex=index();
+        due();
+        int count=fetched.get();
+        management.checkDaily();
+        check(fetched.get()==count && index().equals(firstIndex) && row().get("version").asInt()==2,"unchanged daily no rebuild or duplicate fetch");
+        offline=true;
+        var lastGood=row().get("checkedAt");
+        due();
+        check(lastGood.equals(row().get("checkedAt")) && row().get("searchable").asBoolean(),"temporary outage preserves last success");
+        db.update("update source_document set last_checked_at=clock_timestamp()-interval '73 hours' where status='ACTIVE'");
+        check(call("official-documents",null,200).get("documents").isEmpty()
+            && !evidence.current(references) && evidence.read(passages).isEmpty(),"stale listing and in-flight guidance suppressed");
+        offline=false;
+        due();
+        check(row().get("searchable").asBoolean() && index().equals(firstIndex),"identical source recovers freshness");
+
+        revision.incrementAndGet();
+        db.execute("create function fixture_fail() returns trigger language plpgsql as 'begin raise exception ''fixture failure''; end'");
+        db.execute("create trigger fixture_fail before insert on source_document for each row execute function fixture_fail()");
+        due();
+        check(row().get("held").asBoolean() && !row().get("searchable").asBoolean()
+            && !evidence.current(references) && call("official-documents/search",Map.of("question","접수 내역"),200).isEmpty(),"known change held on preparation failure");
+        db.execute("drop trigger fixture_fail on source_document");
+        db.execute("create trigger fixture_fail before insert on public_document_version for each row execute function fixture_fail()");
+        due();
+        check(row().get("version").asInt()==3 && !row().get("searchable").asBoolean() && firstIndex.equals(index()),"failed activation leaves pointer intact");
+        db.execute("drop trigger fixture_fail on public_document_version");
+        due();
+        check(row().get("version").asInt()==3 && row().get("searchable").asBoolean() && !firstIndex.equals(index()),"unchanged hash retries pending publication");
         call(path+"disable",Map.of("revision",row().get("revision").asLong()),204);
-        check(!row().get("enabled").asBoolean() && db.queryForObject("select count(*) from source_document_claim",Integer.class)==0,"disabled without claim workflow");
-        System.out.println("VERIFIED reviewer authorization, registered URL, explicit rights, failed extraction and retry, unchanged version, real Hybrid publication, revocation and deactivation");
+        count=fetched.get();
+        due();
+        var inactive=call(PATH+"?inactive=true",null,200).get("items").get(0);
+        check(!inactive.get("enabled").asBoolean() && call(PATH,null,200).get("items").isEmpty()
+            && call("official-documents",null,200).get("documents").isEmpty() && count==fetched.get(),"inactive excluded from daily check and default lists");
+        call(path+"reactivate",Map.of("revision",inactive.get("revision").asLong()),204);
+        inactive=call(PATH+"?inactive=true",null,200).get("items").get(0);
+        call(path+"collect",Map.of("revision",inactive.get("revision").asLong(),"permission",permission),204);
+        inactive=call(PATH+"?inactive=true",null,200).get("items").get(0);
+        check(!inactive.get("searchable").asBoolean(),"reactivation requires reviewed publication");
+        call(path+"rights",review(inactive,"ALLOWED",List.of("STORE","EXTRACT","REVIEW","SEARCH","EXCERPT","EXTERNAL_AI")),204);
+        inactive=call(PATH+"?inactive=true",null,200).get("items").get(0);
+        call(path+"publish",Map.of("revision",inactive.get("revision").asLong()),204);
+        check(row().get("searchable").asBoolean(),"reactivated after validation");
+        revision.incrementAndGet();
+        due();
+        check(row().get("held").asBoolean() && row().get("error").asString().equals("DOCUMENT_CHANGED_RIGHTS_REQUIRED"),"version-only permission stops changed source");
+        count=fetched.get();
+        due();
+        check(count==fetched.get(),"manual review required");
+        call(path+"rights",review(row(),"HOLD",List.of()),204);
+        call(path+"collect",Map.of("revision",row().get("revision").asLong(),"permission",permission),409);
+        check(fetched.get()==count && db.queryForObject("select count(*) from source_document_claim",Integer.class)==0,"revoked source not fetched");
+        System.out.println("VERIFIED daily freshness, changed-version hold, failed index switch, same-hash recovery, inactive filters, reviewed reactivation and revocation with PostgreSQL and Hybrid search");
     }
     private static void check(boolean ok,String label) { if(!ok) throw new AssertionError(label); }
 }

@@ -15,8 +15,8 @@ class ManagedDocumentController {
     ManagedDocumentController(ManagedDocumentService documents) { this.documents=documents; }
 
     @GetMapping("/access") boolean access() { documents.access(); return true; }
-    @GetMapping Page list(@RequestParam(defaultValue="0") int page) {
-        var rows=documents.list(page);
+    @GetMapping Page list(@RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="false") boolean inactive) {
+        var rows=documents.list(page,inactive);
         return new Page(rows.subList(0,Math.min(rows.size(),20)),rows.size()>20);
     }
     @PostMapping UUID candidate(@RequestBody Candidate body) { return documents.candidate(body.url()); }
@@ -30,6 +30,8 @@ class ManagedDocumentController {
     }
     @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
     @PostMapping("/{id}/publish") void publish(@PathVariable UUID id,@RequestBody Revision body) { documents.publish(id,body.revision()); }
+    @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    @PostMapping("/{id}/reactivate") void reactivate(@PathVariable UUID id,@RequestBody Revision body) { documents.reactivate(id,body.revision()); }
     @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
     @PostMapping("/{id}/disable") void disable(@PathVariable UUID id,@RequestBody Revision body) { documents.disable(id,body.revision()); }
 }

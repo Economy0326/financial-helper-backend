@@ -58,7 +58,14 @@ public class DocumentChunkRegistrationService {
     @Transactional(propagation = Propagation.NEVER)
     public Result register(TextOnlySourceRegistrationService.FetchedRegistration input, Permission permission,
                            UUID expectedCurrentDocument, Runnable guard) {
-        SourceReviewerService.requireReviewer(jdbc);
+        return registerManaged(input, permission, expectedCurrentDocument, guard,
+                () -> SourceReviewerService.requireReviewer(jdbc), List.of("STORE","EXTRACT","REVIEW"), () -> {}, ignored -> {});
+    }
+
+    Result registerManaged(TextOnlySourceRegistrationService.FetchedRegistration input, Permission permission,
+            UUID expectedCurrentDocument, Runnable guard, java.util.function.Supplier<UUID> authority,
+            List<String> approvedScopes, Runnable onChanged, java.util.function.Consumer<UUID> onDecision) {
+        authority.get();
         if (permission == null || !permission.storageAndExtractionApproved() || !permission.privacyReviewed()
                 || !permission.thirdPartyReviewed()) throw conflict("SOURCE_TEXT_REVIEW_REQUIRED");
         var source = input.snapshot();
@@ -79,14 +86,24 @@ public class DocumentChunkRegistrationService {
         DocumentHtmlText article;
         try { article = DocumentHtmlText.extract(input.html()); }
         catch (IllegalArgumentException unsupported) { throw new UnsupportedStructure(unsupported); }
-        var definitions = chunking.prepareHtml(title, article);
         byte[] bytes = article.text().getBytes(StandardCharsets.UTF_8);
         String hash = SourceHashing.sha256(bytes);
         var parsed = new SourceIngestionData.Parsed(source.canonicalUrl(), title, input.publishedAt(),
                 OffsetDateTime.now(), "text/plain;charset=UTF-8", null, null, hash, hash, bytes, article.text());
         String submittedHash = SourceHashing.sha256(input.html());
+        boolean unchanged = transaction.execute(status -> {
+            guard.run();
+            checkRegistry(source);
+            var previous=current(source.sourceRegistryId());
+            if ((previous==null || !hash.equals(previous.getContentSha256()))
+                    && !Objects.equals(expectedCurrentDocument, previous==null ? null : previous.getId()))
+                throw conflict("SOURCE_DOCUMENT_VERSION_CHANGED");
+            return previous!=null && hash.equals(previous.getContentSha256());
+        });
+        if (!unchanged && expectedCurrentDocument!=null) onChanged.run();
+        var definitions = unchanged ? List.<SourceChunkData.Definition>of() : chunking.prepareHtml(title,article);
         return transaction.execute(status -> {
-            UUID reviewer = SourceReviewerService.requireReviewer(jdbc);
+            UUID reviewer = authority.get();
             guard.run();
             checkRegistry(source);
             var previous = current(source.sourceRegistryId());
@@ -100,17 +117,20 @@ public class DocumentChunkRegistrationService {
             var document = documents.findBySourceRegistry_IdAndStatus(source.sourceRegistryId(), SourceDocumentStatus.ACTIVE)
                     .orElseThrow();
             if (!same) {
-                var decision = usage.decideUsage(document.getId(), hash, document.getDocumentVersion(), permission.basisUrl(),
-                        List.of("STORE","EXTRACT","REVIEW"), true, true, "ALLOWED", permission.reason(), null);
+                var decision = usage.recordDecision(reviewer, document.getId(), hash, document.getDocumentVersion(), permission.basisUrl(),
+                        approvedScopes, true, true, "ALLOWED", permission.reason(), null);
                 jdbc.update("""
                         INSERT INTO source_text_registration(source_document_id, submitted_html_sha256, extraction_selector,
                             extraction_version, usage_review_id, document_version, stored_text_sha256, registered_by)
                         VALUES (?,?,?,?,?,?,?,?)
                         """, document.getId(), submittedHash, article.selector(), DocumentHtmlText.VERSION, decision.id(),
                         document.getDocumentVersion(), hash, reviewer);
+                onDecision.accept(decision.id());
             }
             for (var definition : definitions) chunks.saveIfAbsent(document, definition);
-            return new Result(document.getId(), document.getDocumentVersion(), saved.outcome(), definitions.size());
+            return new Result(document.getId(), document.getDocumentVersion(), saved.outcome(), unchanged
+                    ? jdbc.queryForObject("select count(*) from source_chunk where source_document_id=?",Integer.class,document.getId())
+                    : definitions.size());
         });
     }
 
