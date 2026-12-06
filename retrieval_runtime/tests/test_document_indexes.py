@@ -1,13 +1,15 @@
 import json
 from pathlib import Path
 import pickle
+import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 import uuid
 
 from retrieval_runtime.collect_document_indexes import collect, own_index_root
-from retrieval_runtime.runtime import _document_id_maps, ContractError
+from retrieval_runtime.runtime import _document_id_maps, ContractError, RuntimeEngine
 
 
 class DocumentIndexesTest(unittest.TestCase):
@@ -36,6 +38,32 @@ class DocumentIndexesTest(unittest.TestCase):
             self.assertFalse(folder.exists())
             self.assertFalse(list(root.glob(".retired-*")))
             self.assertTrue(unrelated.is_dir())
+
+    def test_partial_staging_requires_receipt_matching_local_ownership(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            identifier, digest = str(uuid.uuid4()), "d" * 64
+            staging = root / f".{identifier}.staging"
+            staging.mkdir()
+            (staging / "partial-index").write_bytes(b"partial")
+            collect(root, [(identifier, digest)])
+            self.assertTrue(staging.exists())
+            engine = RuntimeEngine(root)
+            def interrupted(**kwargs):
+                (Path(kwargs["index_folder"]) / "partial-index").write_bytes(b"partial")
+                raise SystemExit("simulated runtime stop")
+            documents = [{"id": str(uuid.uuid4()), "text": "fixture"}]
+            with (patch("retrieval_runtime.runtime._validate_build", return_value=(uuid.UUID(identifier), documents)),
+                  patch.object(engine, "_load_dependencies"), patch.object(engine, "tokenize", return_value=1),
+                  patch.dict(sys.modules, pylate=SimpleNamespace(indexes=SimpleNamespace(PLAID=interrupted))),
+                  self.assertRaises(SystemExit)):
+                engine.build({"chunkConfigVersion": "document-html-v1", "corpusSnapshotSha256": digest})
+            with self.assertRaises(ValueError):
+                collect(root, [(identifier, "f" * 64)])
+            with own_index_root(root), self.assertRaises(OSError):
+                collect(root, [(identifier, digest)])
+            collect(root, [(identifier, digest)])
+            self.assertFalse(staging.exists())
 
     def test_mapping_count_alone_is_insufficient(self):
         with tempfile.TemporaryDirectory() as tmp:

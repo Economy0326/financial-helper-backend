@@ -207,6 +207,13 @@ class RuntimeEngine:
         staging.mkdir(parents=True)
         index = None
         try:
+            ownership = staging / "document-build.json"
+            if payload["chunkConfigVersion"] == "document-html-v1":
+                # Identify an interrupted staging directory before PLAID writes its first file.
+                ownership.write_text(json.dumps({
+                    "generationId": str(generation_id), "chunkConfigVersion": "document-html-v1",
+                    "corpusSnapshotSha256": payload["corpusSnapshotSha256"],
+                }), encoding="utf-8")
             from pylate import indexes
 
             index = indexes.PLAID(
@@ -262,6 +269,8 @@ class RuntimeEngine:
                 json.dumps(metadata, ensure_ascii=False, sort_keys=True),
                 encoding="utf-8",
             )
+            if payload["chunkConfigVersion"] == "document-html-v1":
+                ownership.unlink()
             # Windows에서는 메모리 매핑을 닫아야 디렉터리를 교체할 수 있다.
             close = getattr(getattr(index, "_index", None), "close", None)
             if callable(close):

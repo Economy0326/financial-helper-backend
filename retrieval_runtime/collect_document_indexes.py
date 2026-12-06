@@ -35,18 +35,30 @@ def collect(root, receipts):
             folder = root / str(uuid.UUID(identifier))
             if folder.resolve() != folder or not re.fullmatch("[a-f0-9]{64}", digest):
                 raise ValueError("invalid retired document index")
-            deleting = root / f".retired-{folder.name}-{digest}"
-            if deleting.resolve() != deleting or (folder.exists() and deleting.exists()):
-                raise ValueError("ambiguous retired document index")
-            if folder.exists():
-                manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
-                if (manifest.get("generationId") != identifier or manifest.get("chunkConfigVersion") != "document-html-v1"
-                        or manifest.get("corpusSnapshotSha256") != digest):
-                    raise ValueError("retirement receipt does not match the artifact")
-                # Persist validation before recursive deletion can remove the manifest.
-                folder.rename(deleting)
-            if deleting.exists():
-                shutil.rmtree(deleting)
+            _remove_artifact(folder, identifier, digest, "manifest.json")
+            staging = root / f".{folder.name}.staging"
+            proof = "document-build.json" if (staging / "document-build.json").exists() else "manifest.json"
+            # Older partial staging folders may have no durable identity at all.
+            if not staging.exists() or (staging / proof).is_file():
+                _remove_artifact(staging, identifier, digest, proof)
+
+
+def _remove_artifact(folder, identifier, digest, proof):
+    deleting = folder.parent / f".retired-{folder.name}-{digest}"
+    if folder.resolve() != folder or deleting.resolve() != deleting or (folder.exists() and deleting.exists()):
+        raise ValueError("ambiguous retired document index")
+    if folder.exists():
+        evidence = folder / proof
+        if evidence.resolve() != evidence:
+            raise ValueError("invalid retirement proof path")
+        identity = json.loads(evidence.read_text(encoding="utf-8"))
+        if (identity.get("generationId") != identifier or identity.get("chunkConfigVersion") != "document-html-v1"
+                or identity.get("corpusSnapshotSha256") != digest):
+            raise ValueError("retirement receipt does not match the artifact")
+        # Persist validation before recursive deletion can remove the proof.
+        folder.rename(deleting)
+    if deleting.exists():
+        shutil.rmtree(deleting)
 
 
 if __name__ == "__main__":
