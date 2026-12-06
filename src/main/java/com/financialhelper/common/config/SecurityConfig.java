@@ -112,10 +112,8 @@ public class SecurityConfig {
 
                     .requestMatchers("/api/v1/account/**")
                     .authenticated()
-                    .requestMatchers("/api/v1/source-review/document-claims/*/version-comparison",
-                            "/api/v1/source-review/document-claims/*/change-decisions").denyAll()
-                    .requestMatchers("/api/v1/source-review/**")
-                    .authenticated()
+                    .requestMatchers("/api/v1/source-review/managed-documents/**").authenticated()
+                    .requestMatchers("/api/v1/source-review/**").denyAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/information-evidence-snapshots/{id:[0-9a-fA-F-]+}",
                             "/api/v1/information-evidence-snapshots/reports",
                             "/api/v1/information-evidence-snapshots/reports/{id:[0-9a-fA-F-]+}").authenticated()

@@ -177,7 +177,7 @@ try {
             -WorkingDirectory $FrontendDirectory -WindowStyle Hidden -RedirectStandardOutput $frontendOut -RedirectStandardError $frontendErr -PassThru
     for ($attempt = 0; $attempt -lt 30; $attempt++) {
         if ($frontendProcess.HasExited) { throw 'Frontend exited before readiness' }
-        try { if ((Invoke-WebRequest -UseBasicParsing 'http://127.0.0.1:3000/official-source-review/deposit' -TimeoutSec 2).StatusCode -eq 200) { break } } catch {}
+        try { if ((Invoke-WebRequest -UseBasicParsing 'http://127.0.0.1:3000/document-management' -TimeoutSec 2).StatusCode -eq 200) { break } } catch {}
         Start-Sleep -Seconds 1
     }
     if ($attempt -ge 30) { throw 'Reviewer page is not ready' }

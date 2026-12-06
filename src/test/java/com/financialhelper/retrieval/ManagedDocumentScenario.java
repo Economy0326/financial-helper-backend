@@ -129,6 +129,13 @@ public class ManagedDocumentScenario {
         call(retired + "/version-comparison", null, 403);
         call(retired + "/change-decisions", null, 403);
         call(retired + "/change-decisions", Map.of(), 403);
+        call(retired + "/prepare", Map.of(), 403);
+        call(retired + "/candidate/decision", Map.of(), 403);
+        call("source-review/document-claims", null, 403);
+        call("source-review/document-claims/batch-ready", Map.of(), 403);
+        call("source-review/document-claims/batch-ready/" + UUID.randomUUID() + "/activate", Map.of(), 403);
+        call("source-review/deposit/ready", Map.of(), 403);
+        call("source-review/information/fixture/ready-candidate", Map.of(), 403);
         call(PATH,Map.of("url","https://www.fsc.go.kr/"),409);
         var id=call(PATH,Map.of("url",URL),200).asString();
         check(id.equals(call(PATH,Map.of("url",URL),200).asString()) && fetched.get()==0,"dedup candidate before fetch");

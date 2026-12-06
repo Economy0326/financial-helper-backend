@@ -175,9 +175,9 @@ try {
     [IO.File]::WriteAllText($launcher,"process.argv=[process.execPath,'next','start','--hostname','127.0.0.1','--port','$frontendPort'];require(process.env.FH_REVIEW_NEXT_CLI);")
     $ui=Start-Process -FilePath (Get-Command node.exe).Source -ArgumentList @(('"'+$launcher+'"')) -WorkingDirectory $frontend -WindowStyle Hidden -RedirectStandardOutput (Join-Path $sessionDir 'frontend.out') -RedirectStandardError (Join-Path $sessionDir 'frontend.err') -PassThru
     Record 'frontend' $ui
-    for($i=0;$i -lt 60;$i++){if($ui.HasExited){throw 'Frontend exited'};try{if((Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:$frontendPort/official-source-review/documents" -TimeoutSec 2).StatusCode -eq 200){break}}catch{};Start-Sleep -Seconds 1}
+    for($i=0;$i -lt 60;$i++){if($ui.HasExited){throw 'Frontend exited'};try{if((Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:$frontendPort/document-management" -TimeoutSec 2).StatusCode -eq 200){break}}catch{};Start-Sleep -Seconds 1}
     if($i -ge 60){throw 'Frontend not ready'}
-    Write-Output "Separate review frontend: http://localhost:$frontendPort/official-source-review/documents"
+    Write-Output "Separate review frontend: http://localhost:$frontendPort/document-management"
     Write-Output 'Database and index persist. No document rights or Claim approvals were created.'
 } catch {
     try { StopOwned $state.frontend $session } catch {}

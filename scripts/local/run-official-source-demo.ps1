@@ -135,7 +135,7 @@ try {
         if ((Invoke-WebRequest -Uri 'http://localhost:3000/' -TimeoutSec 3).StatusCode -ne 200) {
             throw 'Frontend localhost origin is not reachable'
         }
-        if ((Invoke-WebRequest -Uri 'http://localhost:3000/official-source-review/deposit' -TimeoutSec 3).StatusCode -ne 200) {
+        if ((Invoke-WebRequest -Uri 'http://localhost:3000/document-management' -TimeoutSec 3).StatusCode -ne 200) {
             throw 'Reviewer page is not reachable in the dedicated demo build'
         }
     }
