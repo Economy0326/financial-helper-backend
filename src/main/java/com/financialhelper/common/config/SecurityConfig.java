@@ -110,15 +110,9 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.POST, "/api/v1/official-documents/search").permitAll()
                     .requestMatchers("/api/v1/guidance", "/api/v1/guidance/**").authenticated()
 
-                    .requestMatchers("/api/v1/account/**")
-                    .authenticated()
+                    .requestMatchers(HttpMethod.GET, "/api/v1/account/emergency-history").authenticated()
                     .requestMatchers("/api/v1/source-review/managed-documents/**").authenticated()
                     .requestMatchers("/api/v1/source-review/**").denyAll()
-                    .requestMatchers(HttpMethod.GET, "/api/v1/information-evidence-snapshots/{id:[0-9a-fA-F-]+}",
-                            "/api/v1/information-evidence-snapshots/reports",
-                            "/api/v1/information-evidence-snapshots/reports/{id:[0-9a-fA-F-]+}").authenticated()
-                    .requestMatchers(HttpMethod.DELETE,
-                            "/api/v1/information-evidence-snapshots/reports/{id:[0-9a-fA-F-]+}").authenticated()
                     .requestMatchers(
                             HttpMethod.GET,
                             "/api/v1/session"
@@ -126,7 +120,6 @@ public class SecurityConfig {
                     .permitAll()
 
                     // Retired consultation and emergency workflows must not be invoked directly.
-                    // Account-owned history is served separately under /api/v1/account/**.
                     .requestMatchers("/api/v1/consultations", "/api/v1/consultations/**",
                             "/api/v1/emergency", "/api/v1/emergency/**")
                     .denyAll()

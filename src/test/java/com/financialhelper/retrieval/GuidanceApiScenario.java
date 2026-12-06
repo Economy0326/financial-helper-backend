@@ -65,8 +65,6 @@ final class GuidanceApiScenario {
         var a=user();
         sessionBootstrap(a);
         retiredStarts(a);
-        historicalReportAccess(a);
-        historicalConsultationList(a);
         var key=UUID.randomUUID();
         var attempt=start(key);
         check(call(null,"guidance",attempt).code()==401 && call(null,"guidance/usage",null).code()==401,"anonymous guidance blocked");
@@ -154,81 +152,6 @@ final class GuidanceApiScenario {
                 && !response.headers().firstValue("X-XSRF-TOKEN").orElse("").isBlank(), "session no-store and CSRF");
     }
 
-    private void historicalConsultationList(User owner) throws Exception {
-        var guest = UUID.randomUUID();
-        var consultation = UUID.randomUUID();
-        var job = UUID.randomUUID();
-        var information = UUID.randomUUID();
-        var action = UUID.randomUUID();
-        db.update("insert into guest_session(id,token_hash,created_at,expires_at,account_id) values (?,?,now(),now()+interval '1 day',?)",
-                guest, "history-" + guest, owner.id());
-        db.update("insert into consultation(id,guest_session_id,account_id,category,status,current_step,created_at,updated_at) " +
-                "values (?,?,?,'CARD','COMPLETED','REPORT',now(),now())", consultation, guest, owner.id());
-        db.update("insert into analysis_job(id,consultation_id,case_input_revision,follow_up_answer_revision,status,attempt_count,model,created_at,queued_at) " +
-                "values (?,?,0,0,'COMPLETED',1,'fixture',now(),now())", job, consultation);
-        db.update("insert into consultation_report(id,consultation_id,analysis_job_id,case_input_revision,follow_up_answer_revision,model,result_json,generated_at) " +
-                "values (?,?,?,0,0,'fixture','{}',now())", action, consultation, job);
-        db.update("insert into information_report(id,consultation_id,case_input_revision,follow_up_answer_revision,candidates_json,snapshot_json,selected_evidence_json,generated_at) " +
-                "values (?,?,0,0,'[]','fixture','[]',now())", information, consultation);
-        String path = "account/consultations";
-        var list = call(owner, path, null);
-        var item = list.body().at("/content/0");
-        check(list.code() == 200 && list.body().path("totalElements").asInt() == 1
-                && consultation.toString().equals(item.path("consultationId").asText())
-                && information.toString().equals(item.path("informationReportId").asText())
-                && action.toString().equals(item.path("reportId").asText()), "both legacy report types listed once");
-        var foreign = call(user(), path, null);
-        check(foreign.code() == 200 && foreign.body().path("totalElements").asInt() == 0
-                && used(owner) == 0, "legacy history ownership and quota");
-        peer.calls(0);
-    }
-
-    private void historicalReportAccess(User owner) throws Exception {
-        var generation = UUID.randomUUID();
-        var snapshot = UUID.randomUUID();
-        var report = UUID.randomUUID();
-        db.update("""
-                insert into retrieval_generation(id,generation_key,representation_config_version,model_identifier,
-                    model_revision,tokenizer_identifier,tokenizer_revision,encoding_config_json,index_config_json,metadata_json)
-                values (?,?,'fixture','local','1','local','1','{}','{}','{}')
-                """, generation, generation.toString());
-        db.update("insert into document_claim_snapshot(id,account_id,retrieval_generation_id,question) values (?,?,?,?)",
-                snapshot, owner.id(), generation, "synthetic historical report");
-        db.update("insert into document_claim_report(id,account_id,snapshot_id) values (?,?,?)", report, owner.id(), snapshot);
-
-        db.execute("alter table report_change_read rename to fixture_unused_change_receipts");
-        String reports = "information-evidence-snapshots/reports";
-        String path = reports + "/" + report;
-        var list = call(owner, reports, null);
-        check(list.code() == 200 && list.body().size() == 1
-                && report.toString().equals(list.body().get(0).path("reportId").asText()), "historical owner list");
-        check(list.body().get(0).size() == 3 && list.body().get(0).hasNonNull("createdAt")
-                && "synthetic historical report".equals(list.body().get(0).path("question").asText()), "historical summary fields");
-        check(call(owner, reports + "/unread-changes", null).code() == 403
-                && call(owner, path + "/changes", null).code() == 403
-                && call(owner, path + "/changes/" + UUID.randomUUID() + "/read", Map.of()).code() == 403,
-                "personal change routes removed");
-        check(call(null, reports, null).code() == 403, "anonymous historical list forbidden");
-        var otherList = call(user(), reports, null);
-        check(otherList.code() == 200 && otherList.body().isArray() && otherList.body().isEmpty(),
-                "historical list restricted to owner");
-        var detail = call(owner, path, null);
-        check(detail.code() == 200 && "STALE".equals(detail.body().path("status").asText())
-                && detail.body().path("evidence").isEmpty(), "historical stale detail");
-        var other = user();
-        String snapshotPath = "information-evidence-snapshots/" + snapshot;
-        var saved = call(owner, snapshotPath, null);
-        check(saved.code() == 200 && "STALE".equals(saved.body().path("status").asText())
-                && saved.body().path("evidence").isEmpty(), "historical snapshot still checks active generation");
-        check(call(other, snapshotPath, null).code() == 404, "historical snapshot owner isolation");
-        check(call(other, path, null).code() == 404 && request(other, path, "DELETE", null).code() == 404,
-                "historical report owner isolation");
-        check(request(owner, path, "DELETE", null).code() == 204 && call(owner, path, null).code() == 404,
-                "historical owner deletion");
-        check(used(owner) == 0, "historical access preserves quota");
-        peer.calls(0);
-    }
-
     private void retiredStarts(User owner) throws Exception {
         String root = "information-evidence-snapshots";
         peer.calls(0);
@@ -239,8 +162,12 @@ final class GuidanceApiScenario {
                 int code = call(viewer, path, Map.of("question", Q)).code();
                 check(code == 401 || code == 403, "retired start blocked");
             }
-            int topics = call(viewer, root + "/topics", null).code();
-            check(topics == 401 || topics == 403, "retired topics blocked");
+            String report = root + "/reports/" + UUID.randomUUID();
+            for (String path : List.of("account/me", "account/consultations", root + "/topics",
+                    root + "/" + UUID.randomUUID(), root + "/reports", report)) {
+                check(call(viewer, path, null).code() == 403, "retired GET blocked: " + path);
+            }
+            check(request(viewer, report, "DELETE", null).code() == 403, "retired report DELETE blocked");
         }
         check(db.queryForObject("select (select count(*) from document_claim_snapshot) + " +
                 "(select count(*) from document_claim_report)", Long.class) == 0L
