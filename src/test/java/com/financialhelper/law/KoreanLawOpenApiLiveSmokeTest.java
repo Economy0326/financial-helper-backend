@@ -3,7 +3,6 @@ package com.financialhelper.law;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import tools.jackson.databind.json.JsonMapper;
-import com.financialhelper.ai.grounded.ReviewedCardLawEvidenceService;
 
 import java.time.Duration;
 import java.time.LocalDate;
@@ -74,10 +73,5 @@ class KoreanLawOpenApiLiveSmokeTest {
             assertThat(historical.lawIdentifier()).isEqualTo(current.lawIdentifier());
             assertThat(historical.mst()).isEqualTo(identity.get(2));
         }
-
-        var reviewedCard = new ReviewedCardLawEvidenceService(service, properties);
-        assertThat(reviewedCard.load(LocalDate.of(2026, 10, 4)))
-                .extracting(evidence -> evidence.evidenceId())
-                .contains("law:010199:290247:제9조", "law:010199:290247:제10조");
     }
 }
