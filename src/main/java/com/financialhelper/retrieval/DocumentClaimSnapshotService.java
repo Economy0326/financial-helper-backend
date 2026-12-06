@@ -27,133 +27,6 @@ public class DocumentClaimSnapshotService {
         this.jdbc = jdbc; this.accounts = accounts; this.corpus = corpus;
     }
 
-    /** Anonymous results are reconstructed under the same current eligibility checks, without storing a snapshot. */
-    @Transactional
-    public Response preview(OfficialSearchResponse result, String question) {
-        if (result.status() != RetrievalStatus.FOUND || result.candidates().isEmpty())
-            return new Response(null, result.status().name(), List.of());
-        UUID generation = lockActive();
-        if (result.candidates().stream().anyMatch(c -> !generation.equals(c.retrievalGenerationId())))
-            return new Response(null, "STALE", List.of());
-        lockDocuments(result.candidates().stream().map(OfficialEvidenceCandidate::sourceDocumentId).distinct().sorted().toList());
-        var ready = readyById(generation, result.candidates().stream().map(OfficialEvidenceCandidate::sourceChunkId).collect(java.util.stream.Collectors.toSet()));
-        List<Evidence> evidence = new ArrayList<>();
-        for (var candidate : result.candidates()) {
-            var chunk = ready.get(candidate.sourceChunkId());
-            if (chunk == null || !chunk.documentClaim() || !chunk.sourceDocumentId().equals(candidate.sourceDocumentId())
-                    || chunk.documentVersion() != candidate.documentVersion() || !chunk.body().equals(candidate.body()))
-                return new Response(null, "STALE", List.of());
-            var rows = jdbc.query("""
-                    SELECT c.candidate_id,d.normalized_content FROM source_document_claim c
-                    JOIN source_document d ON d.id=c.source_document_id
-                    WHERE c.source_chunk_id=? AND c.source_document_id=? AND c.document_version=d.document_version
-                    AND c.raw_sha256=d.raw_sha256 AND c.content_sha256=d.content_sha256
-                    """, (rs,n) -> new String[]{rs.getString(1), rs.getString(2)}, candidate.sourceChunkId(), candidate.sourceDocumentId());
-            if (rows.size() != 1 || rows.getFirst()[1] == null) return new Response(null, "STALE", List.of());
-            String id = rows.getFirst()[0], text = rows.getFirst()[1];
-            var related = jdbc.query("""
-                    SELECT role,start_offset,end_offset FROM source_document_claim_relation
-                    WHERE candidate_id=? AND role IN ('CONDITION','EXCEPTION') ORDER BY start_offset,role
-                    """, (rs,n) -> {
-                int start=rs.getInt(2), end=rs.getInt(3);
-                if (start < 0 || end <= start || end > text.length()) throw new IllegalStateException("relation unavailable");
-                return new Related(rs.getString(1),start,end,text.substring(start,end));
-            }, id);
-            evidence.add(new Evidence(id, candidate.sourceDocumentId(), candidate.documentVersion(), chunk.body(), chunk.organizationName(),
-                    chunk.title(), chunk.canonicalUrl(), chunk.locator(), chunk.publishedAt(), "NOT_VERIFIED", related));
-        }
-        return new Response(null, "READY_CANDIDATES", List.copyOf(evidence), missingPurposes(question, evidence));
-    }
-
-    /** Clarification excerpts use the same current-generation and publication checks as public evidence. */
-    @Transactional
-    public Response clarification(OfficialSearchResponse result, String question) {
-        var found = new OfficialSearchResponse(result.searchId(), RetrievalStatus.FOUND, result.degraded(),
-                result.missingFacts(), result.coverageGaps(), result.candidates());
-        Response checked = preview(found, question);
-        if (!"READY_CANDIDATES".equals(checked.status())) return new Response(null, checked.status(), List.of());
-        var titleDocuments = checked.evidence().stream().filter(e -> e.title() != null).collect(java.util.stream.Collectors.groupingBy(Evidence::title,
-                java.util.stream.Collectors.mapping(Evidence::documentId, java.util.stream.Collectors.toSet())));
-        if (DocumentClaimRelevance.needsContractConfirmation(question)) {
-            if (titleDocuments.size() != 1 || titleDocuments.values().iterator().next().size() != 1)
-                return new Response(null, "NO_MATCH", List.of());
-            var title = titleDocuments.keySet().iterator().next();
-            return new Response(null, "NEEDS_CLARIFICATION", List.of(), List.of(), List.of(
-                    new ClarificationOption("개인사업자 대출 갈아타기 서비스를 통해 체결한 계약인가요? (예)", title,
-                            DocumentClaimRelevance.CONFIRM_CONTRACT, null),
-                    new ClarificationOption("아니요 또는 확인하기 어려워요", title, "계약 경로 미확인", null)));
-        }
-        var options = checked.evidence().stream().filter(e -> e.excerpt() != null && !e.excerpt().isBlank())
-                .filter(e -> !DocumentClaimRelevance.availablePurposes(e.excerpt()).isEmpty()
-                        || !DocumentClaimRelevance.purposesCoveredByEvidence(question, e.excerpt()).isEmpty())
-                .filter(e -> e.title() != null && titleDocuments.get(e.title()).size() == 1)
-                .map(e -> new ClarificationOption(e.title(), e.title(), null, null))
-                .distinct().limit(5).toList();
-        return new Response(null, options.isEmpty() ? "NO_MATCH" : "NEEDS_CLARIFICATION", List.of(), List.of(), options);
-    }
-
-    @Transactional
-    public Response clarificationPurposes(OfficialSearchResponse result, String question, String title) {
-        var found = new OfficialSearchResponse(result.searchId(), RetrievalStatus.FOUND, result.degraded(),
-                result.missingFacts(), result.coverageGaps(), result.candidates());
-        Response checked = preview(found, question);
-        if (!"READY_CANDIDATES".equals(checked.status())) return new Response(null, checked.status(), List.of());
-        var options = checked.evidence().stream().flatMap(e -> DocumentClaimRelevance.availablePurposes(e.excerpt()).stream())
-                .distinct().map(purpose -> new ClarificationOption(purpose, title, purpose, null)).toList();
-        return new Response(null, options.isEmpty() ? "NO_MATCH" : "NEEDS_CLARIFICATION", List.of(), List.of(), options);
-    }
-
-    @Transactional
-    public List<String> topics() {
-        UUID generation = lockActiveOrNull();
-        if (generation == null) return List.of();
-        var current = corpus.readyChunks(generation);
-        lockDocuments(current.stream().filter(RetrievalCorpusSnapshotService.EligibleChunk::documentClaim)
-                .map(RetrievalCorpusSnapshotService.EligibleChunk::sourceDocumentId).distinct().sorted().toList());
-        return corpus.readyChunks(generation).stream().filter(RetrievalCorpusSnapshotService.EligibleChunk::documentClaim)
-                .map(RetrievalCorpusSnapshotService.EligibleChunk::title)
-                .filter(title -> title != null && !title.isBlank()).distinct().limit(4).toList();
-    }
-
-    /** Resolve a reviewer-selected claim through the same active-generation checks as public results. */
-    @Transactional
-    public Response save(OfficialSearchResponse result, String question) {
-        UUID account = accountId();
-        if (result.status() != RetrievalStatus.FOUND || result.candidates().isEmpty())
-            return new Response(null, result.status().name(), List.of());
-        UUID generation = lockActive();
-        var candidates = result.candidates();
-        if (candidates.stream().anyMatch(c -> !generation.equals(c.retrievalGenerationId())))
-            throw new IllegalStateException("generation changed before snapshot capture");
-        lockDocuments(candidates.stream().map(OfficialEvidenceCandidate::sourceDocumentId).distinct().sorted().toList());
-        var ready = readyById(generation, candidates.stream().map(OfficialEvidenceCandidate::sourceChunkId).collect(java.util.stream.Collectors.toSet()));
-        UUID snapshotId = UUID.randomUUID();
-        jdbc.update("INSERT INTO document_claim_snapshot(id,account_id,retrieval_generation_id,question) VALUES (?,?,?,?)", snapshotId, account, generation, questionDigest(snapshotId, question));
-        int position = 0;
-        for (var candidate : candidates) {
-            var chunk = ready.get(candidate.sourceChunkId());
-            if (chunk == null || !chunk.documentClaim() || !chunk.sourceDocumentId().equals(candidate.sourceDocumentId())
-                    || chunk.documentVersion() != candidate.documentVersion() || !chunk.body().equals(candidate.body()))
-                throw new IllegalStateException("claim changed before snapshot capture");
-            var rows = jdbc.query("""
-                    SELECT candidate_id,review_id,source_document_id,document_version,raw_sha256,content_sha256
-                    FROM source_document_claim WHERE source_chunk_id=?
-                    """, (rs,n) -> new Identity(rs.getString(1), rs.getObject(2, UUID.class), rs.getObject(3, UUID.class),
-                    rs.getInt(4), rs.getString(5), rs.getString(6)), candidate.sourceChunkId());
-            if (rows.size() != 1) throw new IllegalStateException("claim identity unavailable");
-            var identity = rows.getFirst();
-            if (!identity.documentId().equals(chunk.sourceDocumentId()) || identity.version() != chunk.documentVersion())
-                throw new IllegalStateException("claim version changed");
-            jdbc.update("""
-                    INSERT INTO document_claim_snapshot_item(snapshot_id,candidate_id,review_id,source_chunk_id,source_document_id,
-                        document_version,raw_sha256,content_sha256,position) VALUES (?,?,?,?,?,?,?,?,?)
-                    """, snapshotId, identity.candidateId(), identity.reviewId(), candidate.sourceChunkId(), identity.documentId(),
-                    identity.version(), identity.rawHash(), identity.contentHash(), position++);
-        }
-        var saved = read(snapshotId, account, generation);
-        return new Response(saved.snapshotId(), saved.status(), saved.evidence(), missingPurposes(question, saved.evidence()), saved.options());
-    }
-
     @Transactional
     public Response get(UUID snapshotId) {
         UUID account = accountId();
@@ -163,25 +36,6 @@ public class DocumentClaimSnapshotService {
         UUID active = lockActiveOrNull();
         if (!generations.getFirst().equals(active)) return stale(snapshotId);
         return read(snapshotId, account, active);
-    }
-
-    @Transactional
-    public Report createReport(UUID snapshotId, String question) {
-        UUID account = accountId();
-        Response evidence = get(snapshotId);
-        if (!"READY_CANDIDATES".equals(evidence.status())) {
-            throw new ApiException(HttpStatus.CONFLICT, "EVIDENCE_SNAPSHOT_STALE", "근거를 다시 확인해야 합니다.") {};
-        }
-        String originalQuestion = jdbc.queryForObject("SELECT question FROM document_claim_snapshot WHERE id=? AND account_id=?", String.class, snapshotId, account);
-        if (!matchesQuestion(snapshotId, originalQuestion, question)) {
-            throw new ApiException(HttpStatus.CONFLICT, "SNAPSHOT_QUESTION_MISMATCH", "검색 질문을 다시 확인해야 합니다.") {};
-        }
-        if (originalQuestion.startsWith("sha256:")) {
-            jdbc.update("UPDATE document_claim_snapshot SET question=? WHERE id=? AND account_id=?", question, snapshotId, account);
-        }
-        UUID reportId = UUID.randomUUID();
-        jdbc.update("INSERT INTO document_claim_report(id,account_id,snapshot_id) VALUES (?,?,?)", reportId, account, snapshotId);
-        return report(reportId);
     }
 
     public record ReportSummary(UUID reportId, String question, OffsetDateTime createdAt) {}
@@ -274,15 +128,6 @@ public class DocumentClaimSnapshotService {
         return DocumentClaimRelevance.requestedPurposes(question).stream().filter(p -> !covered.contains(p)).toList();
     }
 
-    static String questionDigest(UUID snapshotId, String question) {
-        return "sha256:" + com.financialhelper.source.SourceHashing.sha256(snapshotId + ":" + question);
-    }
-
-    static boolean matchesQuestion(UUID snapshotId, String stored, String question) {
-        if (stored == null || question == null) return false;
-        return stored.startsWith("sha256:") ? stored.equals(questionDigest(snapshotId, question)) : stored.equals(question);
-    }
-
     @Transactional
     public void deleteReport(UUID reportId) {
         if (jdbc.update("DELETE FROM document_claim_report WHERE id=? AND account_id=?", reportId, accountId()) != 1)
@@ -296,11 +141,6 @@ public class DocumentClaimSnapshotService {
     }
     private void lockDocuments(List<UUID> ids) {
         for (UUID id : ids) jdbc.queryForObject("SELECT id FROM source_document WHERE id=? FOR UPDATE", UUID.class, id);
-    }
-    private UUID lockActive() {
-        UUID id = lockActiveOrNull();
-        if (id == null) throw new IllegalStateException("active generation unavailable");
-        return id;
     }
     private UUID lockActiveOrNull() {
         var ids = jdbc.query("""
@@ -316,7 +156,6 @@ public class DocumentClaimSnapshotService {
     private static final class SnapshotNotFoundException extends ApiException {
         SnapshotNotFoundException() { super(HttpStatus.NOT_FOUND, "EVIDENCE_SNAPSHOT_NOT_FOUND", "근거를 찾을 수 없습니다."); }
     }
-    private record Identity(String candidateId, UUID reviewId, UUID documentId, int version, String rawHash, String contentHash) {}
     private record Stored(String candidateId, UUID reviewId, UUID chunkId, UUID documentId, int version, String rawHash, String contentHash) {}
     private record ReportRow(UUID snapshotId, String question, OffsetDateTime createdAt) {}
     public record Related(String role, int start, int end, String text) {}

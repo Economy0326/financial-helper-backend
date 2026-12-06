@@ -110,24 +110,6 @@ public class OfficialSourceRetrievalService {
         return searchInternal(request, false);
     }
 
-    /** Generic document claims only; membership and rights are resolved by the server. */
-    public OfficialSearchResponse searchDocumentClaims(String question) {
-        return searchDocumentClaims(question, null);
-    }
-
-    OfficialSearchResponse searchDocumentClaims(String question, DocumentSearchStages stages) {
-        if (question == null || question.isBlank())
-            throw new IllegalArgumentException("question is required");
-        com.financialhelper.consultation.ConsultationInputPrivacy.requireSafe(question);
-        try {
-            return searchInternal(new OfficialSearchRequest(question, null, null, null, null, List.of(), 10), false, null, true, stages);
-        } catch (UnknownRetrievalCandidateException changed) {
-            // A concurrent activation or revocation invalidates the detached result.
-            return new OfficialSearchResponse(UUID.randomUUID(), RetrievalStatus.TEMPORARILY_UNAVAILABLE, false,
-                    List.of(), List.of("EVIDENCE_CHANGED_DURING_SEARCH"), List.of());
-        }
-    }
-
     /** Only the consultation information API uses the explicitly reviewed eligibility set. */
     public OfficialSearchResponse searchReviewedCandidates(OfficialSearchRequest request,
                                                             Set<UUID> reviewedChunkIds) {
@@ -141,18 +123,11 @@ public class OfficialSourceRetrievalService {
 
     private OfficialSearchResponse searchInternal(OfficialSearchRequest request, boolean storeContext,
                                                   Set<UUID> reviewedChunkIds) {
-        return searchInternal(request, storeContext, reviewedChunkIds, false, null);
-    }
-
-    private OfficialSearchResponse searchInternal(OfficialSearchRequest request, boolean storeContext,
-                                                  Set<UUID> reviewedChunkIds, boolean documentClaimMode,
-                                                  DocumentSearchStages stages) {
-        long timingStart = System.nanoTime();
         if (request == null) {
             throw new IllegalArgumentException("request must not be null");
         }
         UUID searchId = UUID.randomUUID();
-        if (!documentClaimMode && request.institution() == null && reviewedChunkIds == null) {
+        if (request.institution() == null && reviewedChunkIds == null) {
             OfficialSearchResponse response = new OfficialSearchResponse(
                     searchId, RetrievalStatus.NEEDS_CLARIFICATION, false,
                     List.of("INSTITUTION"), List.of(), List.of());
@@ -169,7 +144,7 @@ public class OfficialSourceRetrievalService {
             return response;
         }
 
-        if (!documentClaimMode && isOutOfScopeCardRequest(request)) {
+        if (isOutOfScopeCardRequest(request)) {
             OfficialSearchResponse response = new OfficialSearchResponse(
                     searchId, RetrievalStatus.NO_MATCH, false, List.of(),
                     List.of("CARD_SCOPE_OUT_OF_SCOPE"), List.of());
@@ -185,22 +160,18 @@ public class OfficialSourceRetrievalService {
             return response;
         }
 
-        long eligibilityStart = System.nanoTime();
         List<RetrievalCorpusSnapshotService.EligibleChunk> scopedCorpus = corpusSnapshot
                 .readyChunks(generation.getId()).stream()
-                .filter(chunk -> documentClaimMode ? chunk.documentClaim() : reviewedChunkIds == null
+                .filter(chunk -> reviewedChunkIds == null
                         ? matchesNonTemporalScope(chunk, request)
                         : reviewedChunkIds.contains(chunk.sourceChunkId()))
                 .toList();
-        long eligibilityNanos = System.nanoTime() - eligibilityStart;
         boolean temporalUnknown = request.incidentDate() != null
                 && scopedCorpus.stream().anyMatch(chunk ->
                 chunk.applicabilityStartDate() == null);
         List<RetrievalCorpusSnapshotService.EligibleChunk> corpus = scopedCorpus.stream()
                 .filter(chunk -> isTemporallyApplicable(chunk, request.incidentDate()))
                 .toList();
-        if (stages != null) stages.eligible(generation.getId(), corpus.stream()
-                .map(RetrievalCorpusSnapshotService.EligibleChunk::sourceChunkId).toList());
         if (corpus.isEmpty()) {
             List<String> gaps = temporalUnknown
                     ? List.of("TEMPORAL_APPLICABILITY_UNKNOWN")
@@ -219,15 +190,12 @@ public class OfficialSourceRetrievalService {
         boolean semanticFailed = false;
         boolean keywordFailed = false;
 
-        var semanticFailure = DocumentSearchStages.Failure.NONE;
-        var keywordFailure = DocumentSearchStages.Failure.NONE;
-        long semanticStart = System.nanoTime();
         try {
             KureRuntimeClient.KureRuntimeQueryResult result = kureRuntime.query(
                     new KureRuntimeClient.KureRuntimeQueryRequest(
                             generation.getId(), request.query().isBlank()
                                     ? request.institution() : request.query(),
-                            documentClaimMode ? 100 : Math.min(100, request.limit()),
+                            Math.min(100, request.limit()),
                             eligible.keySet()));
             if (!generation.getId().equals(result.generationId())) {
                 throw new KureRuntimeException("KURE query generation mismatch");
@@ -245,16 +213,13 @@ public class OfficialSourceRetrievalService {
             semantic = List.copyOf(semanticHits);
         } catch (RuntimeException exception) {
             semanticFailed = true;
-            if (stages != null) semanticFailure = DocumentSearchStages.Failure.from(exception);
             log.warn("Official retrieval semantic branch unavailable. category={}, type={}",
                     semanticFailureCategory(exception), exception.getClass().getSimpleName());
         }
 
-        long semanticNanos = System.nanoTime() - semanticStart;
-        long keywordStart = System.nanoTime();
         try {
             String keywordQuery = request.query().isBlank() ? request.institution() : request.query();
-            List<SourceChunk> keywordChunks = documentClaimMode ? keywordSearch.searchDocumentClaims(keywordQuery, 100, generation.getId()) : keywordSearch.searchApproved(
+            List<SourceChunk> keywordChunks = keywordSearch.searchApproved(
                     keywordQuery,
                     // keyword repository는 의도적으로 generation에 독립적이다. immutable한
                     // generation 범위 eligibility set을 적용하기 전에 제한된 최댓값을 조회한다.
@@ -274,106 +239,15 @@ public class OfficialSourceRetrievalService {
             keyword = List.copyOf(keywordHits);
         } catch (RuntimeException exception) {
             keywordFailed = true;
-            if (stages != null) keywordFailure = DocumentSearchStages.Failure.from(exception);
             log.warn("Official retrieval keyword branch unavailable. category=KEYWORD_RETRIEVAL_FAILED, type={}",
                     exception.getClass().getSimpleName());
         }
 
-        long keywordNanos = System.nanoTime() - keywordStart;
-        if (stages != null) {
-            stages.branch(ReciprocalRankFusion.Branch.SEMANTIC, semantic, semanticFailure);
-            stages.branch(ReciprocalRankFusion.Branch.KEYWORD, keyword, keywordFailure);
-        }
-        long fusionStart = System.nanoTime();
         List<ReciprocalRankFusion.FusedHit> fused = ReciprocalRankFusion.fuse(
-                semantic, keyword, documentClaimMode ? 100 : request.limit());
-        List<ReciprocalRankFusion.FusedHit> exploration = fused;
-        if (stages != null) stages.fused(fused.stream().map(ReciprocalRankFusion.FusedHit::sourceChunkId).toList());
-        long fusionNanos = System.nanoTime() - fusionStart;
-        long relevanceStart = System.nanoTime();
-        boolean unconfirmedSemantic = false;
-        if (documentClaimMode) {
-            Set<UUID> corroborated = keyword.stream().map(ReciprocalRankFusion.RankedHit::sourceChunkId)
-                    .collect(java.util.stream.Collectors.toSet());
-            boolean knownPurpose = DocumentClaimRelevance.hasKnownPurpose(request.query());
-            Map<UUID, String> approvedDocumentText = new HashMap<>();
-            corpus.forEach(chunk -> approvedDocumentText.merge(chunk.sourceDocumentId(), chunk.title() + " " + chunk.body(), (a, b) -> a + " " + b));
-            var relevanceFiltered = fused.stream().filter(hit -> {
-                var chunk = eligible.get(hit.sourceChunkId());
-                var reason = chunk == null ? DocumentClaimRelevance.Reason.NOT_IN_ELIGIBLE_SET
-                        : DocumentClaimRelevance.candidateReason(knownPurpose, corroborated.contains(hit.sourceChunkId()),
-                                request.query(), chunk.title(), chunk.body(), chunk.parentSection(),
-                                approvedDocumentText.get(chunk.sourceDocumentId()));
-                if (stages != null) stages.decision(hit.sourceChunkId(), reason);
-                return reason.accepted();
-            }).toList();
-            unconfirmedSemantic = relevanceFiltered.size() < fused.size();
-            if (stages != null) stages.relevance(relevanceFiltered.stream()
-                    .map(ReciprocalRankFusion.FusedHit::sourceChunkId).toList());
-            fused = relevanceFiltered.stream()
-                    .limit(request.limit()).toList();
-        }
-        // A single search term matching multiple claims does not identify which
-        // subject or question the user intended. Do not turn a rank into an answer.
-        var terms = java.util.regex.Pattern.compile("[\\p{L}\\p{N}]+").matcher(request.query());
-        boolean singleTerm = terms.find() && !terms.find();
-        long documentCount = fused.stream().map(hit -> eligible.get(hit.sourceChunkId()))
-                .filter(java.util.Objects::nonNull).map(RetrievalCorpusSnapshotService.EligibleChunk::sourceDocumentId).distinct().count();
-        boolean ambiguousScope = documentClaimMode && fused.size() > 1 && (singleTerm
-                || (!DocumentClaimRelevance.hasKnownPurpose(request.query()) && documentCount > 1));
-        // Exploratory hits are never answers: require an actual query fragment in
-        // approved evidence or its title, and only use them to ask the user.
-        if (documentClaimMode && !DocumentClaimRelevance.hasKnownPurpose(request.query())) {
-            var fragments = java.util.regex.Pattern.compile("[\\p{L}\\p{N}]+\\s*").matcher(request.query());
-            List<String> anchors = new ArrayList<>();
-            while (fragments.find()) {
-                String token = fragments.group().trim().replaceFirst("(에서도|에게도|으로는|에는|에도|에서|으로|에게|은|는|이|가|을|를|의|에|도|와|과)$", "");
-                if (token.length() >= 2) anchors.add(token.toLowerCase(java.util.Locale.ROOT));
-            }
-            var exploratoryHits = exploration.stream().filter(hit -> {
-                var chunk = eligible.get(hit.sourceChunkId());
-                if (chunk == null) return false;
-                String text = (chunk.title() + " " + chunk.body()).toLowerCase(java.util.Locale.ROOT);
-                return anchors.stream().anyMatch(text::contains);
-            }).limit(request.limit()).toList();
-            long groups = exploratoryHits.stream().map(hit -> eligible.get(hit.sourceChunkId()).sourceDocumentId()).distinct().count();
-            if ((fused.isEmpty() || ambiguousScope) && groups > 0 && !exploratoryHits.isEmpty()) { fused = exploratoryHits; ambiguousScope = true; }
-        }
-        // A comparison already names its subjects. Keep separately attributable
-        // approved evidence for both, rather than forcing a choice of only one.
-        if (documentClaimMode && request.query().matches("(?s).*(비교|차이|다른\\s*점).*")) {
-            var words = java.util.regex.Pattern.compile("[\\p{L}\\p{N}]+").matcher(request.query());
-            java.util.Set<String> queryTerms = new java.util.HashSet<>();
-            while (words.find()) {
-                String term = words.group().replaceFirst("(에서도|에게도|으로는|에는|에도|에서|으로|에게|은|는|이|가|을|를|의|에|도|와|과)$", "");
-                if (term.length() >= 2) queryTerms.add(term.toLowerCase(java.util.Locale.ROOT));
-            }
-            // Use the eligible RRF exploration pool: the keyword-only answer
-            // filter may otherwise remove one of the explicitly named subjects.
-            var titles = exploration.stream().map(hit -> eligible.get(hit.sourceChunkId())).filter(java.util.Objects::nonNull)
-                    .collect(java.util.stream.Collectors.toMap(RetrievalCorpusSnapshotService.EligibleChunk::sourceDocumentId,
-                            c -> c.title().toLowerCase(java.util.Locale.ROOT), (a, b) -> a));
-            var subjects = titles.entrySet().stream().filter(entry -> queryTerms.stream().anyMatch(term -> entry.getValue().contains(term)
-                    && titles.values().stream().filter(title -> title.contains(term)).count() == 1)).map(java.util.Map.Entry::getKey)
-                    .collect(java.util.stream.Collectors.toSet());
-            var comparison = exploration.stream().filter(hit -> subjects.contains(eligible.get(hit.sourceChunkId()).sourceDocumentId()))
-                    .filter(hit -> {
-                        var chunk = eligible.get(hit.sourceChunkId());
-                        return DocumentClaimRelevance.hasKnownPurpose(request.query())
-                                ? !DocumentClaimRelevance.matchedPurposesInSection(request.query(), chunk.title(), chunk.body(), chunk.parentSection()).isEmpty()
-                                : !DocumentClaimRelevance.availablePurposes(chunk.body()).isEmpty();
-                    }).limit(request.limit()).toList();
-            if (comparison.stream().map(hit -> eligible.get(hit.sourceChunkId()).sourceDocumentId()).distinct().count() >= 2) {
-                fused = comparison; ambiguousScope = false;
-            }
-        }
-        if (documentClaimMode && !fused.isEmpty() && DocumentClaimRelevance.needsContractConfirmation(request.query())) {
-            ambiguousScope = true;
-        }
+                semantic, keyword, request.limit());
         boolean degraded = semanticFailed || keywordFailed;
         RetrievalStatus status;
         List<String> gaps = new ArrayList<>();
-        if (unconfirmedSemantic) gaps.add("SEMANTIC_RELEVANCE_UNCONFIRMED");
         if (temporalUnknown) {
             gaps.add("TEMPORAL_APPLICABILITY_UNKNOWN");
         }
@@ -384,11 +258,7 @@ public class OfficialSourceRetrievalService {
             gaps.add("KEYWORD_BRANCH_UNAVAILABLE");
         }
         // An empty surviving branch cannot prove absence while the other branch failed.
-        if (ambiguousScope) {
-            if (stages != null) stages.event(DocumentSearchStages.Event.AMBIGUOUS_SCOPE, null);
-            status = degraded ? RetrievalStatus.TEMPORARILY_UNAVAILABLE : RetrievalStatus.NEEDS_CLARIFICATION;
-            gaps.add("QUESTION_SCOPE_UNCLEAR");
-        } else if (fused.isEmpty() && (semanticFailed || keywordFailed)) {
+        if (fused.isEmpty() && (semanticFailed || keywordFailed)) {
             status = RetrievalStatus.TEMPORARILY_UNAVAILABLE;
         } else if (fused.isEmpty()) {
             status = RetrievalStatus.NO_MATCH;
@@ -399,13 +269,10 @@ public class OfficialSourceRetrievalService {
             status = RetrievalStatus.FOUND;
         }
 
-        long relevanceNanos = System.nanoTime() - relevanceStart;
-        long finalEligibilityStart = System.nanoTime();
         Map<UUID, OfficialEvidenceCandidate> candidateById = new HashMap<>();
         List<OfficialEvidenceCandidate> candidates = new ArrayList<>();
         UUID finalGeneration = activeGeneration.currentId().orElseThrow(UnknownRetrievalCandidateException::new);
         if (!generation.getId().equals(finalGeneration)) {
-            if (stages != null) stages.event(DocumentSearchStages.Event.ACTIVE_GENERATION_CHANGED, null);
             throw new UnknownRetrievalCandidateException();
         }
         Set<UUID> returnedIds = fused.stream().map(ReciprocalRankFusion.FusedHit::sourceChunkId).collect(java.util.stream.Collectors.toSet());
@@ -414,7 +281,6 @@ public class OfficialSourceRetrievalService {
         int rank = 1;
         for (ReciprocalRankFusion.FusedHit hit : fused) {
             if (!stillEligible.contains(hit.sourceChunkId())) {
-                if (stages != null) stages.event(DocumentSearchStages.Event.READY_RECHECK_DROPPED, hit.sourceChunkId());
                 continue;
             }
             RetrievalCorpusSnapshotService.EligibleChunk chunk = eligible.get(hit.sourceChunkId());
@@ -443,19 +309,13 @@ public class OfficialSourceRetrievalService {
             Set<UUID> beforeReturn = corpusSnapshot.readyChunks(generation.getId(), candidates.stream().map(OfficialEvidenceCandidate::sourceChunkId).collect(java.util.stream.Collectors.toSet())).stream()
                     .map(RetrievalCorpusSnapshotService.EligibleChunk::sourceChunkId).collect(java.util.stream.Collectors.toSet());
             if (!beforeReturn.containsAll(candidates.stream().map(OfficialEvidenceCandidate::sourceChunkId).toList())) {
-                if (stages != null) candidates.stream().map(OfficialEvidenceCandidate::sourceChunkId)
-                        .filter(id -> !beforeReturn.contains(id)).forEach(id -> stages.event(DocumentSearchStages.Event.FINAL_READY_RECHECK_FAILED, id));
+
                 throw new UnknownRetrievalCandidateException();
             }
             if (!generation.getId().equals(activeGeneration.currentId().orElse(null))) {
-                if (stages != null) stages.event(DocumentSearchStages.Event.ACTIVE_GENERATION_CHANGED, null);
                 throw new UnknownRetrievalCandidateException();
             }
         }
-        if (documentClaimMode) log.info("Document retrieval timing ms: corpus_eligibility_db={} kure={} keyword_db={} rrf={} relevance={} final_validation_and_response={} total={}",
-                eligibilityNanos / 1_000_000, semanticNanos / 1_000_000, keywordNanos / 1_000_000,
-                fusionNanos / 1_000_000, relevanceNanos / 1_000_000,
-                (System.nanoTime() - finalEligibilityStart) / 1_000_000, (System.nanoTime() - timingStart) / 1_000_000);
         return response;
     }
 

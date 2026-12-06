@@ -52,6 +52,12 @@ dependencies {
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+// The frozen Claim baseline replays against its recorded product revision.
+sourceSets.test.java {
+	exclude 'com/financialhelper/retrieval/IsolatedRetrievalBaselineTest.java'
+	exclude 'com/financialhelper/retrieval/DocumentSearchTrace.java'
+}
+
 tasks.named('test') {
 	useJUnitPlatform()
 }

@@ -216,6 +216,11 @@ final class GuidanceApiScenario {
         check(detail.code() == 200 && "STALE".equals(detail.body().path("status").asText())
                 && detail.body().path("evidence").isEmpty(), "historical stale detail");
         var other = user();
+        String snapshotPath = "information-evidence-snapshots/" + snapshot;
+        var saved = call(owner, snapshotPath, null);
+        check(saved.code() == 200 && "STALE".equals(saved.body().path("status").asText())
+                && saved.body().path("evidence").isEmpty(), "historical snapshot still checks active generation");
+        check(call(other, snapshotPath, null).code() == 404, "historical snapshot owner isolation");
         check(call(other, path, null).code() == 404 && request(other, path, "DELETE", null).code() == 404,
                 "historical report owner isolation");
         check(request(owner, path, "DELETE", null).code() == 204 && call(owner, path, null).code() == 404,
