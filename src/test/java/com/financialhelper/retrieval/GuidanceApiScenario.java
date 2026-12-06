@@ -166,11 +166,22 @@ final class GuidanceApiScenario {
                 snapshot, owner.id(), generation, "synthetic historical report");
         db.update("insert into document_claim_report(id,account_id,snapshot_id) values (?,?,?)", report, owner.id(), snapshot);
 
+        db.execute("alter table report_change_read rename to fixture_unused_change_receipts");
         String reports = "information-evidence-snapshots/reports";
         String path = reports + "/" + report;
         var list = call(owner, reports, null);
         check(list.code() == 200 && list.body().size() == 1
                 && report.toString().equals(list.body().get(0).path("reportId").asText()), "historical owner list");
+        check(list.body().get(0).size() == 3 && list.body().get(0).hasNonNull("createdAt")
+                && "synthetic historical report".equals(list.body().get(0).path("question").asText()), "historical summary fields");
+        check(call(owner, reports + "/unread-changes", null).code() == 403
+                && call(owner, path + "/changes", null).code() == 403
+                && call(owner, path + "/changes/" + UUID.randomUUID() + "/read", Map.of()).code() == 403,
+                "personal change routes removed");
+        check(call(null, reports, null).code() == 403, "anonymous historical list forbidden");
+        var otherList = call(user(), reports, null);
+        check(otherList.code() == 200 && otherList.body().isArray() && otherList.body().isEmpty(),
+                "historical list restricted to owner");
         var detail = call(owner, path, null);
         check(detail.code() == 200 && "STALE".equals(detail.body().path("status").asText())
                 && detail.body().path("evidence").isEmpty(), "historical stale detail");

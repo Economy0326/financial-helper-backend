@@ -202,6 +202,17 @@ public class DocumentClaimSnapshotService {
         return report(reportId);
     }
 
+    public record ReportSummary(UUID reportId, String question, OffsetDateTime createdAt) {}
+
+    public List<ReportSummary> reports() {
+        return jdbc.query("""
+                SELECT r.id,s.question,r.created_at FROM document_claim_report r
+                JOIN document_claim_snapshot s ON s.id=r.snapshot_id AND s.account_id=r.account_id
+                WHERE r.account_id=? ORDER BY r.created_at DESC,r.id DESC
+                """, (rs,n) -> new ReportSummary(rs.getObject(1, UUID.class), rs.getString(2),
+                rs.getObject(3, OffsetDateTime.class)), accountId());
+    }
+
     @Transactional
     public Report report(UUID reportId) {
         UUID account = accountId();

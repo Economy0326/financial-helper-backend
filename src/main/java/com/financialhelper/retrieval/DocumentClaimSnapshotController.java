@@ -94,6 +94,12 @@ public class DocumentClaimSnapshotController {
     }
     @GetMapping("/{id}")
     public DocumentClaimSnapshotService.Response get(@PathVariable UUID id) { return snapshots.get(id); }
+    @GetMapping("/reports")
+    public java.util.List<DocumentClaimSnapshotService.ReportSummary> reports(HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store");
+        return snapshots.reports();
+    }
+
     @GetMapping("/reports/{id}")
     public DocumentClaimSnapshotService.Report report(@PathVariable UUID id, HttpServletResponse response) {
         response.setHeader("Cache-Control", "no-store");

@@ -25,7 +25,7 @@ public class ReviewedClaimChangeService {
     public record Entry(UUID id, String previousClaimId, String currentClaimId, Decision decision,
                         OffsetDateTime decidedAt, UUID previousApprovalId, UUID currentApprovalId, UUID supersedes) {}
     public record Summary(Entry entry, boolean displayEligible) {}
-    private record Pair(SourceDocument previous, UUID oldAudit, UUID newAudit, boolean unique, DocumentClaimReviewerService.Claim oldClaim) {}
+    private record Pair(SourceDocument previous, UUID oldAudit, UUID newAudit, boolean unique) {}
 
     private final SourceDocumentRepository documents;
     private final DocumentClaimReviewerService reviews;
@@ -46,7 +46,7 @@ public class ReviewedClaimChangeService {
         // Serializes both ends of all links into this revision, including concurrent first submissions.
         SourceDocument current = documents.findForUpdateById(documentId).orElseThrow(() -> conflict("VERSION"));
         reviews.checkDocument(current, input.expectedRawSha256());
-        Pair pair = inspect(current, input.previousClaimId(), input.currentClaimId(), false);
+        Pair pair = inspect(current, input.previousClaimId(), input.currentClaimId());
         var latest = latest(documentId);
         var prior = latest.stream().filter(e -> e.previousClaimId().equals(input.previousClaimId())
                 && e.currentClaimId().equals(input.currentClaimId())).findFirst().orElse(null);
@@ -91,55 +91,24 @@ public class ReviewedClaimChangeService {
 
     // Never persist eligibility. Resolve the current approval and the active generation's public evidence on every read.
     private boolean displayEligible(SourceDocument current, Entry entry) {
-        if (entry.decision() != Decision.NOTIFY) return false;
-        var step = verifiedStep(current, entry, false);
-        return step != null && step.current() != null;
-    }
-
-    public record Excerpt(String title, String officialUrl, int version, String statement,
-                          List<String> conditions, List<String> exceptions) {}
-    public record Comparison(int previousVersion, Excerpt previous, Excerpt current) {}
-    record Step(Excerpt previous, Excerpt current, boolean historicalEndpointPermitted) {}
-
-    // Historical steps validate the original extraction and approval. Only the active endpoint can supply current text.
-    Step verifiedStep(SourceDocument current, Entry entry, boolean inherited) {
-        if (entry.decision() == Decision.HOLD) return null;
-        boolean historical = current.getStatus() == SourceDocumentStatus.SUPERSEDED;
+        if (entry.decision() != Decision.NOTIFY || current.getStatus() != SourceDocumentStatus.ACTIVE) return false;
         try {
-            if (historical) {
-                if (!intact(current)) return null;
-            } else reviews.checkDocument(current, current.getRawSha256());
-            var pair = inspect(current, entry.previousClaimId(), entry.currentClaimId(), inherited);
+            reviews.checkDocument(current, current.getRawSha256());
+            var pair = inspect(current, entry.previousClaimId(), entry.currentClaimId());
             if (!pair.unique() || !comparable(current, pair.previous()) || pair.oldAudit() == null || pair.newAudit() == null
-                    || !pair.oldAudit().equals(entry.previousApprovalId()) || !pair.newAudit().equals(entry.currentApprovalId())) return null;
+                    || !pair.oldAudit().equals(entry.previousApprovalId()) || !pair.newAudit().equals(entry.currentApprovalId())) return false;
             if (!Boolean.TRUE.equals(jdbc.queryForObject("""
                     SELECT count(*)=2 FROM source_review_decision_audit WHERE id IN (?,?) AND decided_at<=?
-                    """, Boolean.class, pair.oldAudit(), pair.newAudit(), entry.decidedAt()))) return null;
-            var oldRights = reviewedScopesAt(pair.previous(), entry.decidedAt());
-            var newRights = reviewedScopesAt(current, entry.decidedAt());
-            if (oldRights.isEmpty() || newRights.isEmpty()) return null;
-            Excerpt after = null;
-            if (!historical) {
-                var ready = snapshots.currentClaimEvidence(entry.currentClaimId());
-                if (ready.size() != 1) return null;
-                var item = ready.getFirst();
-                if (!item.claimId().equals(entry.currentClaimId()) || !item.documentId().equals(current.getId())
-                        || item.documentVersion() != current.getDocumentVersion()) return null;
-                after = new Excerpt(item.title(), item.officialUrl(), item.documentVersion(), item.excerpt(),
-                        item.related().stream().filter(r -> "CONDITION".equals(r.role())).map(r -> r.text()).toList(),
-                        item.related().stream().filter(r -> "EXCEPTION".equals(r.role())).map(r -> r.text()).toList());
-            }
-            var previous = pair.previous();
-            Excerpt before = null;
-            if (oldRights.contains("EXCERPT") && mayExcerpt(previous)) {
-                var old = pair.oldClaim();
-                before = new Excerpt(previous.getTitle(), previous.getCanonicalUrl(), previous.getDocumentVersion(), old.body(),
-                        old.relations().stream().filter(r -> "CONDITION".equals(r.role())).map(r -> r.text()).toList(),
-                        old.relations().stream().filter(r -> "EXCEPTION".equals(r.role())).map(r -> r.text()).toList());
-            }
-            return new Step(before, after, historical && newRights.contains("EXCERPT") && mayExcerpt(current));
+                    """, Boolean.class, pair.oldAudit(), pair.newAudit(), entry.decidedAt()))) return false;
+            if (reviewedScopesAt(pair.previous(), entry.decidedAt()).isEmpty()
+                    || reviewedScopesAt(current, entry.decidedAt()).isEmpty()) return false;
+            var ready = snapshots.currentClaimEvidence(entry.currentClaimId());
+            if (ready.size() != 1) return false;
+            var item = ready.getFirst();
+            return item.claimId().equals(entry.currentClaimId()) && item.documentId().equals(current.getId())
+                    && item.documentVersion() == current.getDocumentVersion();
         } catch (SourceReviewException | IllegalArgumentException unavailable) {
-            return null;
+            return false;
         }
     }
 
@@ -158,35 +127,13 @@ public class ReviewedClaimChangeService {
         return grants.size() == 1 && !grants.getFirst().isBlank() ? Set.of(grants.getFirst().split(",")) : Set.of();
     }
 
-    boolean mayMentionGap(UUID lastVerified, String lastClaim) {
-        var previous = documents.findWithSourceRegistryById(lastVerified).orElseThrow();
-        var next = documents.findBySourceRegistry_IdAndDocumentVersion(previous.getSourceRegistry().getId(),previous.getDocumentVersion()+1);
-        if (next.isEmpty() || next.get().getStatus()!=SourceDocumentStatus.ACTIVE) return false;
-        var doc = next.get();
-        try {
-            reviews.checkDocument(doc,doc.getRawSha256());
-            reviews.requireUsage(doc);
-            return previous.getCanonicalUrl().equals(doc.getCanonicalUrl()) && mayExcerpt(doc) && comparable(doc,previous)
-                    && Boolean.TRUE.equals(jdbc.queryForObject("""
-                        SELECT count(*)=1 AND bool_and(current_candidate_id IS NULL AND outcome='NOT_IN_LATEST_EXTRACTION')
-                        FROM source_claim_version_comparison WHERE current_document_id=? AND previous_candidate_id=?
-                        """, Boolean.class, doc.getId(),lastClaim));
-        } catch (SourceReviewException unavailable) {
-            return false;
-        }
-    }
-
-    private boolean mayExcerpt(SourceDocument document) {
-        return Set.of(reviews.usageHistory(document).getFirst().allowedScope().split(",")).contains("EXCERPT");
-    }
-
     private boolean intact(SourceDocument doc) {
         return doc.getOriginalContent() != null && doc.getNormalizedContent() != null
                 && doc.getRawSha256().equals(SourceHashing.sha256(doc.getOriginalContent()))
                 && doc.getContentSha256().equals(SourceHashing.sha256(doc.getNormalizedContent()));
     }
 
-    private Pair inspect(SourceDocument current, String oldId, String newId, boolean inherited) {
+    private Pair inspect(SourceDocument current, String oldId, String newId) {
         var previous = documents.findBySourceRegistry_IdAndDocumentVersion(current.getSourceRegistry().getId(), current.getDocumentVersion() - 1)
                 .filter(v -> v.getStatus() == SourceDocumentStatus.SUPERSEDED).orElseThrow(() -> conflict("VERSION"));
         if (!intact(previous) || !previous.getCanonicalUrl().equals(current.getCanonicalUrl())) throw conflict("VERSION");
@@ -200,7 +147,7 @@ public class ReviewedClaimChangeService {
                 (rs,n) -> new Link(rs.getString(1), rs.getString(2)), current.getId());
         var linkedOld = links.stream().filter(l -> l.current() != null).map(Link::previous).collect(Collectors.toSet());
         var linkedNew = links.stream().map(Link::current).filter(Objects::nonNull).collect(Collectors.toSet());
-        if (!inherited && (links.stream().noneMatch(l -> l.previous().equals(oldId) && l.current() == null) || linkedNew.contains(newId)))
+        if (links.stream().noneMatch(l -> l.previous().equals(oldId) && l.current() == null) || linkedNew.contains(newId))
             throw conflict("PAIR");
         var oldBundle = reviews.validateBundle(previous, oldClaim, true);
         var newBundle = reviews.validateBundle(current, newClaim, current.getStatus() == SourceDocumentStatus.SUPERSEDED);
@@ -212,20 +159,11 @@ public class ReviewedClaimChangeService {
                 && Objects.equals(previous.getTitle(), current.getTitle())
                 && ClaimVersionMatcher.hasUnambiguousSection(previous.getTitle(), before, oldClaim.start())
                 && ClaimVersionMatcher.sameSection(before, oldClaim.start(), after, newClaim.start());
-        if (inherited) {
-            unique = unique && links.stream().filter(l -> newId.equals(l.current())).count() == 1
-                    && links.contains(new Link(oldId, newId)) && ClaimVersionMatcher.same(oldClaim, newClaim)
-                    && oldClaims.stream().filter(c -> ClaimVersionMatcher.same(c, newClaim)
-                        && ClaimVersionMatcher.sameSection(before,c.start(),after,newClaim.start())).count() == 1
-                    && newClaims.stream().filter(c -> ClaimVersionMatcher.same(oldClaim,c)
-                        && ClaimVersionMatcher.sameSection(before,oldClaim.start(),after,c.start())).count() == 1;
-        } else {
-            unique = unique && oldClaims.stream().filter(c -> !linkedOld.contains(c.candidateId())
+        unique = unique && oldClaims.stream().filter(c -> !linkedOld.contains(c.candidateId())
                         && ClaimVersionMatcher.sameSection(before,c.start(),before,oldClaim.start())).count() == 1
                     && newClaims.stream().filter(c -> !linkedNew.contains(c.candidateId())
                         && ClaimVersionMatcher.sameSection(after,c.start(),after,newClaim.start())).count() == 1;
-        }
-        return new Pair(previous, approval(oldClaim), approval(newClaim), unique, oldClaim);
+        return new Pair(previous, approval(oldClaim), approval(newClaim), unique);
     }
 
     private boolean comparable(SourceDocument current, SourceDocument previous) {

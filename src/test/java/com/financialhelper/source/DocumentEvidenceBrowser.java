@@ -18,11 +18,10 @@ final class DocumentEvidenceBrowser {
     }
 
     static void run(int api, int web, String user, String other, String editor,
-                    java.util.UUID documentId, java.util.UUID inheritedDocument, Revocation revoke, Revocation activateChange, Revocation thirdVersion) throws Exception {
+                    java.util.UUID documentId, java.util.UUID inheritedDocument, Revocation revoke, Revocation endSession) throws Exception {
 
         var pending = new CountDownLatch(1);
-        var activation = new CountDownLatch(1);
-        var third = new CountDownLatch(1);
+        var logout = new CountDownLatch(1);
         var builder = new ProcessBuilder("node", "tests/isolated-document-evidence-e2e.mjs")
                 .directory(Path.of("..", "financial-helper-frontend").toAbsolutePath().normalize().toFile())
                 .redirectErrorStream(true);
@@ -45,8 +44,7 @@ final class DocumentEvidenceBrowser {
             try (var lines = child.inputReader()) {
                 lines.lines().filter(line -> line.matches("(PASS|STEP) [a-z0-9-]{1,100}")).forEach(line -> {
                     if (line.equals("STEP withdraw-fixture")) pending.countDown();
-                    if (line.equals("STEP activate-change-fixture")) activation.countDown();
-                    if (line.equals("STEP third-version-fixture")) third.countDown();
+                    if (line.equals("STEP end-session-fixture")) logout.countDown();
                     last.set(line);
                     System.out.println(line);
                 });
@@ -54,19 +52,15 @@ final class DocumentEvidenceBrowser {
         });
         try {
             long deadline = System.nanoTime() + TimeUnit.MINUTES.toNanos(6);
-            boolean withdrawn = false, activated = false, advanced = false;
+            boolean withdrawn = false, loggedOut = false;
             while (child.isAlive() && System.nanoTime() < deadline) {
                 if (pending.getCount() == 0 && !withdrawn) {
                     revoke.run();
                     withdrawn = true;
                 }
-                if (activation.getCount() == 0 && !activated) {
-                    activateChange.run();
-                    activated = true;
-                }
-                if (third.getCount() == 0 && !advanced) {
-                    thirdVersion.run();
-                    advanced = true;
+                if (logout.getCount() == 0 && !loggedOut) {
+                    endSession.run();
+                    loggedOut = true;
                 }
                 child.waitFor(250, TimeUnit.MILLISECONDS);
             }
