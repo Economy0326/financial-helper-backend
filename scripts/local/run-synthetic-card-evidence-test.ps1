@@ -121,7 +121,7 @@ try {
             & .\gradlew.bat test --offline --no-daemon --rerun-tasks `
                 --tests 'com.financialhelper.retrieval.ConsultationOfficialInformationApiIntegrationTest' `
                 --tests 'com.financialhelper.retrieval.OfficialInformationCorpusPersistenceIntegrationTest' `
-                --tests 'com.financialhelper.ai.information.LegacyInformationReportHttpIntegrationTest'
+                --tests 'com.financialhelper.ai.information.InformationReportMigrationIntegrationTest'
             $result = $LASTEXITCODE
         } elseif ($R1BReady) {
             & .\gradlew.bat test --no-daemon --rerun-tasks `
@@ -130,7 +130,7 @@ try {
         } elseif ($R1BReport) {
             & .\gradlew.bat test --no-daemon --rerun-tasks `
                 --tests 'com.financialhelper.retrieval.OfficialInformationCorpusPersistenceIntegrationTest' `
-                --tests 'com.financialhelper.ai.information.LegacyInformationReportHttpIntegrationTest'
+                --tests 'com.financialhelper.ai.information.InformationReportMigrationIntegrationTest'
             $result = $LASTEXITCODE
         } elseif ($VerificationRecords) {
             & .\gradlew.bat test --no-daemon --rerun-tasks `
