@@ -28,10 +28,11 @@ final class IndexTransactionProbe {
             and not exists(select from retired_document_search_index r where r.id=m.index_id)
             """;
 
-    static void run(JdbcTemplate db, ManagedDocumentService documents, UUID registry, UUID reviewer, long revision, int kurePort) throws Exception {
+    static void run(JdbcTemplate db, ManagedDocumentService documents, UUID registry, UUID reviewer, long revision, int kurePort,
+                    DocumentIndexBuilds builds) throws Exception {
         DocumentHybridScenario.verifyIsolation();
         lockOrder(db, documents, registry, reviewer, revision);
-        interruptedBuild(db, reviewer, kurePort);
+        interruptedBuild(db, reviewer, kurePort, builds);
     }
 
     // Pause a real publication at the pointer. Give a second connection the normal
@@ -135,18 +136,20 @@ final class IndexTransactionProbe {
                 new AccountPrincipal(owner,AccountProvider.NAVER,"fixture"),null,List.of()));
     }
 
-    private static void interruptedBuild(JdbcTemplate db,UUID reviewer,int kurePort) throws Exception {
+    private static void interruptedBuild(JdbcTemplate db,UUID reviewer,int kurePort,DocumentIndexBuilds builds) throws Exception {
         UUID active=db.queryForObject(ACTIVE,UUID.class);
         if (active==null || !db.queryForList(STAGED,UUID.class).isEmpty()) throw new AssertionError("unexpected initial fixture");
         UUID staged;
         try (var blocker=db.getDataSource().getConnection(); var statement=blocker.createStatement()) {
             blocker.setAutoCommit(false);
             statement.executeQuery(ACTIVE+" for update").close();
-            Process child=builder(reviewer,kurePort);
+            Process child=builder(reviewer,kurePort,"build");
             try {
                 await(() -> !child.isAlive() || !db.queryForList(STAGED,UUID.class).isEmpty());
                 if (!child.isAlive()) throw new AssertionError("builder exited before staging");
                 staged=db.queryForObject(STAGED,UUID.class);
+                builds.recover();
+                if (!db.queryForList(STAGED,UUID.class).equals(List.of(staged))) throw new AssertionError("live build reclaimed");
             } finally {
                 child.destroyForcibly();
                 if (!child.waitFor(20,TimeUnit.SECONDS)) throw new AssertionError("fixture worker did not exit");
@@ -154,26 +157,53 @@ final class IndexTransactionProbe {
             }
         }
         if (!active.equals(db.queryForObject(ACTIVE,UUID.class))) throw new AssertionError("interrupted build activated");
-        // Restart the builder and complete a normal generation before checking whether recovery reconciled the old one.
-        Process fresh=builder(reviewer,kurePort);
+        // Process exit and PostgreSQL observing the disconnected owner are separate events.
+        await(() -> Boolean.TRUE.equals(db.queryForObject("select pg_try_advisory_xact_lock(?)",Boolean.class,staged.getLeastSignificantBits())));
+        db.execute("""
+                create function fixture_interrupt_retirement() returns trigger language plpgsql as $$
+                begin raise exception 'fixture recovery interrupted'; end $$
+                """);
+        db.execute("create trigger fixture_interrupt_retirement before delete on document_search_member for each row execute function fixture_interrupt_retirement()");
+        try {
+            builds.recover();
+            throw new AssertionError("expected recovery interruption");
+        } catch (org.springframework.dao.DataAccessException expected) {
+            if (!db.queryForList(STAGED,UUID.class).equals(List.of(staged))
+                    || db.queryForObject("select count(*) from document_search_build where id=?",Integer.class,staged)!=1)
+                throw new AssertionError("partial retirement committed",expected);
+        } finally {
+            db.execute("drop trigger fixture_interrupt_retirement on document_search_member");
+            db.execute("drop function fixture_interrupt_retirement()");
+        }
+        Process fresh=builder(reviewer,kurePort,"restart");
         try {
             if (!fresh.waitFor(180,TimeUnit.SECONDS) || fresh.exitValue()!=0) throw new AssertionError("fresh builder failed");
         } finally { if (fresh.isAlive()) fresh.destroyForcibly().waitFor(); }
         UUID replacement=db.queryForObject(ACTIVE,UUID.class);
-        if (active.equals(replacement) || staged.equals(replacement)) throw new AssertionError("invalid replacement");
+        if (!active.equals(replacement)) throw new AssertionError("recovery replaced active index");
         int rows=db.queryForObject("select count(*) from document_search_member where index_id=?",Integer.class,staged);
         int receipts=db.queryForObject("select count(*) from retired_document_search_index where id=?",Integer.class,staged);
-        boolean artifact=Files.isRegularFile(Path.of(System.getenv("VERIFY_SYNC"),"indexes",staged.toString(),"manifest.json"));
-        System.out.printf("OBSERVED JVM loss after staging and normal restart: active pointer safe; prior staged rows=%d manifest=%s retirement receipts=%d%n",rows,artifact,receipts);
+        if (rows!=0 || receipts!=1 || db.queryForObject("select count(*) from document_search_build",Integer.class)!=0)
+            throw new AssertionError("orphan not retired on restart");
+        var fixture=Path.of(System.getenv("VERIFY_SYNC"));
+        var indexes=fixture.resolve("indexes");
+        if (!Files.isRegularFile(indexes.resolve(staged.toString()).resolve("manifest.json")))
+            throw new AssertionError("files removed while runtime active");
+        String digest=db.queryForObject("select corpus_sha256 from retired_document_search_index where id=?",String.class,staged);
+        Files.writeString(fixture.resolve("restart"),staged+"\t"+digest);
+        await(() -> Files.exists(fixture.resolve("restarted")));
+        if (Files.exists(indexes.resolve(staged.toString())) || !Files.isRegularFile(indexes.resolve(active.toString()).resolve("manifest.json")))
+            throw new AssertionError("offline collection selected wrong artifact");
+        System.out.println("VERIFIED live builder protected, killed JVM retired on restart; only orphan files collected offline");
     }
 
-    private static Process builder(UUID owner,int port) throws Exception {
+    private static Process builder(UUID owner,int port,String mode) throws Exception {
         Path fixture=Path.of(System.getenv("VERIFY_SYNC"));
         String cp=String.join(java.io.File.pathSeparator,fixture.resolve("BOOT-INF/classes").toString(),
                 fixture.resolve("BOOT-INF/lib")+java.io.File.separator+"*",
                 Path.of(IndexTransactionProbe.class.getProtectionDomain().getCodeSource().getLocation().toURI()).toString());
         return new ProcessBuilder(Path.of(System.getProperty("java.home"),"bin","java").toString(),
-                "-Dfile.encoding=UTF-8","-cp",cp,IndexTransactionProbe.class.getName(),owner.toString(),String.valueOf(port))
+                "-Dfile.encoding=UTF-8","-cp",cp,IndexTransactionProbe.class.getName(),owner.toString(),String.valueOf(port),mode)
                 .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
     }
 
@@ -194,7 +224,7 @@ final class IndexTransactionProbe {
                 "--app.retrieval.kure.enabled=true","--app.retrieval.kure.endpoint=http://127.0.0.1:"+Integer.parseInt(args[1]),
                 "--app.law-open-api.enabled=false","--app.rag.enabled=false","--logging.level.root=WARN")) {
             signIn(UUID.fromString(args[0]));
-            app.getBean(DocumentHybridSearch.class).rebuild();
+            if (args[2].equals("build")) app.getBean(DocumentHybridSearch.class).rebuild();
         } finally { SecurityContextHolder.clearContext(); }
     }
 }

@@ -3,6 +3,7 @@ from pathlib import Path
 import pickle
 import tempfile
 import unittest
+from unittest.mock import patch
 import uuid
 
 from retrieval_runtime.collect_document_indexes import collect, own_index_root
@@ -26,9 +27,14 @@ class DocumentIndexesTest(unittest.TestCase):
             with own_index_root(root), self.assertRaises(OSError):
                 collect(root, [(identifier, digest)])
             self.assertTrue(folder.exists())
-            collect(root, [(identifier, digest)])
+            def interrupt(path):
+                (path / "manifest.json").unlink()
+                raise OSError("interrupted deletion")
+            with patch("retrieval_runtime.collect_document_indexes.shutil.rmtree", side_effect=interrupt), self.assertRaises(OSError):
+                collect(root, [(identifier, digest)])
             collect(root, [(identifier, digest)])
             self.assertFalse(folder.exists())
+            self.assertFalse(list(root.glob(".retired-*")))
             self.assertTrue(unrelated.is_dir())
 
     def test_mapping_count_alone_is_insufficient(self):

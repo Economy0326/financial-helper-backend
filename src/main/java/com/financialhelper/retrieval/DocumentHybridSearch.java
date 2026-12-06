@@ -27,6 +27,7 @@ public class DocumentHybridSearch {
                             long keywordNanos) {}
 
     private final DocumentSearchCorpus corpus;
+    private final DocumentIndexBuilds builds;
     private final JdbcTemplate db;
     private final KureRuntimeClient runtime;
     private final KureRuntimeProperties model;
@@ -41,8 +42,9 @@ public class DocumentHybridSearch {
 
     public DocumentHybridSearch(DocumentSearchCorpus corpus, JdbcTemplate db, KureRuntimeClient runtime,
             KureRuntimeProperties model, SourceChunkTokenizer tokenizer, SourceChunkingProperties chunking,
-            SourceReviewerService reviewer, JsonMapper json, PlatformTransactionManager transactions) {
+            SourceReviewerService reviewer, JsonMapper json, PlatformTransactionManager transactions, DocumentIndexBuilds builds) {
         this.corpus=corpus;
+        this.builds=builds;
         this.db=db;
         this.runtime=runtime;
         this.model=model;
@@ -90,7 +92,7 @@ public class DocumentHybridSearch {
         var request=new KureRuntimeClient.KureRuntimeBuildRequest(id,"document-"+id,model.modelIdentifier(),
                 model.modelRevision(),model.tokenizerIdentifier(),model.tokenizerRevision(),DocumentSearchCorpus.KIND,
                 hash,ENCODING,PLAID,documents);
-        try {
+        builds.run(id,hash,() -> {
             var built=runtime.build(request);
             if (!id.equals(built.generationId()) || !sameIds(members.keySet(),built.readyDocumentIds()))
                 throw new KureRuntimeException("Unexpected PLAID membership");
@@ -99,13 +101,17 @@ public class DocumentHybridSearch {
             if (!id.equals(ready.generationId()) || !ready.ready() || ready.documentCount()!=members.size())
                 throw new KureRuntimeException("Document index is incomplete");
             verifyManifest(ready.indexMetadataJson(),id,hash,members.keySet());
-            write.executeWithoutResult(tx -> corpus.stage(id,members.values()));
+            write.executeWithoutResult(tx -> {
+                builds.lockForStage(id);
+                corpus.stage(id,members.values());
+            });
             write.executeWithoutResult(tx -> {
                 db.queryForObject("SELECT singleton FROM document_search_pointer WHERE singleton FOR UPDATE",Boolean.class);
                 if (!Objects.equals(previous,active())) throw new IllegalStateException("Concurrent index replacement");
                 // A management writer holding these rows must be able to finish its UPDATE
                 // before this transaction takes SHARE locks on its tables.
                 lockOperation.run();
+                builds.consumeForPublication(id);
                 // No network or embedding under locks. Include inserts into rights/change history and new registries.
                 db.execute("LOCK TABLE source_document,source_chunk,source_registry,official_source_domain,"
                         +"source_document_usage_review,document_change_observation,managed_official_document,source_reviewer_grant,account IN SHARE MODE");
@@ -121,18 +127,7 @@ public class DocumentHybridSearch {
                 authority.run();
                 publish.run();
             });
-        } catch (RuntimeException failure) {
-            // Do not retire a published artifact on an ambiguous commit acknowledgement.
-            write.executeWithoutResult(tx -> {
-                db.update("""
-                    INSERT INTO retired_document_search_index SELECT ?::uuid,?
-                    WHERE NOT EXISTS (SELECT FROM document_search_pointer WHERE active_id=?) ON CONFLICT DO NOTHING
-                    """,id,hash,id);
-                db.update("DELETE FROM document_search_member WHERE index_id=? AND EXISTS "
-                        +"(SELECT FROM retired_document_search_index WHERE id=?)",id,id);
-            });
-            throw failure;
-        }
+        });
         return id;
     }
 

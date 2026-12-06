@@ -198,7 +198,8 @@ public final class DocumentHybridScenario {
         };
         var racing=new DocumentHybridSearch(app.getBean(DocumentSearchCorpus.class),db,switching,model,
                 app.getBean(SourceChunkTokenizer.class),app.getBean(SourceChunkingProperties.class),
-                app.getBean(SourceReviewerService.class),json,app.getBean(org.springframework.transaction.PlatformTransactionManager.class));
+                app.getBean(SourceReviewerService.class),json,app.getBean(org.springframework.transaction.PlatformTransactionManager.class),
+                app.getBean(DocumentIndexBuilds.class));
         var after=racing.search("바뀐 양식",100);
         UUID second=after.indexId();
         check(!second.equals(first) && after.passages().stream()

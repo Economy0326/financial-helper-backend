@@ -12,6 +12,7 @@ import static org.mockito.Mockito.*;
 
 class DocumentHybridSearchTest {
     private final DocumentSearchCorpus corpus=mock(DocumentSearchCorpus.class);
+    private final DocumentIndexBuilds builds=mock(DocumentIndexBuilds.class);
     private final JdbcTemplate db=mock(JdbcTemplate.class);
     private final KureRuntimeClient runtime=mock(KureRuntimeClient.class);
     private final SourceChunkTokenizer tokenizer=mock(SourceChunkTokenizer.class);
@@ -19,7 +20,7 @@ class DocumentHybridSearchTest {
     private final JsonMapper json=JsonMapper.builder().build();
     private final DocumentHybridSearch service=new DocumentHybridSearch(corpus,db,runtime,model,tokenizer,
             new SourceChunkingProperties(500,600,0,"test","model","revision"),mock(SourceReviewerService.class),
-            json,mock(PlatformTransactionManager.class));
+            json,mock(PlatformTransactionManager.class),builds);
     private final UUID index=UUID.randomUUID(), chunk=UUID.randomUUID(), other=UUID.randomUUID();
     private final String pointer="SELECT active_id FROM document_search_pointer WHERE singleton";
     private final UUID usage=UUID.randomUUID();
@@ -104,6 +105,10 @@ class DocumentHybridSearchTest {
     }
 
     private void buildFixture(boolean invalid) {
+        doAnswer(call -> {
+            call.getArgument(2,Runnable.class).run();
+            return null;
+        }).when(builds).run(any(),anyString(),any());
         when(model.maxDocumentTokens()).thenReturn(8192);
         when(model.modelIdentifier()).thenReturn("model"); when(model.tokenizerIdentifier()).thenReturn("model");
         when(model.modelRevision()).thenReturn("revision"); when(model.tokenizerRevision()).thenReturn("revision");

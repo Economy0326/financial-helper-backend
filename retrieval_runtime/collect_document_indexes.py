@@ -33,15 +33,20 @@ def collect(root, receipts):
     with own_index_root(root):
         for identifier, digest in receipts:
             folder = root / str(uuid.UUID(identifier))
-            if not folder.exists():
-                continue
             if folder.resolve() != folder or not re.fullmatch("[a-f0-9]{64}", digest):
                 raise ValueError("invalid retired document index")
-            manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
-            if (manifest.get("generationId") != identifier or manifest.get("chunkConfigVersion") != "document-html-v1"
-                    or manifest.get("corpusSnapshotSha256") != digest):
-                raise ValueError("retirement receipt does not match the artifact")
-            shutil.rmtree(folder)
+            deleting = root / f".retired-{folder.name}-{digest}"
+            if deleting.resolve() != deleting or (folder.exists() and deleting.exists()):
+                raise ValueError("ambiguous retired document index")
+            if folder.exists():
+                manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+                if (manifest.get("generationId") != identifier or manifest.get("chunkConfigVersion") != "document-html-v1"
+                        or manifest.get("corpusSnapshotSha256") != digest):
+                    raise ValueError("retirement receipt does not match the artifact")
+                # Persist validation before recursive deletion can remove the manifest.
+                folder.rename(deleting)
+            if deleting.exists():
+                shutil.rmtree(deleting)
 
 
 if __name__ == "__main__":
