@@ -15,7 +15,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 /** Test-classpath-only HTTP server. The console controls fixtures; no fixture HTTP endpoint exists. */
@@ -230,32 +229,13 @@ public final class FollowUpBrowserE2EHarness {
     private static void commands(ConfigurableApplicationContext context, JdbcTemplate jdbc,
             Guard guard) throws IOException {
         BufferedReader input = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
-        System.out.println("Commands: auth-browser | emergency-smoke | supersede <consultation-id> <question-id> | inspect <consultation-id> | exit");
+        System.out.println("Commands: auth-browser | emergency-smoke | exit");
         String line;
         while ((line = input.readLine()) != null) {
-            String[] parts = line.trim().split("\\s+");
             try {
-                switch (parts[0]) {
+                switch (line.trim()) {
                     case "auth-browser" -> BrowserE2EAccountAuthFixture.verify(context, jdbc, guard);
                     case "emergency-smoke" -> BrowserE2EEmergencySmoke.run(context, jdbc, guard);
-                    case "supersede" -> {
-                        if (parts.length != 3) throw new IllegalArgumentException("Two IDs required");
-                        int changed = jdbc.update("update follow_up_question set superseded_at = current_timestamp "
-                                + "where consultation_id = ? and id = ? and question_scope = 'VERSION_BOUND' "
-                                + "and superseded_at is null", UUID.fromString(parts[1]), UUID.fromString(parts[2]));
-                        if (changed != 1) throw new IllegalArgumentException("One active VERSION_BOUND question required");
-                        System.out.println("QUESTION_SUPERSEDED");
-                    }
-                    case "inspect" -> {
-                        if (parts.length != 2) throw new IllegalArgumentException("Consultation ID required");
-                        UUID consultationId = UUID.fromString(parts[1]);
-                        String step = jdbc.queryForObject("select current_step from consultation where id = ?",
-                                String.class, consultationId);
-                        Integer superseded = jdbc.queryForObject("select count(*) from follow_up_question "
-                                + "where consultation_id = ? and superseded_at is not null", Integer.class,
-                                consultationId);
-                        System.out.println("CONSULTATION step=" + step + " supersededQuestions=" + superseded);
-                    }
                     case "exit" -> { return; }
                     default -> System.out.println("UNKNOWN_COMMAND");
                 }
