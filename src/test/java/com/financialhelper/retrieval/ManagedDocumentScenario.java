@@ -177,21 +177,19 @@ public class ManagedDocumentScenario {
         db.execute("drop trigger fixture_fail on public_document_version");
         due();
         check(row().get("version").asInt()==3 && row().get("searchable").asBoolean() && !firstIndex.equals(index()),"unchanged hash retries pending publication");
-        call(path+"disable",Map.of("revision",row().get("revision").asLong()),204);
+        if (Boolean.getBoolean("fixture.audit.transactions")) {
+            verifyCommittedDisable(id,false);
+            reactivate(path);
+            verifyCommittedDisable(id,true);
+        } else {
+            call(path+"disable",Map.of("revision",row().get("revision").asLong()),204);
+        }
         count=fetched.get();
         due();
         var inactive=call(PATH+"?inactive=true",null,200).get("items").get(0);
         check(!inactive.get("enabled").asBoolean() && call(PATH,null,200).get("items").isEmpty()
             && call("official-documents",null,200).get("documents").isEmpty() && count==fetched.get(),"inactive excluded from daily check and default lists");
-        call(path+"reactivate",Map.of("revision",inactive.get("revision").asLong()),204);
-        inactive=call(PATH+"?inactive=true",null,200).get("items").get(0);
-        call(path+"collect",Map.of("revision",inactive.get("revision").asLong(),"permission",permission),204);
-        inactive=call(PATH+"?inactive=true",null,200).get("items").get(0);
-        check(!inactive.get("searchable").asBoolean(),"reactivation requires reviewed publication");
-        call(path+"rights",review(inactive,"ALLOWED",List.of("STORE","EXTRACT","REVIEW","SEARCH","EXCERPT","EXTERNAL_AI")),204);
-        inactive=call(PATH+"?inactive=true",null,200).get("items").get(0);
-        call(path+"publish",Map.of("revision",inactive.get("revision").asLong()),204);
-        check(row().get("searchable").asBoolean(),"reactivated after validation");
+        reactivate(path);
         revision.incrementAndGet();
         due();
         check(row().get("held").asBoolean() && row().get("error").asString().equals("DOCUMENT_CHANGED_RIGHTS_REQUIRED"),"version-only permission stops changed source");
@@ -202,6 +200,29 @@ public class ManagedDocumentScenario {
         call(path+"collect",Map.of("revision",row().get("revision").asLong(),"permission",permission),409);
         check(fetched.get()==count && db.queryForObject("select count(*) from source_document_claim",Integer.class)==0,"revoked source not fetched");
         System.out.println("VERIFIED daily freshness, changed-version hold, failed index switch, same-hash recovery, inactive filters, reviewed reactivation and revocation with PostgreSQL and Hybrid search");
+    }
+    private void verifyCommittedDisable(String id,boolean publicationFirst) throws Exception {
+        var references=evidence.read(search.searchPublic("접수 내역")).stream().map(evidence::reference).toList();
+        check(!references.isEmpty() && evidence.current(references),"live guidance evidence before publication race");
+        IndexTransactionProbe.raceDisable(db,management,UUID.fromString(id),account,row().get("revision").asLong(),publicationFirst);
+        check(!evidence.current(references) && call("official-documents",null,200).get("documents").isEmpty()
+                && call("official-documents/search",Map.of("question","접수 내역"),200).isEmpty(),
+                "disabled document excluded from catalogue, search and current guidance evidence");
+        check(db.queryForObject("select deadlocks from pg_stat_database where datname=current_database()",Long.class)==0L,
+                "no database deadlock");
+    }
+
+    private void reactivate(String path) throws Exception {
+        var inactive=call(PATH+"?inactive=true",null,200).get("items").get(0);
+        call(path+"reactivate",Map.of("revision",inactive.get("revision").asLong()),204);
+        inactive=call(PATH+"?inactive=true",null,200).get("items").get(0);
+        call(path+"collect",Map.of("revision",inactive.get("revision").asLong(),"permission",permission),204);
+        inactive=call(PATH+"?inactive=true",null,200).get("items").get(0);
+        check(!inactive.get("searchable").asBoolean(),"reactivation requires reviewed publication");
+        call(path+"rights",review(inactive,"ALLOWED",List.of("STORE","EXTRACT","REVIEW","SEARCH","EXCERPT","EXTERNAL_AI")),204);
+        inactive=call(PATH+"?inactive=true",null,200).get("items").get(0);
+        call(path+"publish",Map.of("revision",inactive.get("revision").asLong()),204);
+        check(row().get("searchable").asBoolean(),"reactivated after validation");
     }
     private static void check(boolean ok,String label) { if(!ok) throw new AssertionError(label); }
 }

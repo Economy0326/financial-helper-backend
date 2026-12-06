@@ -12,7 +12,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.sql.SQLException;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
@@ -70,18 +69,65 @@ final class IndexTransactionProbe {
                         select exists(select from pg_stat_activity where datname=current_database()
                         and ?=any(pg_blocking_pids(pid)))
                         """,Boolean.class,managerPid)));
-                String managerState="OK";
                 try (var update=manager.prepareStatement("update source_registry set enabled=false where id=?")) {
                     update.setObject(1,registry);
-                    update.executeUpdate();
-                } catch (SQLException e) { managerState=e.getSQLState(); }
+                    if (update.executeUpdate()!=1) throw new AssertionError("missing registry");
+                }
                 manager.rollback();
                 String publishState=publication.get(25,TimeUnit.SECONDS);
-                System.out.printf("OBSERVED management UPDATE SQLSTATE=%s real publication=%s db deadlocks=%d%n",
-                        managerState,publishState,db.queryForObject(
-                        "select deadlocks from pg_stat_database where datname=current_database()",Long.class));
+                if (!"OK".equals(publishState)) throw new AssertionError("publication after rollback: "+publishState);
+                System.out.println("VERIFIED management UPDATE completed and rolled back; waiting publication committed");
             } finally { manager.rollback(); gate.rollback(); }
         }
+    }
+
+    // Hold the pointer before publication locks the managed rows, or hold the public-version
+    // table after it has locked them. Observe the real backends waiting before releasing the gate.
+    static void raceDisable(JdbcTemplate db, ManagedDocumentService documents, UUID registry, UUID reviewer,
+                            long revision, boolean publicationFirst) throws Exception {
+        UUID original=db.queryForObject(ACTIVE,UUID.class);
+        try (var workers=Executors.newFixedThreadPool(2); var gate=db.getDataSource().getConnection();
+             var sql=gate.createStatement()) {
+            gate.setAutoCommit(false);
+            int gatePid;
+            try (var rows=sql.executeQuery("select pg_backend_pid()")) { rows.next(); gatePid=rows.getInt(1); }
+            if (publicationFirst) sql.execute("lock table public_document_version in share mode");
+            else sql.executeQuery(ACTIVE+" for update").close();
+            try {
+                var publisher=workers.submit(() -> {
+                    signIn(reviewer);
+                    try { documents.publish(registry,revision); return "OK"; }
+                    catch (ApiException failure) { return failure.getCode(); }
+                    finally { SecurityContextHolder.clearContext(); }
+                });
+                await(() -> publisher.isDone() || !waitingFor(db,gatePid).isEmpty());
+                if (publisher.isDone()) throw new AssertionError("publication did not reach gate: "+publisher.get());
+                int publisherPid=waitingFor(db,gatePid).getFirst();
+                var disabler=workers.submit(() -> {
+                    signIn(reviewer);
+                    try { documents.disable(registry,revision+1); }
+                    finally { SecurityContextHolder.clearContext(); }
+                });
+                if (publicationFirst) {
+                    await(() -> disabler.isDone() || !waitingFor(db,publisherPid).isEmpty());
+                    if (disabler.isDone()) throw new AssertionError("deactivation did not wait for publication");
+                } else {
+                    disabler.get(15,TimeUnit.SECONDS);
+                }
+                gate.rollback();
+                String expected=publicationFirst ? "OK" : "DOCUMENT_STATE_CHANGED";
+                if (!expected.equals(publisher.get(25,TimeUnit.SECONDS))) throw new AssertionError("unexpected publication outcome");
+                disabler.get(15,TimeUnit.SECONDS);
+                boolean switched=!original.equals(db.queryForObject(ACTIVE,UUID.class));
+                if (switched!=publicationFirst) throw new AssertionError("unexpected generation switch");
+                System.out.println("VERIFIED committed deactivation; publication="+expected+" pointer switched="+switched);
+            } finally { gate.rollback(); }
+        }
+    }
+
+    private static List<Integer> waitingFor(JdbcTemplate db,int blocker) {
+        return db.queryForList("select pid from pg_stat_activity where datname=current_database() and ?=any(pg_blocking_pids(pid))",
+                Integer.class,blocker);
     }
 
     private static void signIn(UUID owner) {

@@ -57,11 +57,11 @@ public class DocumentHybridSearch {
     }
 
     public UUID rebuild() {
-        return rebuild(reviewer::requireReviewer, () -> {});
+        return rebuild(reviewer::requireReviewer, () -> {}, () -> {});
     }
 
     /** The caller owns a revision-checked management lease; finalize publication with the pointer. */
-    public UUID rebuildManaged(UUID registry, long revision, Runnable publish) {
+    public UUID rebuildManaged(UUID registry, long revision, Runnable lockOperation, Runnable publish) {
         Runnable verify = () -> {
             if (!Boolean.TRUE.equals(db.queryForObject("""
                     select exists(select from managed_official_document m join source_registry r on r.id=m.registry_id
@@ -69,10 +69,10 @@ public class DocumentHybridSearch {
                       and m.started_at>clock_timestamp()-interval '10 minutes')
                     """,Boolean.class,registry,revision))) throw new IllegalStateException("Document operation expired");
         };
-        return rebuild(verify,publish);
+        return rebuild(verify,lockOperation,publish);
     }
 
-    private UUID rebuild(Runnable authority, Runnable publish) {
+    private UUID rebuild(Runnable authority, Runnable lockOperation, Runnable publish) {
         authority.run();
         UUID previous=active();
         var members=corpus.read(null);
@@ -103,10 +103,12 @@ public class DocumentHybridSearch {
             write.executeWithoutResult(tx -> {
                 db.queryForObject("SELECT singleton FROM document_search_pointer WHERE singleton FOR UPDATE",Boolean.class);
                 if (!Objects.equals(previous,active())) throw new IllegalStateException("Concurrent index replacement");
+                // A management writer holding these rows must be able to finish its UPDATE
+                // before this transaction takes SHARE locks on its tables.
+                lockOperation.run();
                 // No network or embedding under locks. Include inserts into rights/change history and new registries.
                 db.execute("LOCK TABLE source_document,source_chunk,source_registry,official_source_domain,"
                         +"source_document_usage_review,document_change_observation,managed_official_document,source_reviewer_grant,account IN SHARE MODE");
-                authority.run();
                 if (!members.equals(corpus.read(null))) throw new IllegalStateException("Document corpus changed during build");
                 db.update("""
                         INSERT INTO retired_document_search_index SELECT active_id,corpus_sha256
@@ -115,6 +117,8 @@ public class DocumentHybridSearch {
                 db.update("UPDATE document_search_pointer SET active_id=?,corpus_sha256=?,manifest=?::jsonb WHERE singleton",
                         id,hash,ready.indexMetadataJson());
                 db.update("DELETE FROM document_search_member WHERE index_id=?",previous);
+                // The lease can expire while waiting for locks or checking a large corpus.
+                authority.run();
                 publish.run();
             });
         } catch (RuntimeException failure) {
