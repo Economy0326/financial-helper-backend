@@ -34,6 +34,7 @@ public class ManagedDocumentScenario {
     private final DocumentIndexBuilds builds;
     private final int kurePort;
     private final DocumentRagEvidence evidence;
+    private final DocumentIndexReadiness readiness;
     private final DocumentHybridSearch search;
     private static final AtomicInteger revision=new AtomicInteger();
     private static boolean offline;
@@ -71,6 +72,7 @@ public class ManagedDocumentScenario {
 
     ManagedDocumentScenario(ApplicationContext app,AtomicInteger fetched) throws Exception {
         this.fetched=fetched;
+        readiness=app.getBean(DocumentIndexReadiness.class);
         management=app.getBean(ManagedDocumentService.class);
         builds=app.getBean(DocumentIndexBuilds.class);
         kurePort=URI.create(app.getBean(KureRuntimeProperties.class).endpoint()).getPort();
@@ -122,6 +124,7 @@ public class ManagedDocumentScenario {
         return db.queryForObject("select active_id::text from document_search_pointer",String.class);
     }
     private void run() throws Exception {
+        check(readiness.check()==DocumentIndexReadiness.Status.NO_ACTIVE_GENERATION,"empty document index not ready");
         check(http.send(HttpRequest.newBuilder(base.resolve(PATH)).GET().build(),HttpResponse.BodyHandlers.discarding()).statusCode()==403,"login gate");
         call(PATH,null,403);
         db.update("insert into source_reviewer_grant(account_id,granted_by) values (?,'synthetic')",account);
@@ -187,6 +190,18 @@ public class ManagedDocumentScenario {
         check(!row().get("held").asBoolean() && row().get("searchable").asBoolean()
                 && evidence.current(references), "verified same version clears inherited hold");
         var firstIndex=index();
+        check(db.queryForObject("select count(*) from active_retrieval_generation", Long.class)==0L
+                && readiness.check()==DocumentIndexReadiness.Status.READY,
+                "document search ready without a legacy pointer");
+        String publishedManifest=db.queryForObject("SELECT manifest::text FROM document_search_pointer WHERE singleton",String.class);
+        db.update("UPDATE document_search_pointer SET manifest=manifest || jsonb_build_object('modelRevision', 'wrong-fixture-revision') WHERE singleton");
+        try {
+            check(readiness.check()==DocumentIndexReadiness.Status.ARTIFACT_MISMATCH,"mismatched published manifest fails readiness");
+        } finally {
+            db.update("UPDATE document_search_pointer SET manifest=?::jsonb WHERE singleton",publishedManifest);
+        }
+
+
         if (Boolean.getBoolean("fixture.audit.transactions")) {
             IndexTransactionProbe.run(db,management,UUID.fromString(id),account,row().get("revision").asLong(),kurePort,builds);
             firstIndex=index();

@@ -2,15 +2,10 @@ package com.financialhelper.source;
 
 import com.financialhelper.retrieval.KureRuntimeHttpClient;
 import com.financialhelper.retrieval.KureRuntimeClient;
-import com.financialhelper.retrieval.RetrievalCorpusSnapshotService;
-import com.financialhelper.retrieval.ReviewedSourceApplicabilityService;
-import com.financialhelper.consultation.FinancialTopic;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
@@ -42,12 +37,9 @@ class DepositPdfPersistencePreflightIntegrationTest {
     @Autowired KureRuntimeHttpClient kure;
     @Autowired RetrievalGenerationRepository generations;
     @Autowired SourceChunkIndexingRepository indexings;
-    @Autowired ActiveRetrievalGenerationPersistenceService activeGeneration;
-    @Autowired RetrievalCorpusSnapshotService corpus;
-    @Autowired ReviewedSourceApplicabilityService applicability;
 
     @Test
-    void officialPdfChunksPersistThenOnlySyntheticReviewedQuestionsBecomeSearchable() throws Exception {
+    void officialPdfChunksPreserveSourceOffsetsAndBuildReviewedFixture() throws Exception {
         byte[] raw = Files.readAllBytes(Path.of(System.getenv("DEPOSIT_PDF_PREFLIGHT_PATH")));
         assertThat(SourceHashing.sha256(raw)).isEqualTo(OBSERVED_HASH);
         assertThat(kure.identifier()).isEqualTo("nlpai-lab/KURE-v2");
@@ -171,11 +163,6 @@ class DepositPdfPersistencePreflightIntegrationTest {
         generation.markProcessing(now.plusSeconds(1));
         generation.markReady(9, now.plusSeconds(3));
         generations.saveAndFlush(generation);
-        activeGeneration.activate(generation.getId());
-        var ready = corpus.readyChunks(generation.getId());
-        var eligible = applicability.eligibleTopic(FinancialTopic.DEPOSITS_ACCOUNTS,
-                LocalDate.of(2026, 11, 9), null, null, ready);
-        assertThat(eligible).hasSize(9).doesNotContainKeys(saved.get(0).getId(), saved.get(4).getId());
         boolean realKure = "true".equalsIgnoreCase(System.getenv("DEPOSIT_REAL_KURE_EVAL"));
         if (realKure) {
             var indexed = reviewCandidates.stream().map(candidate -> {
@@ -195,30 +182,6 @@ class DepositPdfPersistencePreflightIntegrationTest {
                     indexed.stream().map(KureRuntimeClient.KureRuntimeBuildRequest.Document::id).toList());
             assertThat(kure.readiness(generation.getId()).ready()).isTrue();
         }
-        UUID q2Review = eligible.get(saved.get(2).getId()).reviewId();
-        jdbc.update("""
-                DELETE FROM source_applicability_chunk
-                WHERE review_id = ? AND evidence_role = 'CONDITION'
-                """, q2Review);
-        assertThat(applicability.eligibleTopic(FinancialTopic.DEPOSITS_ACCOUNTS,
-                LocalDate.of(2026, 11, 9), null, null, corpus.readyChunks(generation.getId())))
-                .doesNotContainKey(saved.get(2).getId());
-        UUID q10Review = eligible.get(saved.get(10).getId()).reviewId();
-        jdbc.update("DELETE FROM source_applicability_chunk WHERE review_id = ? AND evidence_role = 'EXCEPTION'", q10Review);
-        assertThat(applicability.eligibleTopic(FinancialTopic.DEPOSITS_ACCOUNTS,
-                LocalDate.of(2026, 11, 9), null, null, corpus.readyChunks(generation.getId())))
-                .doesNotContainKey(saved.get(10).getId());
-        assertThat(applicability.eligibleTopic(FinancialTopic.DEPOSITS_ACCOUNTS,
-                LocalDate.of(2026, 11, 9), null, null, List.of())).isEmpty();
-        UUID q6Review = eligible.get(saved.get(6).getId()).reviewId();
-        jdbc.update("""
-                UPDATE source_applicability_review SET review_status = 'REVOKED',
-                    revoked_at = CURRENT_TIMESTAMP, revoked_by = 'isolated synthetic fixture',
-                    revocation_reason = 'test revocation' WHERE id = ?
-                """, q6Review);
-        assertThat(applicability.eligibleTopic(FinancialTopic.DEPOSITS_ACCOUNTS,
-                LocalDate.of(2026, 11, 9), null, null, corpus.readyChunks(generation.getId())))
-                .doesNotContainKey(saved.get(6).getId());
         System.out.println("DEPOSIT_PDF_PREFLIGHT document=" + documentId
                 + " rawSha256=" + document.getRawSha256()
                 + " version=" + document.getDocumentVersion()

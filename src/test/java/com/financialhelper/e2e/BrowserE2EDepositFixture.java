@@ -128,7 +128,11 @@ final class BrowserE2EDepositFixture {
         generation.markProcessing(now.plusSeconds(1));
         generation.markReady(candidates.size(), now.plusSeconds(3));
         generations.saveAndFlush(generation);
-        context.getBean(ActiveRetrievalGenerationPersistenceService.class).activate(generation.getId());
+        jdbc.update("""
+                INSERT INTO active_retrieval_generation(singleton_key, retrieval_generation_id, switched_at)
+                VALUES (TRUE, ?, CURRENT_TIMESTAMP) ON CONFLICT (singleton_key) DO UPDATE SET
+                retrieval_generation_id = EXCLUDED.retrieval_generation_id, switched_at = EXCLUDED.switched_at
+                """, generation.getId());
         Integer excluded = jdbc.queryForObject("""
                 SELECT count(*) FROM source_applicability_chunk link
                 JOIN source_chunk chunk ON chunk.id = link.source_chunk_id

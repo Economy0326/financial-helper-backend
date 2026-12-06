@@ -49,8 +49,8 @@ public class RetrievalCorpusSnapshotService {
         if (mappings.size() != generation.getReadyChunkCount()) return false;
         var chunks = mappings.stream().map(SourceChunkIndexing::getSourceChunk).toList();
         return java.util.Objects.equals(generation.getCorpusSnapshotSha256(),
-                RetrievalGenerationIndexingPersistenceService.corpusSnapshot(chunks,
-                        RetrievalGenerationIndexingPersistenceService.searchContext(generation.getMetadataJson())));
+                LegacyGenerationMetadata.corpusSnapshot(chunks,
+                        LegacyGenerationMetadata.searchContext(generation.getMetadataJson())));
     }
 
     private List<EligibleChunk> eligible(List<SourceChunkIndexing> mappings) {
@@ -90,9 +90,9 @@ public class RetrievalCorpusSnapshotService {
         boolean oldGenericMarker = java.util.Set.of("generic-claim-v1", "generic-claim-v2", "generic-claim-v3").contains(chunk.getChunkConfigVersion());
         var generation = mapping.getRetrievalGeneration();
         String metadata = generation == null ? null : generation.getMetadataJson();
-        boolean expectedGeneric = RetrievalGenerationIndexingPersistenceService.includesDocumentClaims(metadata)
-                && (!RetrievalGenerationIndexingPersistenceService.chunkIds(metadata).contains(chunk.getId())
-                || RetrievalGenerationIndexingPersistenceService.documentClaimDocumentIds(metadata)
+        boolean expectedGeneric = LegacyGenerationMetadata.includesDocumentClaims(metadata)
+                && (!LegacyGenerationMetadata.chunkIds(metadata).contains(chunk.getId())
+                || LegacyGenerationMetadata.documentClaimDocumentIds(metadata)
                         .contains(chunk.getSourceDocument().getId()));
         if (genericReviews == null) return !(oldGenericMarker || expectedGeneric);
         return !(registered || oldGenericMarker || expectedGeneric)

@@ -31,7 +31,6 @@ final class BrowserE2ECardFixture {
             var chunks = context.getBean(SourceChunkRepository.class);
             var generations = context.getBean(RetrievalGenerationRepository.class);
             var indexings = context.getBean(SourceChunkIndexingRepository.class);
-            var active = context.getBean(ActiveRetrievalGenerationPersistenceService.class);
             var now = OffsetDateTime.now(ZoneOffset.UTC);
             String key = "browser-e2e-" + guard.runId();
             String url = "https://synthetic.invalid/" + guard.runId();
@@ -59,7 +58,11 @@ final class BrowserE2ECardFixture {
                 offset += text[i].length() + 1;
             }
             generation.markProcessing(now.plusSeconds(1)); generation.markReady(3, now.plusSeconds(3)); generations.saveAndFlush(generation);
-            active.activate(generation.getId());
+            jdbc.update("""
+                INSERT INTO active_retrieval_generation(singleton_key, retrieval_generation_id, switched_at)
+                VALUES (TRUE, ?, CURRENT_TIMESTAMP) ON CONFLICT (singleton_key) DO UPDATE SET
+                retrieval_generation_id = EXCLUDED.retrieval_generation_id, switched_at = EXCLUDED.switched_at
+                """, generation.getId());
             System.out.println("SYNTHETIC_CARD_FIXTURE_READY review=" + review);
         });
     }
