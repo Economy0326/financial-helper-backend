@@ -118,8 +118,6 @@ public class SecurityConfig {
                     .permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/information-evidence-snapshots/topics")
                     .permitAll()
-                    .requestMatchers(HttpMethod.GET, "/api/v1/faq")
-                    .permitAll()
                     .requestMatchers("/api/v1/information-evidence-snapshots/*/explanation",
                             "/api/v1/information-evidence-snapshots/explanation-quota")
                     .denyAll()
