@@ -1,5 +1,6 @@
 package com.financialhelper.guest;
 
+import com.financialhelper.account.AccountSessionService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.ResponseEntity;
@@ -7,7 +8,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
-import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -21,24 +21,19 @@ public class SessionController {
     private static final String CSRF_COOKIE_NAME = "XSRF-TOKEN";
     private static final String LEGACY_CSRF_COOKIE_PATH = "/api/v1";
 
-    private final GuestSessionService guestSessionService;
+    private final AccountSessionService accountSessionService;
     private final CsrfTokenRepository csrfTokenRepository;
 
     public SessionController(
-            GuestSessionService guestSessionService,
+            AccountSessionService accountSessionService,
             CsrfTokenRepository csrfTokenRepository
     ) {
-        this.guestSessionService = guestSessionService;
+        this.accountSessionService = accountSessionService;
         this.csrfTokenRepository = csrfTokenRepository;
     }
 
     @GetMapping
     public ResponseEntity<SessionResponse> getSession(
-            @CookieValue(
-                    name = GuestSessionCookie.NAME,
-                    required = false
-            )
-            String rawToken,
             HttpServletRequest request,
             HttpServletResponse servletResponse
     ) {
@@ -49,9 +44,9 @@ public class SessionController {
                 .get();
         String csrfTokenValue = csrfToken.getToken();
 
-        SessionResponse response =
-                guestSessionService
-                        .getSessionState(rawToken);
+        SessionResponse response = accountSessionService.currentAccount()
+                .map(account -> new SessionResponse(true, true, account.getId(), account.getProvider().name()))
+                .orElseGet(() -> new SessionResponse(true, false, null, null));
 
         servletResponse.addHeader(
                 HttpHeaders.SET_COOKIE,

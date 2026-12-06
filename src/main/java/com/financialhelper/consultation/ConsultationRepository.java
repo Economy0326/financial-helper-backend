@@ -22,12 +22,6 @@ public interface ConsultationRepository
             UUID guestSessionId
     );
 
-    // 해당 Guest에게 진행 중인 상담이 이미 있나?
-    boolean existsByGuestSession_IdAndStatusIn(
-            UUID guestSessionId,
-            Collection<ConsultationStatus> statuses
-    );
-
     // 현재 Guest의 Active Consultation을 가져옴
     Optional<Consultation>
     findFirstByGuestSession_IdAndStatusInOrderByUpdatedAtDesc(

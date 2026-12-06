@@ -63,6 +63,7 @@ final class GuidanceApiScenario {
     void emptyAndQuota() throws Exception {
         peer.respond(i -> { throw new AssertionError("empty corpus called model"); });
         var a=user();
+        sessionBootstrap(a);
         retiredStarts(a);
         historicalReportAccess(a);
         var key=UUID.randomUUID();
@@ -113,6 +114,43 @@ final class GuidanceApiScenario {
                 .equals(Instant.parse("2026-11-30T15:00:00Z")),"Seoul boundary");
         peer.calls(0);
         System.out.println("VERIFIED public empty results, auth, CSRF, validation, atomic rollback, concurrent 3/5 and Seoul day");
+    }
+
+    private void sessionBootstrap(User owner) throws Exception {
+        var guestTokens = new com.financialhelper.guest.GuestSessionTokenService();
+        String oldCookie = guestTokens.generateRawToken();
+        db.update("""
+                insert into guest_session(id,token_hash,created_at,expires_at,account_id)
+                values (?,?,now(),now()+interval '1 hour',?)
+                """, UUID.randomUUID(), guestTokens.hashToken(oldCookie), owner.id());
+        var switched = user();
+        String guest = com.financialhelper.guest.GuestSessionCookie.NAME + "=" + oldCookie;
+        assertBootstrap(guest, null);
+        assertBootstrap(guest + "; " + cookieName + "=" + owner.token(), owner);
+        String switchedCookies = guest + "; " + cookieName + "=" + switched.token();
+        assertBootstrap(switchedCookies, switched);
+        accounts.revoke(switched.token());
+        assertBootstrap(switchedCookies, null);
+        check(used(owner) == 0, "session checks preserve quota");
+        peer.calls(0);
+    }
+
+    private void assertBootstrap(String cookies, User expected) throws Exception {
+        var response = http.send(HttpRequest.newBuilder(base.resolve("session")).header("Cookie", cookies)
+                .GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+        var state = JSON.readTree(response.body());
+        check(response.statusCode() == 200 && state.path("guest").asBoolean()
+                && !state.has("hasActiveConsultation") && state.path("authenticated").isBoolean()
+                && state.get("authenticated").asBoolean() == (expected != null), "session contract");
+        if (expected == null) {
+            check(state.path("accountId").isNull() && state.path("provider").isNull(),
+                    "anonymous session has no account");
+        } else {
+            check(expected.id().toString().equals(state.path("accountId").asText())
+                    && "NAVER".equals(state.path("provider").asText()), "session belongs to current account");
+        }
+        check(response.headers().firstValue("Cache-Control").orElse("").contains("no-store")
+                && !response.headers().firstValue("X-XSRF-TOKEN").orElse("").isBlank(), "session no-store and CSRF");
     }
 
     private void historicalReportAccess(User owner) throws Exception {
