@@ -47,7 +47,6 @@ public final class FollowUpBrowserE2EHarness {
                     }
                     for (String disabled : List.of("app.auth.kakao.enabled", "app.auth.naver.enabled",
                             "app.law-open-api.enabled", "app.source-ingestion.run-on-startup",
-                            "app.card-corpus.run-on-startup", "app.breadth-corpus.run-on-startup",
                             "app.ai.enabled")) {
                         if (!"false".equalsIgnoreCase(environment.getProperty(disabled))) {
                             throw new IllegalStateException("External integration must remain disabled: " + disabled);

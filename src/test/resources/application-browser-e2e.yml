@@ -33,7 +33,3 @@ app:
     enabled: false
   source-ingestion:
     run-on-startup: false
-  card-corpus:
-    run-on-startup: false
-  breadth-corpus:
-    run-on-startup: false
