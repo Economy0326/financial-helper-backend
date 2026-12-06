@@ -30,21 +30,6 @@ public class InformationReport {
 
     protected InformationReport() {}
 
-    public InformationReport(Consultation consultation, InformationEvidenceSnapshot snapshot,
-            String candidatesJson, String snapshotJson, String selectedEvidenceJson,
-            String explanationsJson, OffsetDateTime generatedAt) {
-        this.id = UUID.randomUUID();
-        this.consultation = consultation;
-        this.caseInputRevision = snapshot.caseInputRevision();
-        this.followUpAnswerRevision = snapshot.followUpAnswerRevision();
-        this.retrievalGenerationId = snapshot.retrievalGenerationId();
-        this.candidatesJson = candidatesJson;
-        this.snapshotJson = snapshotJson;
-        this.selectedEvidenceJson = selectedEvidenceJson;
-        this.explanationsJson = explanationsJson;
-        this.generatedAt = generatedAt;
-    }
-
     public UUID getId() { return id; }
     public Consultation getConsultation() { return consultation; }
     public long getCaseInputRevision() { return caseInputRevision; }

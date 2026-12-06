@@ -66,6 +66,7 @@ final class GuidanceApiScenario {
         sessionBootstrap(a);
         retiredStarts(a);
         historicalReportAccess(a);
+        historicalConsultationList(a);
         var key=UUID.randomUUID();
         var attempt=start(key);
         check(call(null,"guidance",attempt).code()==401 && call(null,"guidance/usage",null).code()==401,"anonymous guidance blocked");
@@ -153,6 +154,35 @@ final class GuidanceApiScenario {
                 && !response.headers().firstValue("X-XSRF-TOKEN").orElse("").isBlank(), "session no-store and CSRF");
     }
 
+    private void historicalConsultationList(User owner) throws Exception {
+        var guest = UUID.randomUUID();
+        var consultation = UUID.randomUUID();
+        var job = UUID.randomUUID();
+        var information = UUID.randomUUID();
+        var action = UUID.randomUUID();
+        db.update("insert into guest_session(id,token_hash,created_at,expires_at,account_id) values (?,?,now(),now()+interval '1 day',?)",
+                guest, "history-" + guest, owner.id());
+        db.update("insert into consultation(id,guest_session_id,account_id,category,status,current_step,created_at,updated_at) " +
+                "values (?,?,?,'CARD','COMPLETED','REPORT',now(),now())", consultation, guest, owner.id());
+        db.update("insert into analysis_job(id,consultation_id,case_input_revision,follow_up_answer_revision,status,attempt_count,model,created_at,queued_at) " +
+                "values (?,?,0,0,'COMPLETED',1,'fixture',now(),now())", job, consultation);
+        db.update("insert into consultation_report(id,consultation_id,analysis_job_id,case_input_revision,follow_up_answer_revision,model,result_json,generated_at) " +
+                "values (?,?,?,0,0,'fixture','{}',now())", action, consultation, job);
+        db.update("insert into information_report(id,consultation_id,case_input_revision,follow_up_answer_revision,candidates_json,snapshot_json,selected_evidence_json,generated_at) " +
+                "values (?,?,0,0,'[]','fixture','[]',now())", information, consultation);
+        String path = "account/consultations";
+        var list = call(owner, path, null);
+        var item = list.body().at("/content/0");
+        check(list.code() == 200 && list.body().path("totalElements").asInt() == 1
+                && consultation.toString().equals(item.path("consultationId").asText())
+                && information.toString().equals(item.path("informationReportId").asText())
+                && action.toString().equals(item.path("reportId").asText()), "both legacy report types listed once");
+        var foreign = call(user(), path, null);
+        check(foreign.code() == 200 && foreign.body().path("totalElements").asInt() == 0
+                && used(owner) == 0, "legacy history ownership and quota");
+        peer.calls(0);
+    }
+
     private void historicalReportAccess(User owner) throws Exception {
         var generation = UUID.randomUUID();
         var snapshot = UUID.randomUUID();
@@ -198,7 +228,9 @@ final class GuidanceApiScenario {
         String root = "information-evidence-snapshots";
         peer.calls(0);
         for (User viewer : Arrays.asList(null, owner)) {
-            for (String path : List.of("consultations", root, root + "/" + UUID.randomUUID() + "/report")) {
+            String old = "consultations/" + UUID.randomUUID();
+            for (String path : List.of("consultations", old + "/situation", old + "/information-report/prepare",
+                    root, root + "/" + UUID.randomUUID() + "/report")) {
                 int code = call(viewer, path, Map.of("question", Q)).code();
                 check(code == 401 || code == 403, "retired start blocked");
             }

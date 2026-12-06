@@ -1,6 +1,5 @@
 package com.financialhelper.account;
 
-import com.financialhelper.consultation.Consultation;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
@@ -8,8 +7,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
-import java.util.UUID;
 
 @Service
 public class AccountConsultationQuotaService {
@@ -42,25 +39,6 @@ public class AccountConsultationQuotaService {
                 SELECT new_consultation_limit FROM local_demo_consultation_quota_override
                 WHERE account_id = ? AND expires_at > ?
                 """, result -> result.next() ? result.getInt(1) : ordinary, account.getId(), now);
-    }
-
-    @Transactional
-    public void recordNewConsultation(Account account, Consultation consultation, OffsetDateTime now) {
-        if (account == null || consultation == null) return;
-        // 같은 consultation의 재시도는 멱등이며 rolling window의
-        // 신규 시작 횟수를 추가로 소비하지 않는다.
-        if (startRepository.existsByConsultation_Id(consultation.getId())) {
-            return;
-        }
-        OffsetDateTime since = now.minusDays(properties.limits().consultationWindowDays());
-        long count = startRepository.countSince(account.getId(), since);
-        if (count >= limitFor(account, now)) {
-            OffsetDateTime next = startRepository.findOldestSince(account.getId(), since)
-                    .map(value -> value.plusDays(properties.limits().consultationWindowDays()))
-                    .orElse(now.plusDays(properties.limits().consultationWindowDays()));
-            throw new AccountConsultationQuotaExceededException(next);
-        }
-        startRepository.save(new AccountConsultationStart(account, consultation, now));
     }
 
     @Transactional(readOnly = true)

@@ -149,7 +149,7 @@ try {
             $result = $LASTEXITCODE
         } else {
             & .\gradlew.bat test --no-daemon --rerun-tasks `
-                --tests 'com.financialhelper.retrieval.OfficialInformationCorpusPersistenceIntegrationTest.informationReportUsesReviewedCorpusAndRevocationMakesItStale' `
+                --tests 'com.financialhelper.retrieval.OfficialInformationCorpusPersistenceIntegrationTest' `
                 --tests 'com.financialhelper.retrieval.GoldenCoverageEvaluationTest'
             $result = $LASTEXITCODE
         }

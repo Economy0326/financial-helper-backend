@@ -1,15 +1,7 @@
 package com.financialhelper.retrieval;
 
-import com.financialhelper.ai.information.InformationReportService;
 import jakarta.persistence.EntityManager;
-import com.financialhelper.consultation.Consultation;
-import com.financialhelper.consultation.ConsultationCategory;
-import com.financialhelper.consultation.ConsultationRepository;
-import com.financialhelper.consultation.ConsultationScenario;
 import com.financialhelper.consultation.FinancialTopic;
-import com.financialhelper.guest.GuestSession;
-import com.financialhelper.guest.GuestSessionRepository;
-import com.financialhelper.guest.GuestSessionTokenService;
 import com.financialhelper.law.KoreanLawOpenApiClient;
 import com.financialhelper.source.*;
 import org.junit.jupiter.api.BeforeEach;
@@ -60,11 +52,7 @@ class OfficialInformationCorpusPersistenceIntegrationTest {
     @Autowired private ActiveRetrievalGenerationPersistenceService active;
     @Autowired private OfficialSourceRetrievalService retrieval;
     @Autowired private ReviewedSourceApplicabilityService applicability;
-    @Autowired private GuestSessionTokenService tokens;
-    @Autowired private GuestSessionRepository guests;
-    @Autowired private ConsultationRepository consultations;
     @Autowired private PersistentSearchContextRepository contexts;
-    @Autowired private InformationReportService informationReports;
     @Autowired private MockMvc mvc;
     @Autowired private EntityManager entityManager;
     @Autowired private JsonMapper jsonMapper;
@@ -300,36 +288,6 @@ class OfficialInformationCorpusPersistenceIntegrationTest {
         assertThat(retrieval.searchReviewedCandidates(unknown, matches.keySet()).status())
                 .isEqualTo(RetrievalStatus.FOUND);
         assertThat(retrieval.searchReviewedCandidates(unknown, java.util.Set.of()).candidates()).isEmpty();
-    }
-
-    @Test
-    void informationReportUsesReviewedCorpusAndRevocationMakesItStale() {
-        UUID review = reviewed("COMMON", null);
-        String raw = tokens.generateRawToken();
-        GuestSession guest = guests.saveAndFlush(new GuestSession(
-                tokens.hashToken(raw), NOW, NOW.plusYears(2)));
-        Consultation consultation = new Consultation(guest, NOW);
-        consultation.updateCategory(ConsultationCategory.CARD,
-                ConsultationScenario.CARD_LOSS_UNAUTHORIZED_USE, NOW.plusSeconds(1));
-        consultation.updateSituation("KB국민카드 개인 신용카드 분실 2026-01-02", NOW.plusSeconds(2));
-        consultation = consultations.saveAndFlush(consultation);
-
-        var created = informationReports.prepare(consultation.getId(), raw,
-                consultation.getCaseInputRevision());
-        assertThat(created.status()).isEqualTo("READY_CANDIDATES");
-        assertThat(created.selectedEvidence()).hasSize(1);
-        assertThat(informationReports.get(consultation.getId(), raw).status())
-                .isEqualTo("READY_CANDIDATES");
-
-        jdbc.update("""
-                UPDATE source_applicability_review SET review_status = 'REVOKED',
-                    revoked_at = CURRENT_TIMESTAMP, revoked_by = 'fixture',
-                    revocation_reason = 'fixture revocation' WHERE id = ?
-                """, review);
-        var stale = informationReports.get(consultation.getId(), raw);
-        assertThat(stale.status()).isEqualTo("STALE");
-        assertThat(stale.selectedEvidence()).isEmpty();
-        verifyNoInteractions(law);
     }
 
     @Test

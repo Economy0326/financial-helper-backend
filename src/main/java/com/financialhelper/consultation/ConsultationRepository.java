@@ -1,11 +1,9 @@
 package com.financialhelper.consultation;
 
-import jakarta.persistence.LockModeType;
 
-import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.repository.Repository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -14,53 +12,12 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface ConsultationRepository
-        extends JpaRepository<Consultation, UUID> {
+        extends Repository<Consultation, UUID> {
 
-    // 해당 상담이 해당 Guest 소유인가?
-    Optional<Consultation> findByIdAndGuestSession_Id(
-            UUID id,
-            UUID guestSessionId
-    );
-
-    // 현재 Guest의 Active Consultation을 가져옴
-    Optional<Consultation>
-    findFirstByGuestSession_IdAndStatusInOrderByUpdatedAtDesc(
-            UUID guestSessionId,
-            Collection<ConsultationStatus> statuses
-    );
+    Optional<Consultation> findById(UUID id);
 
     Optional<Consultation> findFirstByAccount_IdAndStatusInOrderByUpdatedAtDesc(
             UUID accountId, Collection<ConsultationStatus> statuses);
-
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("""
-            select consultation from Consultation consultation
-            where consultation.account.id = :accountId
-              and consultation.status in :statuses
-            order by consultation.updatedAt desc
-            """)
-    Optional<Consultation> findActiveForUpdateByAccountId(
-            @Param("accountId") UUID accountId,
-            @Param("statuses") Collection<ConsultationStatus> statuses);
-
-    // PESSIMISTIC_WRITE를 걸어 같은 ROW에 대한 동시 수정/중복 상태 전이를 막음 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query(
-            """
-            select consultation
-            from Consultation consultation
-            where consultation.id = :consultationId
-            and consultation.guestSession.id = :guestSessionId
-            """
-    )
-    Optional<Consultation>
-    findForUpdateByIdAndGuestSession_Id(
-            @Param("consultationId")
-            UUID consultationId,
-
-            @Param("guestSessionId")
-            UUID guestSessionId
-    );
 
     @Query("""
             select consultation from Consultation consultation
@@ -71,17 +28,4 @@ public interface ConsultationRepository
             """)
     Page<Consultation> findHistoryByAccountId(
             @Param("accountId") UUID accountId, Pageable pageable);
-
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query(
-            """
-            select consultation
-            from Consultation consultation
-            where consultation.id = :consultationId
-            """
-    )
-    Optional<Consultation> findForUpdateById(
-            @Param("consultationId")
-            UUID consultationId
-    );
 }

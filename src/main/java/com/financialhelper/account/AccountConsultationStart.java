@@ -26,11 +26,6 @@ public class AccountConsultationStart {
 
     protected AccountConsultationStart() { }
 
-    public AccountConsultationStart(Account account, Consultation consultation, OffsetDateTime startedAt) {
-        this.account = account;
-        this.consultation = consultation;
-        this.startedAt = startedAt;
-    }
 
     public UUID getId() { return id; }
     public Account getAccount() { return account; }

@@ -29,8 +29,6 @@ app:
     allowed-origin: http://localhost:3000
   ai:
     enabled: false
-  information-report:
-    enabled: true
   law-open-api:
     enabled: false
   source-ingestion:
