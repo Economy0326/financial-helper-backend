@@ -18,7 +18,7 @@ final class DocumentEvidenceBrowser {
     }
 
     static void run(int api, int web, String user, String other, String editor,
-                    java.util.UUID documentId, java.util.UUID inheritedDocument, Revocation revoke, Revocation endSession) throws Exception {
+                    java.util.UUID documentId, Revocation revoke, Revocation endSession) throws Exception {
 
         var pending = new CountDownLatch(1);
         var logout = new CountDownLatch(1);
@@ -37,7 +37,6 @@ final class DocumentEvidenceBrowser {
         env.put("FH_UI_OTHER_SESSION", other);
         env.put("FH_UI_REVIEW_SESSION", editor);
         env.put("FH_UI_REVIEW_DOCUMENT_ID", documentId.toString());
-        env.put("FH_UI_INHERITED_DOCUMENT_ID", inheritedDocument.toString());
         var child = builder.start();
         var last = new java.util.concurrent.atomic.AtomicReference<>("START");
         var reader = Thread.ofVirtual().start(() -> {

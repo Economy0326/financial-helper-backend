@@ -125,6 +125,10 @@ public class ManagedDocumentScenario {
         check(http.send(HttpRequest.newBuilder(base.resolve(PATH)).GET().build(),HttpResponse.BodyHandlers.discarding()).statusCode()==403,"login gate");
         call(PATH,null,403);
         db.update("insert into source_reviewer_grant(account_id,granted_by) values (?,'synthetic')",account);
+        String retired = "source-review/document-claims/" + UUID.randomUUID();
+        call(retired + "/version-comparison", null, 403);
+        call(retired + "/change-decisions", null, 403);
+        call(retired + "/change-decisions", Map.of(), 403);
         call(PATH,Map.of("url","https://www.fsc.go.kr/"),409);
         var id=call(PATH,Map.of("url",URL),200).asString();
         check(id.equals(call(PATH,Map.of("url",URL),200).asString()) && fetched.get()==0,"dedup candidate before fetch");

@@ -117,24 +117,6 @@ public class DocumentClaimSnapshotService {
 
     /** Resolve a reviewer-selected claim through the same active-generation checks as public results. */
     @Transactional
-    public List<Evidence> currentClaimEvidence(String claimId) {
-        UUID generation = lockActiveOrNull();
-        if (generation == null) return List.of();
-        var ids = jdbc.query("SELECT source_chunk_id FROM source_document_claim WHERE candidate_id=?",
-                (rs,n) -> rs.getObject(1, UUID.class), claimId);
-        if (ids.size() != 1) return List.of();
-        var chunks = corpus.readyChunks(generation, java.util.Set.of(ids.getFirst()));
-        if (chunks.size() != 1 || !chunks.getFirst().documentClaim()) return List.of();
-        var c = chunks.getFirst();
-        var candidate = new OfficialEvidenceCandidate(UUID.randomUUID(), c.sourceChunkId(), c.sourceDocumentId(), generation,
-                0, null, null, 0, c.organizationName(), c.title(), c.documentVersion(), c.parentSection(),
-                c.representationMetadataJson(), c.articleReference(), c.pageReference(), c.locator(), c.canonicalUrl(),
-                c.body(), c.publishedAt(), "NOT_VERIFIED");
-        var response = preview(new OfficialSearchResponse(UUID.randomUUID(), RetrievalStatus.FOUND, false, List.of(), List.of(), List.of(candidate)), "");
-        return "READY_CANDIDATES".equals(response.status()) ? response.evidence() : List.of();
-    }
-
-    @Transactional
     public Response save(OfficialSearchResponse result, String question) {
         UUID account = accountId();
         if (result.status() != RetrievalStatus.FOUND || result.candidates().isEmpty())

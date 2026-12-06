@@ -103,7 +103,6 @@ class DocumentClaimBatchReadyIntegrationTest {
         var other = sessions.createSession(AccountProvider.NAVER, "other-" + UUID.randomUUID(), "fixture");
         var loan = createClaim(cookie, "합성 대출 신청은 공식 채널에서 확인해야 합니다.", true);
         var deposit = createClaim(cookie, "합성 예금 신청은 대상인 경우 지정된 금융기관에서 확인해야 하며, 다만 만료된 계약은 제외합니다.");
-        UUID comparisonId = comparisonDocument(cookie, true, "", "");
         UUID generation = prepare(cookie, loan.document(), deposit.document());
         run(cookie, generation, "build", 204);
         run(cookie, generation, "activate", 204);
@@ -112,9 +111,8 @@ class DocumentClaimBatchReadyIntegrationTest {
         HistoricalClaimReport.seed(jdbc, user.account().getId(), generation, "삭제할 합성 기록", loan.candidate());
         HistoricalClaimReport.seed(jdbc, user.account().getId(), generation, "합성 대출 신청", loan.candidate());
         HistoricalClaimReport.seed(jdbc, user.account().getId(), generation, "대출과 예금 차이는 무엇인가요?", loan.candidate(), deposit.candidate());
-        UUID inheritedDocument = comparisonDocument(cookie, false, "", "");
         restoreBrowserCsrf();
-        DocumentEvidenceBrowser.run(httpPort, browserPort, user.rawToken(), other.rawToken(), editor.rawToken(), comparisonId, inheritedDocument, () -> {
+        DocumentEvidenceBrowser.run(httpPort, browserPort, user.rawToken(), other.rawToken(), editor.rawToken(), loan.document(), () -> {
             mvc.perform(post("/api/v1/source-review/document-claims/" + loan.document() + "/" + loan.candidate() + "/withdraw")
                     .cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                     .content("{\"expectedRawSha256\":\"" + loan.hash() + "\",\"reason\":\"synthetic\"}")).andExpect(status().isNoContent());
@@ -122,51 +120,6 @@ class DocumentClaimBatchReadyIntegrationTest {
         }, () -> {
             sessions.revoke(editor.rawToken());
         });
-    }
-
-    private UUID comparisonDocument(Cookie cookie, boolean publicScope, String oldExtra, String newExtra) throws Exception {
-        UUID registry = UUID.randomUUID();
-        String url = "https://synthetic.invalid/" + registry;
-        jdbc.update("INSERT INTO source_registry(id,source_key,organization_name,official_domain,canonical_url,acquisition_type,content_selector) VALUES (?,?,'Synthetic','synthetic.invalid',?,'HTML','.body')",
-                registry, "compare-" + registry, url);
-        String prefix = "<div class='body'><h2>신청 안내</h2><p>합성 대출은 공식 채널에서 신청할 수 있습니다.</p><h2>적용 안내</h2><p>";
-        UUID id = null;
-        for (String statement : java.util.List.of("대출 신청 대상인 경우 지정된 금융기관에서 확인해야 하며, 다만 일부 상품은 제외합니다.", "대출 갱신 대상인 경우 지정된 금융기관에서 확인해야 하며, 다만 일부 계약은 제외합니다.")) {
-            UUID next = registerComparisonVersion(cookie,registry,url,id == null ? 1 : 2,
-                    prefix + statement + "</p>" + (id == null ? oldExtra : newExtra) + "</div>",publicScope);
-            id = next;
-        }
-        return id;
-    }
-
-    private UUID registerComparisonVersion(Cookie cookie, UUID registry, String url, int version, String html, boolean publicScope) throws Exception {
-        var json = tools.jackson.databind.json.JsonMapper.builder().build();
-        String root = "/api/v1/source-review/document-claims";
-        var payload = java.util.Map.of("registryId", registry, "basisUrl", url, "title", "합성 테스트 판본 비교 안내",
-                "html", html, "reason", "합성 자료 비교", "privacyReviewed", true,
-                "thirdPartyReviewed", true, "storageApproved", true);
-        var result = mvc.perform(post(root + "/text-registration").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(payload))).andExpect(status().isOk()).andReturn().getResponse();
-        var doc = json.readTree(result.getContentAsString(StandardCharsets.UTF_8));
-        UUID next = UUID.fromString(doc.get("documentId").asString());
-        String hash = doc.get("storedTextSha256").asString();
-        if (publicScope) {
-            var previousUsage = jdbc.queryForObject("SELECT id FROM source_document_usage_review WHERE source_document_id=?", UUID.class, next);
-            var usage = java.util.Map.of("expectedRawSha256",hash,"documentVersion",version,"basisUrl",url,
-                    "scopes",java.util.List.of("STORE","EXTRACT","REVIEW","SEARCH","EXCERPT"),"privacyReviewed",true,
-                    "thirdPartyReviewed",true,"decision","ALLOWED","reason","합성 자료 비교","expectedPreviousReviewId",previousUsage);
-            mvc.perform(post(root+"/"+next+"/usage-review").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                    .content(json.writeValueAsString(usage))).andExpect(status().isOk());
-        }
-        for (String candidate : jdbc.queryForList("""
-                SELECT c.candidate_id FROM source_document_claim c JOIN source_applicability_review r ON r.id=c.review_id
-                WHERE c.source_document_id=? AND r.review_status='PENDING'
-                """,String.class,next)) {
-            mvc.perform(post(root + "/" + next + "/" + candidate + "/decision").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                    .content(json.writeValueAsString(java.util.Map.of("expectedRawSha256", hash, "decision", "APPROVE"))))
-                    .andExpect(status().isNoContent());
-        }
-        return next;
     }
 
     private void restoreBrowserCsrf() {
@@ -356,121 +309,6 @@ class DocumentClaimBatchReadyIntegrationTest {
         mvc.perform(post("/api/v1/source-review/document-claims/"+first.document()+"/usage-review").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(hold)).andExpect(status().isOk());
         mvc.perform(post("/api/v1/source-review/document-claims/batch-ready/unchanged").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(unchangedBody))
                 .andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string("false"));
-        if (!real) {
-            org.mockito.Mockito.reset(kure);
-            configureKure(false);
-            verifyReviewedChangeLifecycle(cookie, otherCookie);
-        }
-    }
-
-    private void verifyReviewedChangeLifecycle(Cookie cookie, Cookie ordinary) throws Exception {
-        UUID doc = comparisonDocument(cookie, true,
-                "<h2>제2조 접수 장소</h2><p>신청자는 지정 창구에서 서류를 제출해야 합니다.</p>",
-                "<h2>제2조 접수 장소</h2><p>신청자는 전담 창구에서 서류를 제출해야 합니다.</p>");
-        var current = documents.findWithSourceRegistryById(doc).orElseThrow();
-        String root = "/api/v1/source-review/document-claims/"+doc;
-        String path = root+"/change-decisions";
-        var json = tools.jackson.databind.json.JsonMapper.builder().build();
-        var payload = changeRequest(doc);
-        var get = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(path)
-                .cookie(cookie).param("expectedRawSha256",current.getRawSha256());
-        mvc.perform(post(path).cookie(cookie).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(payload))).andExpect(status().isForbidden());
-        mvc.perform(post(path).cookie(ordinary).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(payload))).andExpect(status().isForbidden());
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(path).cookie(ordinary)
-                .param("expectedRawSha256",current.getRawSha256())).andExpect(status().isForbidden());
-        payload.put("confirmedOneToOne",false);
-        postChange(cookie,path,payload,409);
-        payload.put("confirmedOneToOne",true);
-        payload.put("expectedRawSha256","0".repeat(64));
-        postChange(cookie,path,payload,409);
-        payload.put("expectedRawSha256",current.getRawSha256());
-        var selectedEligibility = org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath(
-                "$[?(@.entry.currentClaimId == '" + payload.get("currentClaimId") + "')].displayEligible");
-        String prior = null;
-        for (String decision : java.util.List.of("HOLD","NO_NOTICE","NOTIFY")) {
-            payload.put("decision",decision);
-            if (prior != null) payload.put("expectedDecisionId",prior);
-            String first = postChange(cookie,path,payload,200);
-            assertThat(postChange(cookie,path,payload,200)).isEqualTo(first);
-            prior = first;
-        }
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM reviewed_claim_change WHERE current_document_id=?",Integer.class,doc)).isEqualTo(3);
-        mvc.perform(get).andExpect(status().isOk()).andExpect(selectedEligibility.value(org.hamcrest.Matchers.contains(false)));
-        UUID ready = prepare(cookie,doc);
-        run(cookie,ready,"build",204);
-        run(cookie,ready,"activate",204);
-        mvc.perform(get).andExpect(status().isOk()).andExpect(selectedEligibility.value(org.hamcrest.Matchers.contains(true)));
-        payload.put("decision","HOLD"); payload.remove("expectedDecisionId");
-        postChange(cookie,path,payload,409);
-        jdbc.update("""
-                INSERT INTO document_change_observation(source_document_id,document_version,content_sha256,checked_at,last_result)
-                VALUES (?,?,?,CURRENT_TIMESTAMP,'INCOMPARABLE')
-                """,doc,current.getDocumentVersion(),current.getContentSha256());
-        mvc.perform(get).andExpect(status().isOk()).andExpect(selectedEligibility.value(org.hamcrest.Matchers.contains(false)));
-        payload.put("decision","NOTIFY"); payload.put("expectedDecisionId",prior);
-        postChange(cookie,path,payload,409);
-        jdbc.update("UPDATE document_change_observation SET last_result='UNCHANGED' WHERE source_document_id=?",doc);
-        var oldDoc = jdbc.queryForMap("SELECT id,normalized_content FROM source_document WHERE source_registry_id=? AND document_version=1",current.getSourceRegistry().getId());
-        jdbc.update("UPDATE source_document SET normalized_content=? WHERE id=?", "손상된 합성 판본", oldDoc.get("id"));
-        postChange(cookie,path,payload,409);
-        mvc.perform(get).andExpect(status().isOk()).andExpect(selectedEligibility.value(org.hamcrest.Matchers.contains(false)));
-        jdbc.update("UPDATE source_document SET normalized_content=? WHERE id=?", oldDoc.get("normalized_content"),oldDoc.get("id"));
-        String target = (String)payload.get("currentClaimId");
-        mvc.perform(post(root+"/"+target+"/withdraw").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(java.util.Map.of("expectedRawSha256", current.getRawSha256())))).andExpect(status().isNoContent());
-        mvc.perform(get).andExpect(status().isOk()).andExpect(selectedEligibility.value(org.hamcrest.Matchers.contains(false)));
-        postChange(cookie,path,payload,409);
-        mvc.perform(post(root+"/"+target+"/decision").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(java.util.Map.of("expectedRawSha256",current.getRawSha256(),"decision","APPROVE")))).andExpect(status().isNoContent());
-        UUID replacement = prepare(cookie,doc);
-        run(cookie,replacement,"build",204);
-        run(cookie,replacement,"activate",204);
-        mvc.perform(get).andExpect(status().isOk()).andExpect(selectedEligibility.value(org.hamcrest.Matchers.contains(false)));
-        String latest = postChange(cookie,path,payload,200);
-        assertThat(latest).isNotEqualTo(prior);
-        mvc.perform(get).andExpect(status().isOk()).andExpect(selectedEligibility.value(org.hamcrest.Matchers.contains(true)));
-        for (String choice : java.util.List.of("NO_NOTICE","HOLD")) {
-            payload.put("expectedDecisionId",latest);
-            payload.put("decision",choice);
-            latest = postChange(cookie,path,payload,200);
-            mvc.perform(get).andExpect(selectedEligibility.value(org.hamcrest.Matchers.contains(false)));
-        }
-        String extra = "<p>추가 대출 신청자는 지정된 서류를 제출해야 합니다.</p>";
-        for (boolean split : java.util.List.of(true,false)) {
-            UUID ambiguous = comparisonDocument(cookie,false,split ? "" : extra,split ? extra : "");
-            var ambiguousPair = changeRequest(ambiguous);
-            assertThat(postChange(cookie,"/api/v1/source-review/document-claims/"+ambiguous+"/change-decisions",ambiguousPair,409))
-                    .contains("CLAIM_CHANGE_AMBIGUOUS");
-            ambiguousPair.put("decision","HOLD");
-            postChange(cookie,"/api/v1/source-review/document-claims/"+ambiguous+"/change-decisions",ambiguousPair,200);
-            ambiguousPair.put("previousClaimId",payload.get("previousClaimId"));
-            postChange(cookie,"/api/v1/source-review/document-claims/"+ambiguous+"/change-decisions",ambiguousPair,409);
-        }
-    }
-
-    private java.util.Map<String,Object> changeRequest(UUID doc) {
-        return changeRequest(doc,"%일부 상품%","%갱신%");
-    }
-
-    private java.util.Map<String,Object> changeRequest(UUID doc,String oldPattern,String newPattern) {
-        var pair = jdbc.queryForMap("""
-                SELECT v.previous_candidate_id,c.candidate_id,c.raw_sha256 FROM source_claim_version_comparison v
-                JOIN source_document_claim c ON c.source_document_id=v.current_document_id
-                JOIN source_chunk s ON s.id=c.source_chunk_id
-                JOIN source_document_claim p ON p.candidate_id=v.previous_candidate_id
-                JOIN source_chunk old ON old.id=p.source_chunk_id
-                WHERE v.current_document_id=? AND v.current_candidate_id IS NULL
-                  AND s.body LIKE ? AND old.body LIKE ?
-                """,doc,newPattern,oldPattern);
-        return new java.util.HashMap<>(java.util.Map.of("previousClaimId",pair.get("previous_candidate_id"),
-                "currentClaimId",pair.get("candidate_id"),"expectedRawSha256",pair.get("raw_sha256"),
-                "decision","NOTIFY","confirmedOneToOne",true));
-    }
-
-    private String postChange(Cookie cookie,String path,java.util.Map<String,Object> payload,int statusCode) throws Exception {
-        var json = tools.jackson.databind.json.JsonMapper.builder().build();
-        return mvc.perform(post(path).cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(payload)))
-                .andExpect(status().is(statusCode)).andReturn().getResponse().getContentAsString().replace("\"","");
     }
 
     private Fixture createClaim(Cookie cookie, String text) throws Exception {

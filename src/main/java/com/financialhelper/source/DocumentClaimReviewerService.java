@@ -188,58 +188,6 @@ public class DocumentClaimReviewerService {
         }
     }
 
-    @Transactional(readOnly = true)
-    public VersionComparison versionComparison(UUID documentId, String expectedRaw) {
-        SourceReviewerService.requireReviewer(jdbc);
-        SourceDocument current = documents.findWithSourceRegistryById(documentId).orElseThrow(() -> failure("SOURCE_REVIEW_DOCUMENT_MISSING"));
-        checkDocument(current, expectedRaw);
-        requireUsage(current);
-        var rows = jdbc.query("""
-                SELECT v.previous_candidate_id,v.current_candidate_id,v.outcome
-                FROM source_claim_version_comparison v
-                JOIN source_document_claim c ON c.candidate_id=v.previous_candidate_id
-                JOIN source_chunk s ON s.id=c.source_chunk_id
-                WHERE v.current_document_id=? ORDER BY s.source_start_offset,v.previous_candidate_id
-                """, (rs,n) -> new ComparisonLink(rs.getString(1), rs.getString(2), rs.getString(3)), documentId);
-        int approved = (int) rows.stream().filter(r -> "INHERITED_APPROVED".equals(r.outcome())).count();
-        int rejected = (int) rows.stream().filter(r -> "INHERITED_REJECTED".equals(r.outcome())).count();
-        int excluded = (int) rows.stream().filter(r -> "NOT_IN_LATEST_EXTRACTION".equals(r.outcome())).count();
-        if (rows.isEmpty()) return new VersionComparison(approved, rejected, excluded, false, List.of(), List.of());
-
-        var previous = documents.findAllBySourceRegistry_IdOrderByDocumentVersionAsc(current.getSourceRegistry().getId()).stream()
-                .filter(d -> d.getDocumentVersion() == current.getDocumentVersion() - 1).findFirst().orElse(null);
-        var historical = previousClaimsForDisplay(previous);
-        var matches = rows.stream().filter(r -> r.currentId() != null)
-                .map(r -> new MatchedClaim(r.currentId(), r.outcome(), historical.get(r.previousId()))).toList();
-        boolean unavailable = rows.stream().anyMatch(r -> !historical.containsKey(r.previousId()));
-        var oldOnly = rows.stream().filter(r -> "NOT_IN_LATEST_EXTRACTION".equals(r.outcome()))
-                .map(r -> historical.get(r.previousId())).filter(java.util.Objects::nonNull)
-                .map(c -> new ExcludedClaim(c.candidateId(), c.body(), c.status(), c.relations(),
-                        "최신 판본에서 동일한 후보가 확인되지 않았습니다. 원문 삭제 여부는 확인되지 않았습니다.")).toList();
-        return new VersionComparison(approved, rejected, excluded, unavailable, oldOnly, matches);
-    }
-
-    private java.util.Map<String, ComparedClaim> previousClaimsForDisplay(SourceDocument previous) {
-        if (previous == null || previous.getOriginalContent() == null || previous.getNormalizedContent() == null
-                || !previous.getRawSha256().equals(SourceHashing.sha256(previous.getOriginalContent()))
-                || !previous.getContentSha256().equals(SourceHashing.sha256(previous.getNormalizedContent())))
-            return java.util.Map.of();
-        try {
-            requireUsage(previous);
-            return readClaims(previous).stream().collect(java.util.stream.Collectors.toMap(Claim::candidateId,
-                    c -> new ComparedClaim(c.candidateId(), c.body(), c.status(), c.relations())));
-        } catch (SourceReviewException invalid) {
-            return java.util.Map.of();
-        }
-    }
-
-    private record ComparisonLink(String previousId, String currentId, String outcome) {}
-    public record ComparedClaim(String candidateId, String body, String status, List<Relation> relations) {}
-    public record MatchedClaim(String currentCandidateId, String outcome, ComparedClaim previous) {}
-    public record ExcludedClaim(String candidateId, String body, String status, List<Relation> relations, String reason) {}
-    public record VersionComparison(int inheritedApproved, int inheritedRejected, int excludedCount, boolean excludedUnavailable,
-                                    List<ExcludedClaim> excluded, List<MatchedClaim> matches) {}
-
     /** Explicitly re-extract without altering existing candidates or decisions. */
     @Transactional
     public List<Claim> prepareLatest(UUID documentId, String expectedRaw) {
