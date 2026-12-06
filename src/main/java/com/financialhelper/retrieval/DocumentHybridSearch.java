@@ -146,9 +146,9 @@ public class DocumentHybridSearch {
                 // before this transaction takes SHARE locks on its tables.
                 lockOperation.run();
                 builds.consumeForPublication(id);
-                // No network or embedding under locks. Include inserts into rights/change history and new registries.
+                // No network or embedding under locks. Include inserts into rights history, document holds and new registries.
                 db.execute("LOCK TABLE source_document,source_chunk,source_registry,official_source_domain,"
-                        +"source_document_usage_review,document_change_observation,managed_official_document,source_reviewer_grant,account IN SHARE MODE");
+                        +"source_document_usage_review,managed_official_document,source_reviewer_grant,account IN SHARE MODE");
                 var current=corpus.read(null);
                 if (!members.equals(current)) {
                     throw new PublicationConflict("Document corpus changed during build",

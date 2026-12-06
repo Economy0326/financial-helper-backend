@@ -54,7 +54,7 @@ public class ManagedDocumentService {
                 d.last_checked_at,case when d.document_version>1 then d.retrieved_at end as changed,
                 u.id as review,u.decision,u.allowed_scope,u.basis_url,m.standing_review=u.id as standing,
                 m.reactivating,m.refresh_failures>=3 as retry_paused,m.wants_publication,m.requires_review,
-                (m.blocked_version=d.id or d.last_checked_at<=current_timestamp-interval '72 hours') as held,
+                (d.search_change_hold or m.blocked_version=d.id or d.last_checked_at<=current_timestamp-interval '72 hours') as held,
                 exists(select from eligible_document_search_chunk e
                     join document_search_member mem on mem.chunk_id=e.id
                     join document_search_pointer ptr on ptr.active_id=mem.index_id
@@ -181,7 +181,7 @@ public class ManagedDocumentService {
                 if (row.reviewId()!=null && !java.util.Objects.equals(row.reviewId(),current.reviewId()))
                     throw problem("SOURCE_USAGE_STALE_DECISION");
             };
-            registration.registerManaged(fetched,permission,row.documentId(),check,actor,
+            var verified=registration.registerManaged(fetched,permission,row.documentId(),check,actor,
                     carry ? scopes : List.of("STORE","EXTRACT","REVIEW"),() -> {
                         tx.executeWithoutResult(t -> {
                             check.run();
@@ -190,7 +190,9 @@ public class ManagedDocumentService {
                         if (scheduled && !carry) throw problem("DOCUMENT_CHANGED_RIGHTS_REQUIRED");
                     },newReview -> db.update("update managed_official_document set standing_review=? where registry_id=?",carry?newReview:null,id));
             var current=tx.execute(t -> {
-                guard(id,lease,"COLLECT");
+                var guarded=guard(id,lease,"COLLECT");
+                if (!verified.documentId().equals(guarded.documentId())) throw problem("DOCUMENT_STATE_CHANGED");
+                db.update("update source_document set search_change_hold=false where id=? and search_change_hold",verified.documentId());
                 db.update("update managed_official_document set blocked_version=null where registry_id=?",id);
                 return lock(id,lease);
             });

@@ -50,6 +50,7 @@ public class ManagedDocumentScenario {
         }
         application.addInitializers(ctx -> ctx.addBeanFactoryPostProcessor(factory -> {
             var beans=(DefaultListableBeanFactory)factory;
+            beans.removeBeanDefinition("documentChangeService");
             beans.removeBeanDefinition("pinnedOfficialSourceContentFetcher");
             beans.registerBeanDefinition("pinnedOfficialSourceContentFetcher",new RootBeanDefinition(SourceContentFetcher.class,
                     () -> (SourceContentFetcher) source -> {
@@ -76,6 +77,21 @@ public class ManagedDocumentScenario {
         evidence=app.getBean(DocumentRagEvidence.class);
         search=app.getBean(DocumentHybridSearch.class);
         db=app.getBean(JdbcTemplate.class);
+        // PostgreSQL preserves view dependencies across a rename. Verify the view independently too.
+        check(!db.queryForObject("""
+                select exists(select from pg_depend dep join pg_rewrite rw on rw.oid=dep.objid
+                    where dep.classid='pg_rewrite'::regclass and rw.ev_class='reviewed_document_search_chunk'::regclass
+                    and dep.refclassid='pg_class'::regclass and dep.refobjid='document_change_observation'::regclass)
+                """,Boolean.class), "search view independent of legacy observations");
+        db.execute("alter table document_change_observation rename to fixture_legacy_observation");
+        var scheduled=app.getBean(org.springframework.scheduling.annotation.ScheduledAnnotationBeanPostProcessor.class)
+                .getScheduledTasks().stream().map(Object::toString).toList();
+        check(scheduled.contains(GuidanceRetention.class.getName()+".expire"), "retention scheduled without the legacy observer");
+        if (!"-".equals(app.getEnvironment().getProperty("app.managed-documents.check-cron"))) {
+            check(scheduled.containsAll(List.of(ManagedDocumentService.class.getName()+".checkDaily",
+                    DocumentIndexBuilds.class.getName()+".recover")), "refresh and index recovery scheduled");
+        }
+
         var session=app.getBean(AccountSessionService.class).createSession(AccountProvider.NAVER,UUID.randomUUID().toString(),"시연");
         account=session.account().getId();
         base=URI.create("http://127.0.0.1:"+app.getEnvironment().getRequiredProperty("local.server.port")+"/api/v1/");
@@ -147,6 +163,18 @@ public class ManagedDocumentScenario {
         var passages=search.searchPublic("접수 내역");
         var references=evidence.read(passages).stream().map(evidence::reference).toList();
         check(!references.isEmpty() && evidence.current(references),"synthetic evidence valid before hold");
+        UUID published = UUID.fromString(row().get("documentId").asString());
+        db.update("update source_document set search_change_hold=true where id=?", published);
+        check(row().get("held").asBoolean() && call("official-documents",null,200).get("documents").isEmpty()
+                && search.searchPublic("접수 내역").passages().isEmpty() && !evidence.current(references),
+                "version hold suppresses indexed passages and references");
+        offline=true;
+        due();
+        check(row().get("held").asBoolean(), "fetch failure cannot clear version hold");
+        offline=false;
+        due();
+        check(!row().get("held").asBoolean() && row().get("searchable").asBoolean()
+                && evidence.current(references), "verified same version clears inherited hold");
         var firstIndex=index();
         if (Boolean.getBoolean("fixture.audit.transactions")) {
             IndexTransactionProbe.run(db,management,UUID.fromString(id),account,row().get("revision").asLong(),kurePort,builds);

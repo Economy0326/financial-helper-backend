@@ -4,7 +4,6 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -12,7 +11,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /** Observations never overwrite the stored document or its review history. */
 @Service
-@EnableScheduling
 public class DocumentChangeService {
     private final JdbcTemplate jdbc;
     private final SourceReviewerService authority;
@@ -68,6 +66,7 @@ public class DocumentChangeService {
     }
 
     private Observation observe(UUID id, UUID reviewer) {
+        requireUnmanaged(id);
         var sources = jdbc.query("SELECT r.source_key,d.document_version,d.content_sha256,d.raw_sha256,r.canonical_url,r.official_domain FROM source_document d JOIN source_registry r ON r.id=d.source_registry_id WHERE d.id=? AND d.status='ACTIVE' AND r.enabled AND EXISTS (SELECT 1 FROM source_document_claim c WHERE c.source_document_id=d.id)",
                 (rs, n) -> new Source(rs.getString(1), rs.getInt(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6)), id);
         if (sources.size() != 1) throw new IllegalStateException("Registered document unavailable");
@@ -103,6 +102,10 @@ public class DocumentChangeService {
         Outcome checked = outcome;
         return transaction.execute(tx -> {
             if (reviewer != null && !reviewer.equals(authority.requireReviewer())) throw new IllegalStateException("Reviewer changed during check");
+            // Serialize the handoff with enrollment and recheck after the external fetch.
+            jdbc.queryForObject("SELECT r.id FROM source_registry r JOIN source_document d ON d.source_registry_id=r.id " +
+                    "WHERE d.id=? FOR UPDATE OF r", UUID.class, id);
+            requireUnmanaged(id);
             var locked = jdbc.query("""
                 SELECT d.id FROM source_document d JOIN source_registry r ON r.id=d.source_registry_id
                 JOIN official_source_domain o ON o.domain=r.official_domain AND o.organization_name=r.organization_name
@@ -119,8 +122,23 @@ public class DocumentChangeService {
                     """, checked.status(), checked.reason(), checked.status(), "CHANGED".equals(checked.status()),
                     id, attempt, source.version(), source.content());
             if (count != 1) throw new IllegalStateException("Document check superseded");
-            return readStatus(id);
+            var observation = readStatus(id);
+            if (!"FAILED".equals(checked.status())) {
+                boolean hold = observation.changeDetected() || "INCOMPARABLE".equals(checked.status());
+                jdbc.update("UPDATE source_document SET search_change_hold=? WHERE id=? AND search_change_hold<>?",
+                        hold, id, hold);
+            }
+            return observation;
         });
+    }
+
+    private void requireUnmanaged(UUID document) {
+        if (Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT FROM managed_official_document m JOIN source_document d
+                    ON d.source_registry_id=m.registry_id WHERE d.id=?)
+                """, Boolean.class, document))) {
+            throw new SourceReviewException(org.springframework.http.HttpStatus.CONFLICT, "DOCUMENT_MANAGED_REFRESH_REQUIRED");
+        }
     }
 
     record Outcome(String status, String reason) {}
