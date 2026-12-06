@@ -23,7 +23,7 @@ public class DocumentChunkRegistrationService {
     private final SourceDocumentWriter writer;
     private final SourceChunkingService chunking;
     private final SourceChunkPersistenceService chunks;
-    private final DocumentClaimReviewerService usage;
+    private final DocumentUsageReviewService usage;
     private final OfficialSourceDomainRepository domains;
     private final SourceUrlPolicy urls;
     private final JdbcTemplate jdbc;
@@ -31,7 +31,7 @@ public class DocumentChunkRegistrationService {
 
     public DocumentChunkRegistrationService(SourceRegistryRepository registries, SourceDocumentRepository documents,
             SourceDocumentWriter writer, SourceChunkingService chunking, SourceChunkPersistenceService chunks,
-            DocumentClaimReviewerService usage, OfficialSourceDomainRepository domains, SourceUrlPolicy urls,
+            DocumentUsageReviewService usage, OfficialSourceDomainRepository domains, SourceUrlPolicy urls,
             JdbcTemplate jdbc, PlatformTransactionManager transactions) {
         this.registries = registries;
         this.documents = documents;
@@ -52,6 +52,12 @@ public class DocumentChunkRegistrationService {
     @Transactional(propagation = Propagation.NEVER)
     public Result register(TextOnlySourceRegistrationService.FetchedRegistration input, Permission permission,
                            UUID expectedCurrentDocument) {
+        return register(input, permission, expectedCurrentDocument, () -> {});
+    }
+
+    @Transactional(propagation = Propagation.NEVER)
+    public Result register(TextOnlySourceRegistrationService.FetchedRegistration input, Permission permission,
+                           UUID expectedCurrentDocument, Runnable guard) {
         SourceReviewerService.requireReviewer(jdbc);
         if (permission == null || !permission.storageAndExtractionApproved() || !permission.privacyReviewed()
                 || !permission.thirdPartyReviewed()) throw conflict("SOURCE_TEXT_REVIEW_REQUIRED");
@@ -66,10 +72,13 @@ public class DocumentChunkRegistrationService {
         ConsultationInputPrivacy.requireSafe(title);
         // Check the registry and latest rights before extraction, then recheck under the write locks.
         transaction.executeWithoutResult(status -> {
+            guard.run();
             checkRegistry(source);
             current(source.sourceRegistryId());
         });
-        var article = DocumentHtmlText.extract(input.html());
+        DocumentHtmlText article;
+        try { article = DocumentHtmlText.extract(input.html()); }
+        catch (IllegalArgumentException unsupported) { throw new UnsupportedStructure(unsupported); }
         var definitions = chunking.prepareHtml(title, article);
         byte[] bytes = article.text().getBytes(StandardCharsets.UTF_8);
         String hash = SourceHashing.sha256(bytes);
@@ -78,6 +87,7 @@ public class DocumentChunkRegistrationService {
         String submittedHash = SourceHashing.sha256(input.html());
         return transaction.execute(status -> {
             UUID reviewer = SourceReviewerService.requireReviewer(jdbc);
+            guard.run();
             checkRegistry(source);
             var previous = current(source.sourceRegistryId());
             boolean same = previous != null && hash.equals(previous.getContentSha256());
@@ -120,6 +130,10 @@ public class DocumentChunkRegistrationService {
         usage.checkDocument(document, document.getRawSha256());
         usage.requireUsage(document);
         return document;
+    }
+
+    static final class UnsupportedStructure extends IllegalArgumentException {
+        UnsupportedStructure(IllegalArgumentException cause) { super(cause.getMessage(),cause); }
     }
 
     private static SourceReviewException conflict(String code) { return new SourceReviewException(HttpStatus.CONFLICT, code); }

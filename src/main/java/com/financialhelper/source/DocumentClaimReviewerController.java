@@ -114,11 +114,11 @@ public class DocumentClaimReviewerController {
     }
 
     @GetMapping("/{documentId}/usage-review")
-    public List<DocumentClaimReviewerService.UsageReview> usageReviews(@PathVariable UUID documentId, @RequestParam String expectedRawSha256) {
+    public List<DocumentUsageReviewService.UsageReview> usageReviews(@PathVariable UUID documentId, @RequestParam String expectedRawSha256) {
         return service.usageReviews(documentId, expectedRawSha256);
     }
     @PostMapping("/{documentId}/usage-review")
-    public DocumentClaimReviewerService.UsageReview decideUsage(@PathVariable UUID documentId, @Valid @RequestBody UsageRequest request) {
+    public DocumentUsageReviewService.UsageReview decideUsage(@PathVariable UUID documentId, @Valid @RequestBody UsageRequest request) {
         return service.decideUsage(documentId, request.expectedRawSha256(), request.documentVersion(), request.basisUrl(),
                 request.scopes(), request.privacyReviewed(), request.thirdPartyReviewed(), request.decision(), request.reason(), request.expectedPreviousReviewId());
     }
