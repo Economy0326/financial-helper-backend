@@ -69,8 +69,7 @@ public class DocumentChunkRegistrationService {
         if (permission == null || !permission.storageAndExtractionApproved() || !permission.privacyReviewed()
                 || !permission.thirdPartyReviewed()) throw conflict("SOURCE_TEXT_REVIEW_REQUIRED");
         var source = input.snapshot();
-        if (source.acquisitionType() != SourceAcquisitionType.HTML || !"fsc.go.kr".equalsIgnoreCase(source.officialDomain())
-                || LegacyHtmlSourcePolicy.allowsLegacyPath(source.sourceRegistryId(), source.sourceKey()))
+        if (source.acquisitionType() != SourceAcquisitionType.HTML || !"fsc.go.kr".equalsIgnoreCase(source.officialDomain()))
             throw conflict("SOURCE_TEXT_REGISTRY_INVALID");
         urls.validate(source.canonicalUrl(), source.officialDomain());
         if (input.title() == null || input.title().isBlank() || input.title().length() > 500)

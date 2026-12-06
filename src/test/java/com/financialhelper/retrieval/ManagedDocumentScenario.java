@@ -140,7 +140,12 @@ public class ManagedDocumentScenario {
         call("source-review/deposit/ready", Map.of(), 403);
         call("source-review/information/fixture/ready-candidate", Map.of(), 403);
         call(PATH,Map.of("url","https://www.fsc.go.kr/"),409);
+        // Use an old registry identity with the isolated synthetic origin for the full lifecycle.
+        UUID seeded = UUID.fromString("20000000-0000-0000-0000-000000000001");
+        check(db.update("update source_registry set canonical_url=?, enabled=true where id=? and source_key=?",
+                URL, seeded, "fsc-2026-alert") == 1, "isolated seed exists");
         var id=call(PATH,Map.of("url",URL),200).asString();
+        check(id.equals(seeded.toString()), "reuse existing registry via normal review");
         check(id.equals(call(PATH,Map.of("url",URL),200).asString()) && fetched.get()==0,"dedup candidate before fetch");
         String path=PATH+"/"+id+"/";
         call(path+"collect",Map.of("revision",0,"permission",Map.of()),400);

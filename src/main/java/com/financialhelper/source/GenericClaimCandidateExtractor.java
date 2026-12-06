@@ -173,8 +173,7 @@ public final class GenericClaimCandidateExtractor {
                 || document.getCanonicalUrl() == null || document.getCanonicalUrl().isBlank()) {
             throw new IllegalArgumentException("Document registry identity is required");
         }
-        if (OfficialInformationClaimSelector.supports(registry.getSourceKey())
-                || VerifiedPdfMetadata.DEPOSIT_PDF_URL.equals(document.getCanonicalUrl())) {
+        if (VerifiedPdfMetadata.DEPOSIT_PDF_URL.equals(document.getCanonicalUrl())) {
             throw new IllegalArgumentException("Existing reviewed document uses its existing selector");
         }
         String normalized = document.getNormalizedContent();

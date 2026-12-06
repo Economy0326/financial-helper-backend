@@ -165,8 +165,6 @@ public class SourceIngestionService {
                 ));
         SourceIngestionData.Parsed parsed = parser.parse(snapshot, fetched);
 
-        OfficialInformationClaimSelector.validateFetchedCandidate(snapshot, parsed);
-
         // 새로운 write transaction 안에서 SourceRegistry를 다시 확인하고 저장
         return sourceDocumentWriter
                 .saveIfCurrent(

@@ -147,7 +147,7 @@ class OfficialSourceVerificationServiceTest {
 
     @Test void matchingSyntheticLawBytesStillRequireLegalVersionVerification() throws Exception {
         String key = "law-financial-consumer-protection-19";
-        String url = OfficialInformationClaimSelector.officialUrl(key);
+        String url = "https://www.law.go.kr/fixture";
         byte[] bytes;
         try (var input = getClass().getResourceAsStream("/official/extraction/synthetic-law-article-19.html")) {
             if (input == null) throw new IllegalStateException("Fixture missing");
@@ -159,7 +159,7 @@ class OfficialSourceVerificationServiceTest {
         assertThat(result.result()).isEqualTo("RAW_BYTES_MATCH");
         assertThat(result.legalVersionVerificationRequired()).isTrue();
         assertThat(result.supersedingGuidanceUnknown()).isTrue();
-        assertThat(result.sourceIdentityVerified()).isTrue();
+        assertThat(result.sourceIdentityVerified()).isFalse();
     }
 
     @Test void timeoutAndHttpFailureAreNotMatches() {

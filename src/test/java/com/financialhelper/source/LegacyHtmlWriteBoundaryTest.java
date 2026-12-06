@@ -10,12 +10,6 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class LegacyHtmlWriteBoundaryTest {
-    @Test void seededLegacyHtmlRemainsDistinctFromNewGenericSources() {
-        assertThat(LegacyHtmlSourcePolicy.allowsLegacyPath(UUID.fromString("20000000-0000-0000-0000-000000000104"), "kb-card-compensation-process")).isTrue();
-        assertThat(LegacyHtmlSourcePolicy.allowsLegacyPath(UUID.randomUUID(), "kb-card-compensation-process")).isFalse();
-        assertThat(LegacyHtmlSourcePolicy.allowsLegacyPath(UUID.randomUUID(), "new-official-source")).isFalse();
-    }
-
     @Test void legacyHtmlCannotReachFetcherOrWriter() {
         var registry = mock(SourceRegistry.class);
         var registries = mock(SourceRegistryRepository.class);

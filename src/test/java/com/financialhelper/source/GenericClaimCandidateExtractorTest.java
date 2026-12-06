@@ -147,12 +147,7 @@ class GenericClaimCandidateExtractorTest {
         assertThat(extractor.extractNewDocument(document("카드 안내\n카드 분실은 공식 채널에 신고해야 합니다."))).hasSize(1);
     }
 
-    @Test void existingSevenDocumentRoutesAndDamagedContentAreRejected() {
-        for (String key : OfficialInformationClaimSelector.sourceKeys()) {
-            SourceDocument doc = document("금융 안내\n금융 상품의 조건을 확인해야 합니다.");
-            when(doc.getSourceRegistry().getSourceKey()).thenReturn(key);
-            assertThatThrownBy(() -> extractor.extractNewDocument(doc)).isInstanceOf(IllegalArgumentException.class);
-        }
+    @Test void reviewedDepositAndDamagedContentAreRejected() {
         SourceDocument deposit = document("예금 안내\n예금 보호 조건을 확인해야 합니다.");
         when(deposit.getCanonicalUrl()).thenReturn(VerifiedPdfMetadata.DEPOSIT_PDF_URL);
         assertThatThrownBy(() -> extractor.extractNewDocument(deposit)).isInstanceOf(IllegalArgumentException.class);

@@ -95,7 +95,6 @@ public class OfficialSourceVerificationService {
                     .findFirst().orElseThrow(() -> new SourceIngestionException(
                             "SOURCE_TYPE_UNSUPPORTED", "Source parser is unavailable"));
             SourceIngestionData.Parsed parsed = parser.parse(snapshot, fetched);
-            OfficialInformationClaimSelector.validateFetchedCandidate(snapshot, parsed);
             String observedText = parsed.contentSha256();
             if (textRegistration && snapshot.acquisitionType() == SourceAcquisitionType.HTML) {
                 try (var input = new java.io.ByteArrayInputStream(fetched.originalContent())) {
@@ -135,9 +134,8 @@ public class OfficialSourceVerificationService {
                     && storedText.equals(observedText)) result = "HTML_NORMALIZED_MATCH_RAW_CHANGED_REVIEW_REQUIRED";
             else result = "CONTENT_CHANGED_REVIEW_REQUIRED";
             boolean identityVerified = "RAW_BYTES_MATCH".equals(result)
-                    && (OfficialInformationClaimSelector.supports(sourceKey)
-                    || snapshot.acquisitionType() == SourceAcquisitionType.PDF
-                    && VerifiedPdfMetadata.forFetched(snapshot, fetched, parsed.rawSha256()).isPresent());
+                    && snapshot.acquisitionType() == SourceAcquisitionType.PDF
+                    && VerifiedPdfMetadata.forFetched(snapshot, fetched, parsed.rawSha256()).isPresent();
             return new Result(documentId, version, storedRaw, snapshot.canonicalUrl(), fetched.resolvedUrl(),
                     fetched.retrievedAt(), fetched.httpStatus(), true, parsed.rawSha256(), observedText,
                     snapshot.acquisitionType() == SourceAcquisitionType.PDF ? "PDF_RAW_SHA256" : "HTML_RAW_AND_NORMALIZED_SHA256",

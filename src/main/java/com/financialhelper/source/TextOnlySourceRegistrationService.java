@@ -8,20 +8,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Propagation;
 
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
-import java.util.List;
 import java.util.UUID;
 
-/** Registers reviewer-supplied HTML as text only; no network access or implicit publication approval. */
+/** Resolves registered HTML sources and fetches their content for review. */
 @Service
 public class TextOnlySourceRegistrationService {
     private final SourceRegistryRepository registries;
     private final SourceDocumentRepository documents;
-    private final SourceDocumentWriter writer;
-    private final DocumentClaimReviewerService reviewer;
     private final JdbcTemplate jdbc;
     private final OfficialSourceDomainRepository domains;
     private final SourceContentFetcher fetcher;
@@ -29,11 +23,11 @@ public class TextOnlySourceRegistrationService {
     private final SourceUrlPolicy urlPolicy;
 
     public TextOnlySourceRegistrationService(SourceRegistryRepository registries, SourceDocumentRepository documents,
-            SourceDocumentWriter writer, DocumentClaimReviewerService reviewer, JdbcTemplate jdbc,
+            JdbcTemplate jdbc,
             OfficialSourceDomainRepository domains,
             @org.springframework.beans.factory.annotation.Qualifier("pinnedOfficialSourceContentFetcher") SourceContentFetcher fetcher,
             HtmlSourceDocumentParser parser, SourceUrlPolicy urlPolicy) {
-        this.registries = registries; this.documents = documents; this.writer = writer; this.reviewer = reviewer; this.jdbc = jdbc;
+        this.registries = registries; this.documents = documents; this.jdbc = jdbc;
         this.domains = domains; this.fetcher = fetcher; this.parser = parser; this.urlPolicy = urlPolicy;
     }
 
@@ -51,8 +45,8 @@ public class TextOnlySourceRegistrationService {
         catch (SourceIngestionException invalid) { throw failure(invalid.getCode()); }
         if ("korea.kr".equals(normalizedDomain) && !KoreaPolicyNews.allowed(java.net.URI.create(canonical)))
             throw failure("SOURCE_URL_NOT_ALLOWED");
-        var rows = jdbc.query("SELECT id,enabled,acquisition_type,source_key,official_domain,canonical_url FROM source_registry WHERE lower(official_domain)=?",
-                (rs, n) -> new RegistryRow(rs.getObject(1, UUID.class), rs.getBoolean(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6)), normalizedDomain)
+        var rows = jdbc.query("SELECT id,enabled,acquisition_type,official_domain,canonical_url FROM source_registry WHERE lower(official_domain)=?",
+                (rs, n) -> new RegistryRow(rs.getObject(1, UUID.class), rs.getBoolean(2), rs.getString(3), rs.getString(4), rs.getString(5)), normalizedDomain)
                 .stream().filter(row -> {
                     try { return canonical.equals(urlPolicy.normalizeRegisteredUrl(row.url(), normalizedDomain).toASCIIString()); }
                     catch (SourceIngestionException invalid) { return false; }
@@ -63,18 +57,17 @@ public class TextOnlySourceRegistrationService {
                     INSERT INTO source_registry(id,source_key,organization_name,official_domain,canonical_url,acquisition_type)
                     VALUES (?,?,?,?,?,'HTML') ON CONFLICT (canonical_url) DO NOTHING
                     """, id, "review-document-" + id.toString().replace("-", ""), organizations.getFirst(), normalizedDomain, canonical);
-            rows = jdbc.query("SELECT id,enabled,acquisition_type,source_key,official_domain,canonical_url FROM source_registry WHERE canonical_url=?",
-                    (rs, n) -> new RegistryRow(rs.getObject(1, UUID.class), rs.getBoolean(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6)), canonical);
+            rows = jdbc.query("SELECT id,enabled,acquisition_type,official_domain,canonical_url FROM source_registry WHERE canonical_url=?",
+                    (rs, n) -> new RegistryRow(rs.getObject(1, UUID.class), rs.getBoolean(2), rs.getString(3), rs.getString(4), rs.getString(5)), canonical);
         }
         if (rows.size() != 1 || !rows.getFirst().enabled() || !"HTML".equals(rows.getFirst().type())
-                || !normalizedDomain.equalsIgnoreCase(rows.getFirst().domain())
-                || LegacyHtmlSourcePolicy.allowsLegacyPath(rows.getFirst().id(), rows.getFirst().key())) throw failure("SOURCE_TEXT_REGISTRY_INVALID");
+                || !normalizedDomain.equalsIgnoreCase(rows.getFirst().domain())) throw failure("SOURCE_TEXT_REGISTRY_INVALID");
         var source = rows.getFirst();
         var active = documents.findBySourceRegistry_IdAndStatus(source.id(), SourceDocumentStatus.ACTIVE).orElse(null);
         return new RegistryCandidate(source.id(), canonical, organizations.getFirst(), active == null ? null : active.getId());
     }
 
-    private record RegistryRow(UUID id, boolean enabled, String type, String key, String domain, String url) {}
+    private record RegistryRow(UUID id, boolean enabled, String type, String domain, String url) {}
     public record RegistryCandidate(UUID registryId, String officialUrl, String organization, UUID documentId) {}
 
     /** Fetch only a registered URL, without holding a database transaction over HTTPS. */
@@ -119,22 +112,6 @@ public class TextOnlySourceRegistrationService {
         } catch (java.io.IOException invalid) { throw failure("SOURCE_TEXT_EXTRACTION_INCOMPLETE"); }
     }
 
-    /** Verify registry identity under lock before saving or preparing any claims. */
-    @Transactional
-    public Result registerFetched(FetchedRegistration fetched, String basisUrl, String reason,
-            boolean privacyReviewed, boolean thirdPartyReviewed, boolean storageApproved) {
-        var registry = registries.findForUpdateById(fetched.snapshot().sourceRegistryId()).orElseThrow(() -> failure("SOURCE_NOT_FOUND"));
-        if (!registry.isEnabled() || !fetched.snapshot().equals(SourceIngestionData.Snapshot.from(registry))
-                || !domains.existsByDomainAndEnabledTrue(registry.getOfficialDomain())) throw failure("SOURCE_REGISTRY_CHANGED");
-        var result = register(registry.getId(), fetched.html(), fetched.title(), fetched.publishedAt(), basisUrl,
-                reason, privacyReviewed, thirdPartyReviewed, storageApproved);
-        var candidates = reviewer.claims(result.documentId(), result.storedTextSha256());
-        if (candidates.isEmpty() || candidates.stream().allMatch(DocumentClaimReviewerService.Claim::hold))
-            throw failure("SOURCE_TEXT_NO_REVIEWABLE_CLAIMS");
-        return new Result(result.documentId(), result.documentVersion(), result.outcome(), result.storedTextSha256(),
-                "FETCHED_FROM_REGISTERED_SOURCE", result.contentReview());
-    }
-
     public record FetchedRegistration(SourceIngestionData.Snapshot snapshot, String html, String title, LocalDate publishedAt) {}
     public record CandidateMetadata(String title, LocalDate publishedAt, String officialUrl, String usageStatus, String licenseType, String previewSha256) {}
 
@@ -172,60 +149,6 @@ public class TextOnlySourceRegistrationService {
         }
         if (selector == null || selector.isBlank() || dom.select(selector).size() != 1) throw failure("SOURCE_TEXT_SELECTOR_AMBIGUOUS");
         return new StructuredTablePreview().extract(dom.selectFirst(selector));
-    }
-
-    @Transactional
-    public Result register(UUID registryId, String html, String title, LocalDate publishedAt, String basisUrl,
-                           String reason, boolean privacyReviewed, boolean thirdPartyReviewed, boolean storageApproved) {
-        UUID account = SourceReviewerService.requireReviewer(jdbc);
-        if (!privacyReviewed || !thirdPartyReviewed || !storageApproved || title == null || title.isBlank()
-                || title.length() > 500 || html == null || html.isBlank() || html.length() > 2_000_000)
-            throw failure("SOURCE_TEXT_REVIEW_REQUIRED");
-        var registry = registries.findForUpdateById(registryId).orElseThrow(() -> failure("SOURCE_NOT_FOUND"));
-        if (!registry.isEnabled() || registry.getAcquisitionType() != SourceAcquisitionType.HTML
-                || LegacyHtmlSourcePolicy.allowsLegacyPath(registry.getId(), registry.getSourceKey())
-                || (!("fsc.go.kr".equalsIgnoreCase(registry.getOfficialDomain()) || "korea.kr".equalsIgnoreCase(registry.getOfficialDomain()))
-                    && (registry.getContentSelector() == null || registry.getContentSelector().isBlank())))
-            throw failure("SOURCE_TEXT_REGISTRY_INVALID");
-        var prepared = extractRegistrationText(registry, html);
-        String bodySelector = prepared.selector();
-        boolean structured = prepared.structured();
-        String content = prepared.content();
-        var previous = documents.findBySourceRegistry_IdAndStatus(registryId, SourceDocumentStatus.ACTIVE).orElse(null);
-        if (previous != null && Boolean.FALSE.equals(jdbc.queryForObject(
-                "SELECT EXISTS (SELECT 1 FROM source_text_registration WHERE source_document_id=?)", Boolean.class, previous.getId())))
-            throw failure("SOURCE_TEXT_LEGACY_VERSION_REVIEW_REQUIRED");
-        if (previous != null) {
-            var rights = reviewer.usageReviews(previous.getId(), previous.getRawSha256());
-            if (rights.isEmpty() || !"ALLOWED".equals(rights.getFirst().decision())
-                    || !List.of(rights.getFirst().allowedScope().split(",")).contains("STORE"))
-                throw failure("SOURCE_TEXT_REVIEW_REQUIRED");
-        }
-        byte[] storedBytes = content.getBytes(StandardCharsets.UTF_8);
-        String storedHash = SourceHashing.sha256(storedBytes);
-        if (previous != null && previous.getContentSha256().equals(storedHash)
-                && (!previous.getTitle().equals(title.strip()) || !java.util.Objects.equals(previous.getPublishedAt(), publishedAt)))
-            throw failure("SOURCE_TEXT_METADATA_REVIEW_REQUIRED");
-        var parsed = new SourceIngestionData.Parsed(registry.getCanonicalUrl(), title.strip(), publishedAt,
-                OffsetDateTime.now(ZoneOffset.UTC), "text/plain;charset=UTF-8", null, null,
-                storedHash, storedHash, storedBytes, content);
-        SourceIngestionResult result = writer.saveIfCurrent(SourceIngestionData.Snapshot.from(registry), parsed);
-        documents.flush();
-        SourceDocument document = documents.findBySourceRegistry_IdAndStatus(registryId, SourceDocumentStatus.ACTIVE).orElseThrow();
-        var existing = jdbc.query("SELECT usage_review_id FROM source_text_registration WHERE source_document_id=?",
-                (rs,n) -> rs.getObject(1, UUID.class), document.getId());
-        if (existing.isEmpty()) {
-            var usage = reviewer.decideUsage(document.getId(), storedHash, document.getDocumentVersion(), basisUrl,
-                    List.of("STORE", "EXTRACT", "REVIEW"), true, true, "ALLOWED", reason, null);
-            jdbc.update("""
-                INSERT INTO source_text_registration(source_document_id,submitted_html_sha256,extraction_selector,
-                    extraction_version,usage_review_id,document_version,stored_text_sha256,registered_by) VALUES (?,?,?,?,?,?,?,?)
-                """, document.getId(), SourceHashing.sha256(html.getBytes(StandardCharsets.UTF_8)), bodySelector,
-                    structured ? "review-only-html-structured-v2" : "review-only-html-v1", usage.id(), document.getDocumentVersion(), storedHash, account);
-        }
-        reviewer.prepare(document.getId(), storedHash);
-        return new Result(document.getId(), document.getDocumentVersion(), result.outcome().name(), storedHash,
-                "SUBMITTED_HTML_UNVERIFIED", "CONTENT_REVIEW_REQUIRED");
     }
 
     static PreparedText extractRegistrationText(SourceRegistry registry, String html) {
@@ -336,6 +259,5 @@ public class TextOnlySourceRegistrationService {
     }
 
     private static SourceReviewException failure(String code) { return new SourceReviewException(HttpStatus.CONFLICT, code); }
-    public record Result(UUID documentId, int documentVersion, String outcome, String storedTextSha256,
-                         String sourceVerification, String contentReview) {}
+
 }
