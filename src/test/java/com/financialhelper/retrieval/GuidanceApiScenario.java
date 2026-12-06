@@ -228,8 +228,16 @@ final class GuidanceApiScenario {
         var second=call(null,"official-documents?page=1",null).body();
         check(first.get("documents").size()==10 && first.get("hasNext").asBoolean() && !second.get("documents").isEmpty(),"10 per page");
         var unique=new HashSet<String>();
-        for(var page:List.of(first,second)) for(var doc:page.get("documents"))
-            check(unique.add(doc.get("url").asString()) && doc.size()==5,"current versions only");
+        var publicFields=Set.of("id","title","organization","published","lastChecked","url");
+        for(var page:List.of(first,second)) for(var doc:page.get("documents")) {
+            check(unique.add(doc.get("url").asString()) && publicFields.equals(Set.copyOf(doc.propertyNames())),
+                    "unique public documents, only catalog fields");
+            var checked=db.queryForObject("""
+                    select (last_checked_at at time zone 'Asia/Seoul')::date from source_document
+                    where id=? and status='ACTIVE'
+                    """,java.time.LocalDate.class,UUID.fromString(doc.get("id").asString()));
+            check(checked!=null && checked.toString().equals(doc.get("lastChecked").asString()),"current version and source check date");
+        }
         var filter=java.net.URLEncoder.encode("솔다리",java.nio.charset.StandardCharsets.UTF_8);
         var filtered=call(null,"official-documents?title="+filter,null).body().get("documents");
         check(filtered.size()==1 && filtered.get(0).get("title").asString().contains("솔다리"),"literal title search");

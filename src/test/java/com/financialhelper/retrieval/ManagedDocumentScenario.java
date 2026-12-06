@@ -31,6 +31,7 @@ public class ManagedDocumentScenario {
     private final UUID account;
     private final AtomicInteger fetched;
     private final ManagedDocumentService management;
+    private final int kurePort;
     private final DocumentRagEvidence evidence;
     private final DocumentHybridSearch search;
     private static final AtomicInteger revision=new AtomicInteger();
@@ -68,6 +69,7 @@ public class ManagedDocumentScenario {
     ManagedDocumentScenario(ApplicationContext app,AtomicInteger fetched) throws Exception {
         this.fetched=fetched;
         management=app.getBean(ManagedDocumentService.class);
+        kurePort=URI.create(app.getBean(KureRuntimeProperties.class).endpoint()).getPort();
         evidence=app.getBean(DocumentRagEvidence.class);
         search=app.getBean(DocumentHybridSearch.class);
         db=app.getBean(JdbcTemplate.class);
@@ -143,6 +145,10 @@ public class ManagedDocumentScenario {
         var references=evidence.read(passages).stream().map(evidence::reference).toList();
         check(!references.isEmpty() && evidence.current(references),"synthetic evidence valid before hold");
         var firstIndex=index();
+        if (Boolean.getBoolean("fixture.audit.transactions")) {
+            IndexTransactionProbe.run(db,management,UUID.fromString(id),account,row().get("revision").asLong(),kurePort);
+            firstIndex=index();
+        }
         due();
         int count=fetched.get();
         management.checkDaily();
