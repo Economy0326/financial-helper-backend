@@ -502,30 +502,12 @@ class CandidateDecisionIntegrationTest {
             return new com.financialhelper.retrieval.KureRuntimeClient.KureRuntimeQueryResult(request.generationId(), java.util.List.of());
         }).when(kure).query(org.mockito.ArgumentMatchers.any());
         String userSnapshotPath = "/api/v1/information-evidence-snapshots";
-        String userQuestion = "{\"question\":\"신규\"}";
-        mvc.perform(post(userSnapshotPath).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(userQuestion))
-                .andExpect(status().isOk())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.snapshotId").doesNotExist());
-        mvc.perform(post(userSnapshotPath).cookie(cookie).contentType(MediaType.APPLICATION_JSON).content(userQuestion))
-                .andExpect(status().isForbidden());
-        mvc.perform(post(userSnapshotPath).cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"question\":\"test@example.invalid\"}"))
-                .andExpect(status().isBadRequest());
-        mvc.perform(post(userSnapshotPath).cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"question\":\"" + "가".repeat(1001) + "\"}"))
-                .andExpect(status().isPayloadTooLarge());
-        Long beforeNoMatch = jdbc.queryForObject("SELECT count(*) FROM document_claim_snapshot WHERE account_id=?", Long.class, login.account().getId());
-        mvc.perform(post(userSnapshotPath).cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"question\":\"존재하지않는합성단어\"}"))
-                .andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status").value("NO_MATCH"))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.evidence.length()").value(0));
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM document_claim_snapshot WHERE account_id=?", Long.class, login.account().getId())).isEqualTo(beforeNoMatch);
-        String snapshotJson = mvc.perform(post(userSnapshotPath).cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content(userQuestion)).andExpect(status().isOk())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status").value("READY_CANDIDATES"))
+        var saved = HistoricalClaimReport.seed(jdbc, login.account().getId(), activated, "신규", genericId);
+        UUID snapshotId = saved.snapshot();
+        String snapshotJson = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
+                        userSnapshotPath + "/" + snapshotId).cookie(cookie)).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         var snapshotTree = tools.jackson.databind.json.JsonMapper.builder().build().readTree(snapshotJson);
-        UUID snapshotId = UUID.fromString(snapshotTree.get("snapshotId").asString());
         String explanationPath = userSnapshotPath + "/" + snapshotId + "/explanation";
         String explanationRequest = "{\"requestId\":\"" + UUID.randomUUID() + "\",\"question\":\"신규\"}";
         mvc.perform(post(explanationPath).contentType(MediaType.APPLICATION_JSON).content(explanationRequest).with(csrf()))
@@ -533,37 +515,10 @@ class CandidateDecisionIntegrationTest {
         mvc.perform(post(explanationPath).contentType(MediaType.APPLICATION_JSON).content(explanationRequest).cookie(cookie)).andExpect(status().isForbidden());
         mvc.perform(post(explanationPath).contentType(MediaType.APPLICATION_JSON).content(explanationRequest).cookie(cookie).with(csrf()))
                 .andExpect(status().isForbidden());
-        String createReportPath = userSnapshotPath + "/" + snapshotId + "/report";
-        mvc.perform(post(createReportPath).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(userQuestion))
-                .andExpect(result -> assertThat(result.getResponse().getStatus()).isIn(401, 403));
-        mvc.perform(post(createReportPath).cookie(cookie).contentType(MediaType.APPLICATION_JSON).content(userQuestion))
-                .andExpect(status().isForbidden());
-        mvc.perform(post(createReportPath).cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"question\":\"test@example.invalid\"}")) .andExpect(status().isBadRequest());
-        mvc.perform(post(createReportPath).cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"question\":\"다른 질문\"}")).andExpect(status().isConflict());
-        String questionBeforeRollback = jdbc.queryForObject("SELECT question FROM document_claim_snapshot WHERE id=?", String.class, snapshotId);
-        Long reportsBeforeRollback = jdbc.queryForObject("SELECT count(*) FROM document_claim_report WHERE snapshot_id=?", Long.class, snapshotId);
-        new org.springframework.transaction.support.TransactionTemplate(transactionManager).executeWithoutResult(transaction -> {
-            try {
-                mvc.perform(post(createReportPath).cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content(userQuestion)).andExpect(status().isOk());
-            } catch (Exception exception) {
-                throw new IllegalStateException(exception);
-            }
-            assertThat(jdbc.queryForObject("SELECT count(*) FROM document_claim_report WHERE snapshot_id=?", Long.class, snapshotId))
-                    .isEqualTo(reportsBeforeRollback + 1);
-            transaction.setRollbackOnly();
-        });
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM document_claim_report WHERE snapshot_id=?", Long.class, snapshotId))
-                .isEqualTo(reportsBeforeRollback);
-        assertThat(jdbc.queryForObject("SELECT question FROM document_claim_snapshot WHERE id=?", String.class, snapshotId))
-                .isEqualTo(questionBeforeRollback);
-        String reportJson = mvc.perform(post(createReportPath).cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content(userQuestion)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        var reportTree = tools.jackson.databind.json.JsonMapper.builder().build().readTree(reportJson);
-        UUID reportId = UUID.fromString(reportTree.get("reportId").asString());
+        UUID reportId = saved.report();
         String reportPath = userSnapshotPath + "/reports/" + reportId;
+        String reportJson = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(reportPath)
+                .cookie(cookie)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertThat(reportJson).contains("CONDITION", "EXCEPTION", "NOT_VERIFIED", "2025-01-01", "신규");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM document_claim_report WHERE id=? AND snapshot_id=? AND account_id=?",
                 Long.class, reportId, snapshotId, login.account().getId())).isEqualTo(1);
@@ -639,6 +594,9 @@ class CandidateDecisionIntegrationTest {
         assertThat(genericPassage.currentApplicability()).isEqualTo("NOT_VERIFIED");
         UUID allowedAgainId = jdbc.queryForObject("SELECT id FROM source_document_usage_review WHERE previous_review_id=?", UUID.class, holdId);
         var ordinaryUser = sessions.createSession(AccountProvider.NAVER, "ui-ordinary-" + UUID.randomUUID(), "fixture");
+        if ("true".equals(System.getenv("FH_UI_E2E"))) {
+            HistoricalClaimReport.seed(jdbc, ordinaryUser.account().getId(), activated, "브라우저 확인용 기록", genericId);
+        }
         Process ui = startUiTest(ordinaryUser.rawToken(), null, null);
         String revokeAfterActivation = """
                 {"expectedRawSha256":"%s","documentVersion":1,"basisUrl":"%s","scopes":[],

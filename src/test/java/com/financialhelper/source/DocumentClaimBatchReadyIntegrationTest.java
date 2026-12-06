@@ -109,6 +109,9 @@ class DocumentClaimBatchReadyIntegrationTest {
         run(cookie, generation, "activate", 204);
         assertThat(reviewer.evaluateEligibility(loan.document(), loan.candidate(), loan.hash(), "EXTERNAL_AI").eligible()).isTrue();
         var user = sessions.createSession(AccountProvider.NAVER, "user-" + UUID.randomUUID(), "fixture");
+        HistoricalClaimReport.seed(jdbc, user.account().getId(), generation, "삭제할 합성 기록", loan.candidate());
+        HistoricalClaimReport.seed(jdbc, user.account().getId(), generation, "합성 대출 신청", loan.candidate());
+        HistoricalClaimReport.seed(jdbc, user.account().getId(), generation, "대출과 예금 차이는 무엇인가요?", loan.candidate(), deposit.candidate());
         UUID inheritedDocument = comparisonDocument(cookie, false, "", "");
         restoreBrowserCsrf();
         DocumentEvidenceBrowser.run(httpPort, browserPort, user.rawToken(), other.rawToken(), editor.rawToken(), comparisonId, inheritedDocument, () -> {
@@ -268,18 +271,8 @@ class DocumentClaimBatchReadyIntegrationTest {
         assertThat(counts).hasSize(1);
         var json = tools.jackson.databind.json.JsonMapper.builder().build();
         String reportQuestion = "대출과 예금 차이는 무엇인가요?";
-        String reportBody = json.writeValueAsString(java.util.Map.of("question",reportQuestion));
-        String snapJson = mvc.perform(post("/api/v1/information-evidence-snapshots").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(reportBody))
-                .andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.evidence.length()").value(2)).andReturn().getResponse().getContentAsString();
-        String multiSnapshot = json.readTree(snapJson).get("snapshotId").asString();
-        UUID snapshotId = UUID.fromString(multiSnapshot);
-        assertThat(jdbc.queryForObject("SELECT question FROM document_claim_snapshot WHERE id=?", String.class, snapshotId))
-                .startsWith("sha256:").doesNotContain(reportQuestion);
-        String wrongQuestion = json.writeValueAsString(java.util.Map.of("question", "다른 합성 질문"));
-        mvc.perform(post("/api/v1/information-evidence-snapshots/"+multiSnapshot+"/report").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(wrongQuestion)).andExpect(status().isConflict());
-        String savedJson = mvc.perform(post("/api/v1/information-evidence-snapshots/"+multiSnapshot+"/report").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(reportBody)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        assertThat(jdbc.queryForObject("SELECT question FROM document_claim_snapshot WHERE id=?", String.class, snapshotId)).isEqualTo(reportQuestion);
-        String multiReport = json.readTree(savedJson).get("reportId").asString();
+        String multiReport = HistoricalClaimReport.seed(jdbc, login.account().getId(), generation, reportQuestion,
+                first.candidate(), second.candidate()).report().toString();
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/source-review/document-claims/"+first.document()+"/change-status")).andExpect(status().isForbidden());
         String currentHash = jdbc.queryForObject("SELECT content_sha256 FROM source_document WHERE id=?", String.class, first.document());
         var unchanged = new OfficialSourceVerificationService.Result(first.document(), 1, first.hash(), "official", "official", OffsetDateTime.now(), 200, true, first.hash(), currentHash, "test", "HTML_NORMALIZED_MATCH_RAW_CHANGED_REVIEW_REQUIRED", false, true, false);
@@ -322,26 +315,6 @@ class DocumentClaimBatchReadyIntegrationTest {
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/information-evidence-snapshots/reports/"+multiReport).cookie(otherCookie)).andExpect(status().isNotFound());
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/v1/information-evidence-snapshots/reports/"+multiReport).cookie(otherCookie).with(csrf())).andExpect(status().isNotFound());
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/information-evidence-snapshots/reports").cookie(cookie)).andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].reportId").value(multiReport));
-        var clarificationJson = mvc.perform(post("/api/v1/information-evidence-snapshots").with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"question\":\"합성\"}"))
-                .andExpect(status().isOk())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status").value("NEEDS_CLARIFICATION"))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.evidence").isEmpty())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.options[0].label").isNotEmpty())
-                .andReturn().getResponse().getContentAsString();
-        var clarificationMapper = tools.jackson.databind.json.JsonMapper.builder().build();
-        var selected = clarificationMapper.readTree(clarificationJson).get("options").get(0);
-        String selectedBody = clarificationMapper.writeValueAsString(java.util.Map.of("question", "합성", "selection",
-                java.util.Map.of("title", selected.get("title").asString())));
-        mvc.perform(post("/api/v1/information-evidence-snapshots").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(selectedBody))
-                .andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status").value("READY_CANDIDATES"));
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/information-evidence-snapshots/topics"))
-                .andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0]").isNotEmpty());
-        mvc.perform(post("/api/v1/information-evidence-snapshots").with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"question\":\"대출과 예금 차이는 무엇인가요?\"}"))
-                .andExpect(status().isOk())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status").value("READY_CANDIDATES"))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.evidence.length()").value(2));
         mvc.perform(post("/api/v1/information-evidence-snapshots/" + UUID.randomUUID() + "/explanation")
                         .cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"requestId\":\"" + UUID.randomUUID() + "\"}")).andExpect(status().isForbidden());
@@ -355,9 +328,7 @@ class DocumentClaimBatchReadyIntegrationTest {
         mvc.perform(post("/api/v1/information-evidence-snapshots").contentType(MediaType.APPLICATION_JSON).content(guestBody))
                 .andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/information-evidence-snapshots").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(guestBody))
-                .andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status").value("READY_CANDIDATES"))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.snapshotId").doesNotExist())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.evidence[0].claimId").value(first.candidate()));
+                .andExpect(status().isForbidden());
         assertThat(jdbc.queryForObject("SELECT count(*) FROM document_claim_snapshot", Long.class)).isEqualTo(beforeGuest);
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/information-evidence-snapshots/" + UUID.randomUUID()))
                 .andExpect(status().isForbidden());
@@ -370,17 +341,9 @@ class DocumentClaimBatchReadyIntegrationTest {
         UUID snapshot = null;
         UUID report = null;
         if (real) {
-            String question = "합성 대출 신청은 공식 채널에서 확인해야 합니다";
-            var mapper = tools.jackson.databind.json.JsonMapper.builder().build();
-            String body = mapper.writeValueAsString(java.util.Map.of("question", question));
-            String result = mvc.perform(post("/api/v1/information-evidence-snapshots").cookie(cookie).with(csrf())
-                    .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-            var evidence = mapper.readTree(result);
-            assertThat(evidence.get("status").asString()).isEqualTo("READY_CANDIDATES");
-            snapshot = UUID.fromString(evidence.get("snapshotId").asString());
-            String reportJson = mvc.perform(post("/api/v1/information-evidence-snapshots/" + snapshot + "/report").cookie(cookie).with(csrf())
-                    .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-            report = UUID.fromString(mapper.readTree(reportJson).get("reportId").asString());
+            var saved = HistoricalClaimReport.seed(jdbc, login.account().getId(), generation, "합성 대출 신청", first.candidate());
+            snapshot = saved.snapshot();
+            report = saved.report();
         }
         String path = "/api/v1/source-review/document-claims/" + first.document() + "/" + first.candidate();
         mvc.perform(post(path + "/withdraw").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
@@ -392,16 +355,11 @@ class DocumentClaimBatchReadyIntegrationTest {
         assertThat(corpus.readyChunks(generation)).extracting(RetrievalCorpusSnapshotService.EligibleChunk::sourceChunkId).doesNotContain(first.chunk()).contains(second.chunk());
         mvc.perform(post("/api/v1/source-review/document-claims/batch-ready/unchanged").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(unchangedBody))
                 .andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string("false"));
-        mvc.perform(post("/api/v1/information-evidence-snapshots").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(guestBody))
-                .andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status").value("NO_MATCH"));
         if (real) {
             mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/information-evidence-snapshots/" + snapshot).cookie(cookie))
                     .andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status").value("STALE"));
             mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/information-evidence-snapshots/reports/" + report).cookie(cookie))
                     .andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status").value("STALE"));
-            mvc.perform(post("/api/v1/information-evidence-snapshots").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"question\":\"합성 대출 신청은 공식 채널에서 확인해야 합니다\"}"))
-                    .andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status").value("NO_MATCH"));
         }
         UUID removal = prepare(cookie, first.document());
         run(cookie, removal, "build", 204); run(cookie, removal, "activate", 204);
@@ -422,10 +380,6 @@ class DocumentClaimBatchReadyIntegrationTest {
                     .andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status").value("STALE"));
             mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/information-evidence-snapshots/reports/" + report).cookie(cookie))
                     .andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status").value("STALE"));
-            mvc.perform(post("/api/v1/information-evidence-snapshots").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"question\":\"합성 대출 신청은 공식 채널에서 확인해야 합니다\"}"))
-                    .andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status").value("READY_CANDIDATES"))
-                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.evidence[0].claimId").value(first.candidate()));
         }
         // Coexisting extraction versions require an explicit selection and replace only this document.
         UUID legacyChunk = addLegacyClaim(cookie, first);

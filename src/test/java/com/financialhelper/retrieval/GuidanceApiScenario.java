@@ -63,6 +63,8 @@ final class GuidanceApiScenario {
     void emptyAndQuota() throws Exception {
         peer.respond(i -> { throw new AssertionError("empty corpus called model"); });
         var a=user();
+        retiredStarts(a);
+        historicalReportAccess(a);
         var key=UUID.randomUUID();
         var attempt=start(key);
         check(call(null,"guidance",attempt).code()==401 && call(null,"guidance/usage",null).code()==401,"anonymous guidance blocked");
@@ -111,6 +113,53 @@ final class GuidanceApiScenario {
                 .equals(Instant.parse("2026-11-30T15:00:00Z")),"Seoul boundary");
         peer.calls(0);
         System.out.println("VERIFIED public empty results, auth, CSRF, validation, atomic rollback, concurrent 3/5 and Seoul day");
+    }
+
+    private void historicalReportAccess(User owner) throws Exception {
+        var generation = UUID.randomUUID();
+        var snapshot = UUID.randomUUID();
+        var report = UUID.randomUUID();
+        db.update("""
+                insert into retrieval_generation(id,generation_key,representation_config_version,model_identifier,
+                    model_revision,tokenizer_identifier,tokenizer_revision,encoding_config_json,index_config_json,metadata_json)
+                values (?,?,'fixture','local','1','local','1','{}','{}','{}')
+                """, generation, generation.toString());
+        db.update("insert into document_claim_snapshot(id,account_id,retrieval_generation_id,question) values (?,?,?,?)",
+                snapshot, owner.id(), generation, "synthetic historical report");
+        db.update("insert into document_claim_report(id,account_id,snapshot_id) values (?,?,?)", report, owner.id(), snapshot);
+
+        String reports = "information-evidence-snapshots/reports";
+        String path = reports + "/" + report;
+        var list = call(owner, reports, null);
+        check(list.code() == 200 && list.body().size() == 1
+                && report.toString().equals(list.body().get(0).path("reportId").asText()), "historical owner list");
+        var detail = call(owner, path, null);
+        check(detail.code() == 200 && "STALE".equals(detail.body().path("status").asText())
+                && detail.body().path("evidence").isEmpty(), "historical stale detail");
+        var other = user();
+        check(call(other, path, null).code() == 404 && request(other, path, "DELETE", null).code() == 404,
+                "historical report owner isolation");
+        check(request(owner, path, "DELETE", null).code() == 204 && call(owner, path, null).code() == 404,
+                "historical owner deletion");
+        check(used(owner) == 0, "historical access preserves quota");
+        peer.calls(0);
+    }
+
+    private void retiredStarts(User owner) throws Exception {
+        String root = "information-evidence-snapshots";
+        peer.calls(0);
+        for (User viewer : Arrays.asList(null, owner)) {
+            for (String path : List.of("consultations", root, root + "/" + UUID.randomUUID() + "/report")) {
+                int code = call(viewer, path, Map.of("question", Q)).code();
+                check(code == 401 || code == 403, "retired start blocked");
+            }
+            int topics = call(viewer, root + "/topics", null).code();
+            check(topics == 401 || topics == 403, "retired topics blocked");
+        }
+        check(db.queryForObject("select (select count(*) from document_claim_snapshot) + " +
+                "(select count(*) from document_claim_report)", Long.class) == 0L
+                && used(owner) == 0, "retired requests have no side effects");
+        peer.calls(0);
     }
 
     void published(Runnable restrict,Runnable restore) throws Exception {

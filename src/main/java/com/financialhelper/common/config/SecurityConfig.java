@@ -114,10 +114,9 @@ public class SecurityConfig {
                     .authenticated()
                     .requestMatchers("/api/v1/source-review/**")
                     .authenticated()
-                    .requestMatchers(HttpMethod.POST, "/api/v1/information-evidence-snapshots")
-                    .permitAll()
-                    .requestMatchers(HttpMethod.GET, "/api/v1/information-evidence-snapshots/topics")
-                    .permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/v1/information-evidence-snapshots",
+                            "/api/v1/information-evidence-snapshots/*/report").denyAll()
+                    .requestMatchers(HttpMethod.GET, "/api/v1/information-evidence-snapshots/topics").denyAll()
                     .requestMatchers("/api/v1/information-evidence-snapshots/*/explanation",
                             "/api/v1/information-evidence-snapshots/explanation-quota")
                     .denyAll()

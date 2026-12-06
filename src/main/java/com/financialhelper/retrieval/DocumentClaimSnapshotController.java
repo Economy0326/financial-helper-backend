@@ -2,7 +2,6 @@ package com.financialhelper.retrieval;
 
 import com.financialhelper.consultation.ConsultationInputPrivacy;
 import com.financialhelper.account.AccountSessionService;
-import com.financialhelper.account.AccountAuthenticationException;
 import com.financialhelper.account.AccountProperties;
 import com.financialhelper.account.InputLimitException;
 import jakarta.validation.Valid;
@@ -23,7 +22,6 @@ public class DocumentClaimSnapshotController {
                                            AccountSessionService accounts, AccountProperties properties) {
         this.search = search; this.snapshots = snapshots; this.accounts = accounts; this.properties = properties;
     }
-    @PostMapping
     public DocumentClaimSnapshotService.Response search(@Valid @RequestBody Request request, HttpServletResponse response) {
         return search(request, response, null);
     }
@@ -88,11 +86,6 @@ public class DocumentClaimSnapshotController {
                 (System.nanoTime() - start) / 1_000_000);
         return output;
     }
-    @GetMapping("/topics")
-    public java.util.List<String> topics(HttpServletResponse response) {
-        response.setHeader("Cache-Control", "no-store");
-        return snapshots.topics();
-    }
     private void validateQuestion(String question) {
         if (question.length() > properties.limits().maxSituationCharacters()) {
             throw new InputLimitException("situation");
@@ -101,14 +94,6 @@ public class DocumentClaimSnapshotController {
     }
     @GetMapping("/{id}")
     public DocumentClaimSnapshotService.Response get(@PathVariable UUID id) { return snapshots.get(id); }
-    @PostMapping("/{id}/report")
-    public DocumentClaimSnapshotService.Report createReport(@PathVariable UUID id, @Valid @RequestBody Request request,
-                                                             HttpServletResponse response) {
-        accounts.currentAccountId().orElseThrow(AccountAuthenticationException::required);
-        validateQuestion(request.question());
-        response.setHeader("Cache-Control", "no-store");
-        return snapshots.createReport(id, request.question());
-    }
     @GetMapping("/reports/{id}")
     public DocumentClaimSnapshotService.Report report(@PathVariable UUID id, HttpServletResponse response) {
         response.setHeader("Cache-Control", "no-store");
