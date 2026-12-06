@@ -1,10 +1,8 @@
 package com.financialhelper.retrieval;
 
 import java.util.List;
-import java.util.UUID;
 
 public record OfficialSearchResponse(
-        UUID searchId,
         RetrievalStatus status,
         boolean degraded,
         List<String> missingFacts,

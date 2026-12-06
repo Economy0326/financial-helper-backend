@@ -4,38 +4,17 @@ import com.financialhelper.source.ActiveRetrievalGenerationPersistenceService;
 import com.financialhelper.source.RetrievalGeneration;
 import com.financialhelper.source.RetrievalGenerationStatus;
 import com.financialhelper.source.SourceChunk;
-import com.financialhelper.source.SourceChunkRepository;
-import com.financialhelper.source.SourceChunkReviewStatus;
-import com.financialhelper.source.SourceDocumentStatus;
-import com.financialhelper.source.RetrievalGenerationRepository;
-import com.financialhelper.account.Account;
-import com.financialhelper.account.AccountSessionService;
-import com.financialhelper.consultation.Consultation;
-import com.financialhelper.consultation.ConsultationRepository;
 
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
-
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 두 retrieval branch를 조정하고 검색 범위 candidate 경계를 담당한다.
@@ -50,114 +29,56 @@ public class OfficialSourceRetrievalService {
     private final RetrievalCorpusSnapshotService corpusSnapshot;
     private final SourceKeywordSearchService keywordSearch;
     private final KureRuntimeClient kureRuntime;
-    private final SourceChunkRepository sourceChunkRepository;
-    private final Map<UUID, SearchContext> legacyContexts = new ConcurrentHashMap<>();
-    private final PersistentSearchContextRepository persistentContextRepository;
-    private final ConsultationRepository consultationRepository;
-    private final AccountSessionService accountSessionService;
-    private final RetrievalGenerationRepository retrievalGenerationRepository;
-    private final JsonMapper jsonMapper;
-    private final java.time.Duration contextTtl;
 
     public OfficialSourceRetrievalService(
             ActiveRetrievalGenerationPersistenceService activeGeneration,
             RetrievalCorpusSnapshotService corpusSnapshot,
             SourceKeywordSearchService keywordSearch,
-            KureRuntimeClient kureRuntime,
-            SourceChunkRepository sourceChunkRepository
-    ) {
-        this(activeGeneration, corpusSnapshot, keywordSearch, kureRuntime,
-                sourceChunkRepository, null, null, null, null, null, java.time.Duration.ofMinutes(10));
-    }
-
-    @Autowired
-    public OfficialSourceRetrievalService(
-            ActiveRetrievalGenerationPersistenceService activeGeneration,
-            RetrievalCorpusSnapshotService corpusSnapshot,
-            SourceKeywordSearchService keywordSearch,
-            KureRuntimeClient kureRuntime,
-            SourceChunkRepository sourceChunkRepository,
-            PersistentSearchContextRepository persistentContextRepository,
-            ConsultationRepository consultationRepository,
-            AccountSessionService accountSessionService,
-            RetrievalGenerationRepository retrievalGenerationRepository,
-            JsonMapper jsonMapper,
-            @Value("${app.retrieval.search-context-ttl:PT10M}") java.time.Duration contextTtl
+            KureRuntimeClient kureRuntime
     ) {
         this.activeGeneration = activeGeneration;
         this.corpusSnapshot = corpusSnapshot;
         this.keywordSearch = keywordSearch;
         this.kureRuntime = kureRuntime;
-        this.sourceChunkRepository = sourceChunkRepository;
-        this.persistentContextRepository = persistentContextRepository;
-        this.consultationRepository = consultationRepository;
-        this.accountSessionService = accountSessionService;
-        this.retrievalGenerationRepository = retrievalGenerationRepository;
-        this.jsonMapper = jsonMapper;
-        this.contextTtl = contextTtl;
     }
 
-    public OfficialSearchResponse retrieve(OfficialSearchRequest request) {
-        return search(request);
-    }
-
-    public OfficialSearchResponse search(OfficialSearchRequest request) {
-        return searchInternal(request, true);
-    }
-
-    /** 상담 API에서 사용한다. 현재성 검증 전에는 검색 handle을 저장하지 않는다. */
     public OfficialSearchResponse searchCandidates(OfficialSearchRequest request) {
-        return searchInternal(request, false);
+        return searchInternal(request, null);
     }
 
-    /** Only the consultation information API uses the explicitly reviewed eligibility set. */
     public OfficialSearchResponse searchReviewedCandidates(OfficialSearchRequest request,
                                                             Set<UUID> reviewedChunkIds) {
         if (reviewedChunkIds == null) throw new IllegalArgumentException("reviewed chunks required");
-        return searchInternal(request, false, reviewedChunkIds);
+        return searchInternal(request, reviewedChunkIds);
     }
 
-    private OfficialSearchResponse searchInternal(OfficialSearchRequest request, boolean storeContext) {
-        return searchInternal(request, storeContext, null);
-    }
-
-    private OfficialSearchResponse searchInternal(OfficialSearchRequest request, boolean storeContext,
-                                                  Set<UUID> reviewedChunkIds) {
+    private OfficialSearchResponse searchInternal(OfficialSearchRequest request, Set<UUID> reviewedChunkIds) {
         if (request == null) {
             throw new IllegalArgumentException("request must not be null");
         }
-        UUID searchId = UUID.randomUUID();
         if (request.institution() == null && reviewedChunkIds == null) {
-            OfficialSearchResponse response = new OfficialSearchResponse(
-                    searchId, RetrievalStatus.NEEDS_CLARIFICATION, false,
+            return new OfficialSearchResponse(
+                    RetrievalStatus.NEEDS_CLARIFICATION, false,
                     List.of("INSTITUTION"), List.of(), List.of());
-            if (storeContext) remember(searchId, response, Map.of(), null, 0L, 0L);
-            return response;
         }
 
         RetrievalGeneration generation = activeGeneration.current().orElse(null);
         if (generation == null || generation.getStatus() != RetrievalGenerationStatus.READY) {
-            OfficialSearchResponse response = new OfficialSearchResponse(
-                    searchId, RetrievalStatus.NO_MATCH, false, List.of(),
+            return new OfficialSearchResponse(
+                    RetrievalStatus.NO_MATCH, false, List.of(),
                     List.of("NO_ACTIVE_READY_GENERATION"), List.of());
-            if (storeContext) remember(searchId, response, Map.of(), null, 0L, 0L);
-            return response;
         }
 
         if (isOutOfScopeCardRequest(request)) {
-            OfficialSearchResponse response = new OfficialSearchResponse(
-                    searchId, RetrievalStatus.NO_MATCH, false, List.of(),
+            return new OfficialSearchResponse(
+                    RetrievalStatus.NO_MATCH, false, List.of(),
                     List.of("CARD_SCOPE_OUT_OF_SCOPE"), List.of());
-            if (storeContext) remember(searchId, response, Map.of(), null, 0L, 0L);
-            return response;
         }
 
         if (request.scenario() != null && !isSupportedScenario(request.scenario())) {
-            OfficialSearchResponse response = new OfficialSearchResponse(
-                    searchId, RetrievalStatus.NO_MATCH, false, List.of(),
+            return new OfficialSearchResponse(
+                    RetrievalStatus.NO_MATCH, false, List.of(),
                     List.of("UNSUPPORTED_SCENARIO"), List.of());
-            if (storeContext) remember(searchId, response, Map.of(), null, 0L, 0L);
-            return response;
         }
 
         List<RetrievalCorpusSnapshotService.EligibleChunk> scopedCorpus = corpusSnapshot
@@ -176,11 +97,9 @@ public class OfficialSourceRetrievalService {
             List<String> gaps = temporalUnknown
                     ? List.of("TEMPORAL_APPLICABILITY_UNKNOWN")
                     : List.of("NO_APPROVED_READY_CORPUS_FOR_SCOPE");
-            OfficialSearchResponse response = new OfficialSearchResponse(
-                    searchId, RetrievalStatus.NO_MATCH, false, List.of(),
+            return new OfficialSearchResponse(
+                    RetrievalStatus.NO_MATCH, false, List.of(),
                     gaps, List.of());
-            if (storeContext) remember(searchId, response, Map.of(), null, 0L, 0L);
-            return response;
         }
 
         Map<UUID, RetrievalCorpusSnapshotService.EligibleChunk> eligible = new HashMap<>();
@@ -269,7 +188,6 @@ public class OfficialSourceRetrievalService {
             status = RetrievalStatus.FOUND;
         }
 
-        Map<UUID, OfficialEvidenceCandidate> candidateById = new HashMap<>();
         List<OfficialEvidenceCandidate> candidates = new ArrayList<>();
         UUID finalGeneration = activeGeneration.currentId().orElseThrow(UnknownRetrievalCandidateException::new);
         if (!generation.getId().equals(finalGeneration)) {
@@ -284,9 +202,8 @@ public class OfficialSourceRetrievalService {
                 continue;
             }
             RetrievalCorpusSnapshotService.EligibleChunk chunk = eligible.get(hit.sourceChunkId());
-            UUID candidateId = UUID.randomUUID();
             OfficialEvidenceCandidate candidate = new OfficialEvidenceCandidate(
-                    candidateId, chunk.sourceChunkId(), chunk.sourceDocumentId(), generation.getId(),
+                    chunk.sourceChunkId(), chunk.sourceDocumentId(), generation.getId(),
                     rank++, hit.semanticScore() == 0.0 ? null : hit.semanticScore(),
                     hit.keywordScore() == 0.0 ? null : hit.keywordScore(), hit.rrfScore(),
                     chunk.organizationName(), chunk.title(), chunk.documentVersion(),
@@ -295,16 +212,12 @@ public class OfficialSourceRetrievalService {
                     chunk.articleReference(), chunk.pageReference(), chunk.locator(),
                     chunk.canonicalUrl(), chunk.body(), chunk.publishedAt(),
                     chunk.documentClaim() ? "NOT_VERIFIED" : null);
-            candidateById.put(candidateId, candidate);
             candidates.add(candidate);
         }
         if (candidates.isEmpty() && status == RetrievalStatus.FOUND) {
             status = degraded ? RetrievalStatus.TEMPORARILY_UNAVAILABLE : RetrievalStatus.NO_MATCH;
             gaps.add("EVIDENCE_NO_LONGER_AVAILABLE");
         }
-        OfficialSearchResponse response = new OfficialSearchResponse(
-                searchId, status, degraded, List.of(), gaps, candidates);
-        if (storeContext) remember(searchId, response, candidateById, null, 0L, 0L);
         if (!candidates.isEmpty()) {
             Set<UUID> beforeReturn = corpusSnapshot.readyChunks(generation.getId(), candidates.stream().map(OfficialEvidenceCandidate::sourceChunkId).collect(java.util.stream.Collectors.toSet())).stream()
                     .map(RetrievalCorpusSnapshotService.EligibleChunk::sourceChunkId).collect(java.util.stream.Collectors.toSet());
@@ -316,82 +229,7 @@ public class OfficialSourceRetrievalService {
                 throw new UnknownRetrievalCandidateException();
             }
         }
-        return response;
-    }
-
-    /** 이 검색에서 발급한 candidate ID에 대해서만 확장 passage를 반환한다. */
-    @Transactional(readOnly = true)
-    public List<SourcePassage> getPassages(UUID searchId, Collection<UUID> candidateIds) {
-        if (searchId == null || candidateIds == null || candidateIds.isEmpty()) {
-            throw new IllegalArgumentException("searchId and candidateIds are required");
-        }
-        SearchContext context = loadContext(searchId, null);
-        return expand(context, candidateIds);
-    }
-
-    /** 공개 상담 flow에서 사용하는 소유권 인식 variant다. */
-    @Transactional(readOnly = true)
-    public List<SourcePassage> getPassages(UUID consultationId, UUID searchId,
-                                           Collection<UUID> candidateIds) {
-        if (consultationId == null) throw new IllegalArgumentException("consultationId is required");
-        SearchContext context = loadContext(searchId, consultationId);
-        return expand(context, candidateIds);
-    }
-
-    private List<SourcePassage> expand(SearchContext context, Collection<UUID> candidateIds) {
-        if (context == null || candidateIds == null || candidateIds.isEmpty()) {
-            throw new UnknownRetrievalCandidateException();
-        }
-        Set<UUID> requested = new HashSet<>(candidateIds);
-        if (requested.size() != candidateIds.size()
-                || !context.candidates.keySet().containsAll(requested)) {
-            throw new UnknownRetrievalCandidateException();
-        }
-        List<SourcePassage> passages = new ArrayList<>();
-        var active = activeGeneration.current().orElseThrow(UnknownRetrievalCandidateException::new);
-        boolean mixedGeneration = RetrievalGenerationIndexingPersistenceService.includesDocumentClaims(active.getMetadataJson());
-        Map<UUID, RetrievalCorpusSnapshotService.EligibleChunk> readyById = new HashMap<>();
-        corpusSnapshot.readyChunks(active.getId()).forEach(chunk -> readyById.put(chunk.sourceChunkId(), chunk));
-        Set<UUID> readyIds = readyById.keySet();
-        for (UUID candidateId : candidateIds) {
-            OfficialEvidenceCandidate candidate = context.candidates.get(candidateId);
-            if (!active.getId().equals(candidate.retrievalGenerationId()) || !readyIds.contains(candidate.sourceChunkId()))
-                throw new UnknownRetrievalCandidateException();
-            var current = readyById.get(candidate.sourceChunkId());
-            if (current.documentClaim() && (!current.sourceDocumentId().equals(candidate.sourceDocumentId())
-                    || current.documentVersion() != candidate.documentVersion()
-                    || !java.util.Objects.equals(current.body(), candidate.body())
-                    || !java.util.Objects.equals(current.locator(), candidate.locator())
-                    || !java.util.Objects.equals(current.canonicalUrl(), candidate.canonicalUrl())))
-                throw new UnknownRetrievalCandidateException();
-            Set<UUID> referencedIds = referencedChunkIds(candidate);
-            List<SourceChunk> chunks = sourceChunkRepository
-                    .findAllBySourceDocument_IdOrderBySequenceAsc(candidate.sourceDocumentId()).stream()
-                    .filter(chunk -> chunk.getReviewStatus() == SourceChunkReviewStatus.APPROVED)
-                    .filter(chunk -> chunk.getSourceDocument().getStatus() == SourceDocumentStatus.ACTIVE)
-                    .filter(chunk -> mixedGeneration ? readyIds.contains(chunk.getId()) : corpusSnapshot.mayExpand(chunk, readyIds))
-                    .filter(chunk -> sameExpansionUnit(chunk, candidate) || referencedIds.contains(chunk.getId()))
-                    .sorted(Comparator.comparingInt(SourceChunk::getSequence)).toList();
-            if (chunks.stream().noneMatch(chunk -> chunk.getId().equals(candidate.sourceChunkId()))) {
-                throw new UnknownRetrievalCandidateException();
-            }
-            String text = chunks.stream().map(SourceChunk::getBody)
-                    .reduce((left, right) -> left + "\n" + right).orElse(candidate.body());
-            passages.add(new SourcePassage(UUID.randomUUID(), candidateId, candidate.sourceDocumentId(),
-                    candidate.documentVersion(), chunks.stream().map(SourceChunk::getId).toList(), text,
-                    candidate.articleReference(), candidate.pageReference(), candidate.locator(), candidate.canonicalUrl(),
-                    current.documentClaim() ? current.publishedAt() : candidate.publishedAt(),
-                    current.documentClaim() ? "NOT_VERIFIED" : candidate.currentApplicability()));
-        }
-        UUID latest = activeGeneration.currentId().orElseThrow(UnknownRetrievalCandidateException::new);
-        if (!active.getId().equals(latest)) throw new UnknownRetrievalCandidateException();
-        Set<UUID> latestReady = corpusSnapshot.readyChunks(active.getId()).stream()
-                .map(RetrievalCorpusSnapshotService.EligibleChunk::sourceChunkId).collect(java.util.stream.Collectors.toSet());
-        if (candidateIds.stream().map(context.candidates::get).anyMatch(c -> !latestReady.contains(c.sourceChunkId())))
-            throw new UnknownRetrievalCandidateException();
-        if (!active.getId().equals(activeGeneration.currentId().orElse(null)))
-            throw new UnknownRetrievalCandidateException();
-        return List.copyOf(passages);
+        return new OfficialSearchResponse(status, degraded, List.of(), gaps, candidates);
     }
 
     private boolean matchesNonTemporalScope(
@@ -508,55 +346,6 @@ public class OfficialSourceRetrievalService {
                 || !incidentDate.isAfter(chunk.applicabilityEndDate()));
     }
 
-    private boolean sameExpansionUnit(SourceChunk chunk, OfficialEvidenceCandidate candidate) {
-        if (chunk.getId().equals(candidate.sourceChunkId())) {
-            return true;
-        }
-        boolean sameArticle = candidate.articleReference() != null
-                && candidate.articleReference().equals(chunk.getArticleReference());
-        boolean sameParent = candidate.parentSection() != null
-                && candidate.parentSection().equals(chunk.getParentSection());
-        // 상위 section chunk를 명시적 condition/exception chunk와 함께 유지한다.
-        // 확장은 하나의 immutable document version으로 제한하므로 다른 source의
-        // 비슷한 문구가 passage에 포함될 수 없다.
-        boolean heading = chunk.getArticleReference() == null;
-        boolean explicitConditionOrException = chunk.getBody() != null
-                && (chunk.getBody().contains("조건")
-                || chunk.getBody().contains("예외")
-                || chunk.getBody().contains("단서")
-                || chunk.getBody().contains("다만"));
-        return sameArticle || (sameParent && (heading || explicitConditionOrException));
-    }
-
-    /** 검토된 chunk metadata가 제공한 명시적 UUID link만 읽는다. */
-    private Set<UUID> referencedChunkIds(OfficialEvidenceCandidate candidate) {
-        if (candidate.representationMetadataJson() == null
-                || candidate.representationMetadataJson().isBlank()) {
-            return Set.of();
-        }
-        try {
-            JsonNode root = JsonMapper.builder().build()
-                    .readTree(candidate.representationMetadataJson());
-            JsonNode references = root == null ? null : root.get("referencedChunkIds");
-            if (references == null || !references.isArray()) {
-                return Set.of();
-            }
-            Set<UUID> result = new HashSet<>();
-            for (JsonNode reference : references) {
-                if (reference != null && reference.isString()) {
-                    try {
-                        result.add(UUID.fromString(reference.asString()));
-                    } catch (IllegalArgumentException ignored) {
-                        // 유효하지 않은 명시적 link는 무시하며 추론하지 않는다.
-                    }
-                }
-            }
-            return Set.copyOf(result);
-        } catch (RuntimeException ignored) {
-            return Set.of();
-        }
-    }
-
     private static String normalize(String value) {
         return value == null ? "" : value.toLowerCase().replaceAll("\\s+", "");
     }
@@ -567,106 +356,5 @@ public class OfficialSourceRetrievalService {
 
     private static boolean containsAny(String value, List<String> needles) {
         return needles.stream().anyMatch(needle -> contains(value, needle));
-    }
-
-    private void trimContexts() {
-        if (legacyContexts.size() <= 1000) {
-            return;
-        }
-        legacyContexts.entrySet().stream()
-                .sorted(Comparator.comparing(entry -> entry.getValue().createdAt))
-                .limit(legacyContexts.size() - 1000L)
-                .map(Map.Entry::getKey)
-                .forEach(legacyContexts::remove);
-    }
-
-    private void remember(UUID searchId, OfficialSearchResponse response,
-                          Map<UUID, OfficialEvidenceCandidate> candidates,
-                          UUID consultationId, long caseRevision, long answerRevision) {
-        if (persistentContextRepository == null || jsonMapper == null) {
-            legacyContexts.put(searchId, new SearchContext(response, candidates));
-            trimContexts();
-            return;
-        }
-        try {
-            Consultation consultation = consultationId == null || consultationRepository == null
-                    ? null : consultationRepository.findById(consultationId).orElse(null);
-            Account account = accountSessionService == null
-                    ? null : accountSessionService.currentAccount().orElse(null);
-            if (account == null && consultation != null) {
-                account = consultation.getAccount();
-            }
-            com.financialhelper.source.RetrievalGeneration generation = candidates.values().stream()
-                    .findFirst()
-                    .map(candidate -> retrievalGenerationRepository == null ? null
-                            : retrievalGenerationRepository.findById(candidate.retrievalGenerationId()).orElse(null))
-                    .orElse(null);
-            OffsetDateTime created = OffsetDateTime.now(ZoneOffset.UTC);
-            persistentContextRepository.save(new PersistentSearchContext(
-                    searchId, consultation, account, caseRevision, answerRevision, generation,
-                    jsonMapper.writeValueAsString(response), jsonMapper.writeValueAsString(response.candidates()),
-                    created, created.plus(contextTtl)));
-        } catch (RuntimeException exception) {
-            // persistence 실패가 production에서 binding되지 않은 context를 노출해서는 안 된다.
-            // in-memory fallback은 생성자 기반 unit test로 제한한다.
-            if (consultationId == null) {
-                legacyContexts.put(searchId, new SearchContext(response, candidates));
-            } else {
-                throw new IllegalStateException("search context persistence failed", exception);
-            }
-        }
-    }
-
-    private SearchContext loadContext(UUID searchId, UUID consultationId) {
-        if (persistentContextRepository != null && jsonMapper != null) {
-            Optional<PersistentSearchContext> stored = consultationId == null
-                    ? persistentContextRepository.findByIdAndExpiresAtAfter(
-                    searchId, OffsetDateTime.now(ZoneOffset.UTC))
-                    : persistentContextRepository.findByIdAndConsultation_IdAndExpiresAtAfter(
-                    searchId, consultationId, OffsetDateTime.now(ZoneOffset.UTC));
-            if (stored.isPresent()) {
-                PersistentSearchContext context = stored.get();
-                if (consultationId != null && context.getConsultation() != null) {
-                    Consultation consultation = context.getConsultation();
-                    if (consultation.getCaseInputRevision() != context.getCaseInputRevision()
-                            || consultation.getFollowUpAnswerRevision() != context.getFollowUpAnswerRevision()) {
-                        throw new UnknownRetrievalCandidateException();
-                    }
-                    if (context.getAccount() != null) {
-                        UUID currentAccountId = accountSessionService == null
-                                ? null : accountSessionService.currentAccountId().orElse(null);
-                        if (currentAccountId == null || !currentAccountId.equals(context.getAccount().getId())) {
-                            throw new UnknownRetrievalCandidateException();
-                        }
-                    }
-                }
-                try {
-                    JsonNode root = jsonMapper.readTree(context.getCandidatesJson());
-                    Map<UUID, OfficialEvidenceCandidate> candidates = new HashMap<>();
-                    if (root != null && root.isArray()) {
-                        for (JsonNode node : root) {
-                            OfficialEvidenceCandidate candidate = jsonMapper.treeToValue(
-                                    node, OfficialEvidenceCandidate.class);
-                            candidates.put(candidate.candidateId(), candidate);
-                        }
-                    }
-                    return new SearchContext(null, candidates, context.getCreatedAt());
-                } catch (RuntimeException ignored) {
-                    throw new UnknownRetrievalCandidateException();
-                }
-            }
-        }
-        return legacyContexts.get(searchId);
-    }
-
-    private record SearchContext(
-            OfficialSearchResponse response,
-            Map<UUID, OfficialEvidenceCandidate> candidates,
-            OffsetDateTime createdAt
-    ) {
-        private SearchContext(OfficialSearchResponse response,
-                              Map<UUID, OfficialEvidenceCandidate> candidates) {
-            this(response, Map.copyOf(candidates), OffsetDateTime.now(ZoneOffset.UTC));
-        }
     }
 }

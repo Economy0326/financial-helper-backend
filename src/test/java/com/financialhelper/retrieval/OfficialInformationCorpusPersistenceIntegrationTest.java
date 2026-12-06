@@ -52,7 +52,6 @@ class OfficialInformationCorpusPersistenceIntegrationTest {
     @Autowired private ActiveRetrievalGenerationPersistenceService active;
     @Autowired private OfficialSourceRetrievalService retrieval;
     @Autowired private ReviewedSourceApplicabilityService applicability;
-    @Autowired private PersistentSearchContextRepository contexts;
     @Autowired private MockMvc mvc;
     @Autowired private EntityManager entityManager;
     @Autowired private JsonMapper jsonMapper;

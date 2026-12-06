@@ -4,10 +4,6 @@ import com.financialhelper.source.ActiveRetrievalGenerationPersistenceService;
 import com.financialhelper.source.RetrievalGeneration;
 import com.financialhelper.source.RetrievalGenerationStatus;
 import com.financialhelper.source.SourceChunk;
-import com.financialhelper.source.SourceChunkRepository;
-import com.financialhelper.source.SourceChunkReviewStatus;
-import com.financialhelper.source.SourceDocument;
-import com.financialhelper.source.SourceDocumentStatus;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,12 +14,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.List;
 import java.time.LocalDate;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 
@@ -33,7 +31,6 @@ class OfficialSourceRetrievalServiceTest {
     @Mock private RetrievalCorpusSnapshotService corpusSnapshot;
     @Mock private SourceKeywordSearchService keywordSearch;
     @Mock private KureRuntimeClient kureRuntime;
-    @Mock private SourceChunkRepository sourceChunkRepository;
 
     private OfficialSourceRetrievalService service;
 
@@ -43,18 +40,18 @@ class OfficialSourceRetrievalServiceTest {
                 activeGeneration.current().map(RetrievalGeneration::getId));
         org.mockito.Mockito.lenient().when(corpusSnapshot.readyChunks(org.mockito.ArgumentMatchers.any(UUID.class), org.mockito.ArgumentMatchers.anySet()))
                 .thenAnswer(invocation -> {
-                    java.util.Set<UUID> ids = invocation.getArgument(1);
+                    Set<UUID> ids = invocation.getArgument(1);
                     return corpusSnapshot.readyChunks(invocation.getArgument(0, UUID.class)).stream()
                             .filter(chunk -> ids.contains(chunk.sourceChunkId())).toList();
                 });
         service = new OfficialSourceRetrievalService(
                 activeGeneration, corpusSnapshot, keywordSearch,
-                kureRuntime, sourceChunkRepository);
+                kureRuntime);
     }
 
     @Test
     void missing_institution_is_a_clarification_not_a_corpus_gap() {
-        OfficialSearchResponse response = service.search(new OfficialSearchRequest(
+        OfficialSearchResponse response = service.searchCandidates(new OfficialSearchRequest(
                 "분실 카드", "CARD", null, "신용카드", null, List.of(), 10));
 
         assertThat(response.status()).isEqualTo(RetrievalStatus.NEEDS_CLARIFICATION);
@@ -63,27 +60,10 @@ class OfficialSourceRetrievalServiceTest {
     }
 
     @Test
-    void candidate_only_search_does_not_issue_a_reusable_unbound_context() {
-        OfficialSearchResponse response = service.searchCandidates(new OfficialSearchRequest(
-                "공식 정보", "CARD", null, "신용카드", null, List.of(), 10));
-
-        assertThat(response.status()).isEqualTo(RetrievalStatus.NEEDS_CLARIFICATION);
-        assertThatThrownBy(() -> service.getPassages(response.searchId(), List.of(UUID.randomUUID())))
-                .isInstanceOf(UnknownRetrievalCandidateException.class);
-    }
-
-    @Test
-    void arbitrary_candidate_ids_are_rejected() {
-        UUID searchId = UUID.randomUUID();
-        assertThatThrownBy(() -> service.getPassages(searchId, List.of(UUID.randomUUID())))
-                .isInstanceOf(UnknownRetrievalCandidateException.class);
-    }
-
-    @Test
     void no_active_generation_is_reported_as_a_coverage_gap() {
         when(activeGeneration.current()).thenReturn(Optional.empty());
 
-        OfficialSearchResponse response = service.search(new OfficialSearchRequest(
+        OfficialSearchResponse response = service.searchCandidates(new OfficialSearchRequest(
                 "분실 카드", "CARD", "KB국민카드", "신용카드", null, List.of(), 10));
 
         assertThat(response.status()).isEqualTo(RetrievalStatus.NO_MATCH);
@@ -94,6 +74,43 @@ class OfficialSourceRetrievalServiceTest {
     void one_branch_failure_returns_available_evidence_as_degraded() {
         UUID generationId = UUID.randomUUID();
         UUID chunkId = UUID.randomUUID();
+        stubAvailableKeywordCandidate(generationId, chunkId);
+
+        OfficialSearchResponse response = service.searchCandidates(new OfficialSearchRequest(
+                "분실 안내", "CARD", "KB국민카드", null, null, List.of(), 10));
+
+        assertThat(response.status()).isEqualTo(RetrievalStatus.FOUND);
+        assertThat(response.degraded()).isTrue();
+        assertThat(response.candidates()).hasSize(1);
+        assertThat(response.coverageGaps()).containsExactly("SEMANTIC_BRANCH_UNAVAILABLE");
+    }
+
+    @Test
+    void finalGenerationSwitchBlocksCandidateReturn() {
+        UUID generationId = UUID.randomUUID();
+        stubAvailableKeywordCandidate(generationId, UUID.randomUUID());
+        doReturn(Optional.of(generationId), Optional.of(UUID.randomUUID()))
+                .when(activeGeneration).currentId();
+
+        assertThatThrownBy(() -> service.searchCandidates(new OfficialSearchRequest(
+                "분실 안내", "CARD", "KB국민카드", null, null, List.of(), 10)))
+                .isInstanceOf(UnknownRetrievalCandidateException.class);
+    }
+
+    @Test
+    void finalEligibilityWithdrawalBlocksCandidateReturn() {
+        UUID generationId = UUID.randomUUID();
+        UUID chunkId = UUID.randomUUID();
+        stubAvailableKeywordCandidate(generationId, chunkId);
+        doReturn(corpusSnapshot.readyChunks(generationId), List.of())
+                .when(corpusSnapshot).readyChunks(generationId, Set.of(chunkId));
+
+        assertThatThrownBy(() -> service.searchCandidates(new OfficialSearchRequest(
+                "분실 안내", "CARD", "KB국민카드", null, null, List.of(), 10)))
+                .isInstanceOf(UnknownRetrievalCandidateException.class);
+    }
+
+    private void stubAvailableKeywordCandidate(UUID generationId, UUID chunkId) {
         RetrievalGeneration generation = mock(RetrievalGeneration.class);
         SourceChunk chunk = mock(SourceChunk.class);
         when(generation.getId()).thenReturn(generationId);
@@ -108,14 +125,6 @@ class OfficialSourceRetrievalServiceTest {
                 .thenThrow(new KureRuntimeException("runtime unavailable"));
         when(chunk.getId()).thenReturn(chunkId);
         when(keywordSearch.searchApproved(anyString(), anyInt())).thenReturn(List.of(chunk));
-
-        OfficialSearchResponse response = service.search(new OfficialSearchRequest(
-                "분실 안내", "CARD", "KB국민카드", null, null, List.of(), 10));
-
-        assertThat(response.status()).isEqualTo(RetrievalStatus.FOUND);
-        assertThat(response.degraded()).isTrue();
-        assertThat(response.candidates()).hasSize(1);
-        assertThat(response.coverageGaps()).containsExactly("SEMANTIC_BRANCH_UNAVAILABLE");
     }
 
     @Test
@@ -137,7 +146,7 @@ class OfficialSourceRetrievalServiceTest {
 
         OfficialSearchResponse response = service.searchReviewedCandidates(new OfficialSearchRequest(
                 "예금 보호 한도", "DEPOSITS_ACCOUNTS", null, null, null, List.of(), 10, null),
-                java.util.Set.of(chunkId));
+                Set.of(chunkId));
 
         assertThat(response.status()).isEqualTo(RetrievalStatus.TEMPORARILY_UNAVAILABLE);
         assertThat(response.candidates()).isEmpty();
@@ -161,7 +170,7 @@ class OfficialSourceRetrievalServiceTest {
                         null, null,
                         "{}", "KB국민카드", "약관", "분실", "제1조", "p.1", "loc", "url")));
 
-        OfficialSearchResponse response = service.search(new OfficialSearchRequest(
+        OfficialSearchResponse response = service.searchCandidates(new OfficialSearchRequest(
                 "분실", "CARD", "KB국민카드", null,
                 LocalDate.of(2026, 1, 1), List.of(), 10));
 
@@ -193,7 +202,7 @@ class OfficialSourceRetrievalServiceTest {
                                 applicableId, 1, 1.0, generationId))));
         when(keywordSearch.searchApproved(anyString(), anyInt())).thenReturn(List.of());
 
-        OfficialSearchResponse response = service.search(new OfficialSearchRequest(
+        OfficialSearchResponse response = service.searchCandidates(new OfficialSearchRequest(
                 "분실", "CARD", "KB국민카드", null,
                 LocalDate.of(2026, 1, 1), List.of(), 10));
 
@@ -216,7 +225,7 @@ class OfficialSourceRetrievalServiceTest {
                         LocalDate.of(2025, 1, 1), null,
                         "{}", "㈜KB국민카드", "약관", "분실", "제40조", "p.29", "loc", "url")));
 
-        OfficialSearchResponse response = service.search(new OfficialSearchRequest(
+        OfficialSearchResponse response = service.searchCandidates(new OfficialSearchRequest(
                 "신한카드 분실", "CARD", "신한카드", "신용카드", null, List.of(), 10));
 
         assertThat(response.status()).isEqualTo(RetrievalStatus.NO_MATCH);
@@ -229,7 +238,7 @@ class OfficialSourceRetrievalServiceTest {
         when(generation.getStatus()).thenReturn(RetrievalGenerationStatus.READY);
         when(activeGeneration.current()).thenReturn(Optional.of(generation));
 
-        OfficialSearchResponse response = service.search(new OfficialSearchRequest(
+        OfficialSearchResponse response = service.searchCandidates(new OfficialSearchRequest(
                 "해외 카드 부정사용", "CARD", "KB국민카드", "신용카드", null, List.of(), 10));
 
         assertThat(response.status()).isEqualTo(RetrievalStatus.NO_MATCH);
@@ -263,7 +272,7 @@ class OfficialSourceRetrievalServiceTest {
                                 breadthChunkId, 1, 1.0, generationId))));
         when(keywordSearch.searchApproved(anyString(), anyInt())).thenReturn(List.of());
 
-        OfficialSearchResponse response = service.search(new OfficialSearchRequest(
+        OfficialSearchResponse response = service.searchCandidates(new OfficialSearchRequest(
                 "의심 송금", "FINANCIAL_FRAUD", "금융위원회", null, null, List.of(), 10,
                 "VOICE_PHISHING_SUSPICIOUS_TRANSFER"));
 
@@ -271,82 +280,5 @@ class OfficialSourceRetrievalServiceTest {
         assertThat(response.candidates()).extracting(OfficialEvidenceCandidate::sourceChunkId)
                 .containsExactly(breadthChunkId)
                 .doesNotContain(cardChunkId);
-    }
-
-    @Test
-    void passage_expansion_keeps_parent_article_and_exception_chunks_in_one_version() {
-        when(corpusSnapshot.mayExpand(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anySet())).thenReturn(true);
-        UUID generationId = UUID.randomUUID();
-        UUID documentId = UUID.randomUUID();
-        UUID candidateChunkId = UUID.randomUUID();
-        UUID referencedChunkId = UUID.randomUUID();
-        RetrievalGeneration generation = mock(RetrievalGeneration.class);
-        when(generation.getId()).thenReturn(generationId);
-        when(generation.getStatus()).thenReturn(RetrievalGenerationStatus.READY);
-        when(activeGeneration.current()).thenReturn(Optional.of(generation));
-        when(corpusSnapshot.readyChunks(generationId)).thenReturn(List.of(
-                new RetrievalCorpusSnapshotService.EligibleChunk(
-                        candidateChunkId, "분실 조항 본문", documentId, 1,
-                        LocalDate.of(2025, 1, 1), null,
-                        "{\"referencedChunkIds\":[\"" + referencedChunkId + "\"]}",
-                        "KB국민카드", "약관", "분실", "제40조", "p.29", "loc", "url")));
-        when(kureRuntime.query(org.mockito.ArgumentMatchers.any()))
-                .thenReturn(new KureRuntimeClient.KureRuntimeQueryResult(
-                        generationId,
-                        List.of(new KureRuntimeClient.KureRuntimeQueryResult.Hit(
-                                candidateChunkId, 1, 3.0, generationId))));
-        when(keywordSearch.searchApproved(anyString(), anyInt())).thenReturn(List.of());
-
-        SourceDocument document = mock(SourceDocument.class);
-        when(document.getStatus()).thenReturn(SourceDocumentStatus.ACTIVE);
-        SourceChunk candidate = mock(SourceChunk.class);
-        SourceChunk parent = mock(SourceChunk.class);
-        SourceChunk exception = mock(SourceChunk.class);
-        SourceChunk unrelated = mock(SourceChunk.class);
-        SourceChunk referenced = mock(SourceChunk.class);
-        when(candidate.getId()).thenReturn(candidateChunkId);
-        when(candidate.getBody()).thenReturn("분실 조항 본문");
-        when(candidate.getSequence()).thenReturn(2);
-        when(candidate.getSourceDocument()).thenReturn(document);
-        when(parent.getId()).thenReturn(UUID.randomUUID());
-        when(parent.getBody()).thenReturn("제40조의 부모 내용");
-        when(parent.getSequence()).thenReturn(1);
-        when(parent.getArticleReference()).thenReturn("제40조");
-        when(parent.getParentSection()).thenReturn("분실");
-        when(parent.getSourceDocument()).thenReturn(document);
-        when(exception.getId()).thenReturn(UUID.randomUUID());
-        when(exception.getBody()).thenReturn("다만 예외가 적용된다");
-        when(exception.getSequence()).thenReturn(3);
-        when(exception.getArticleReference()).thenReturn("제40조");
-        when(exception.getParentSection()).thenReturn("분실");
-        when(exception.getSourceDocument()).thenReturn(document);
-        when(unrelated.getId()).thenReturn(UUID.randomUUID());
-        when(unrelated.getBody()).thenReturn("다른 조항");
-        when(unrelated.getArticleReference()).thenReturn("제41조");
-        when(unrelated.getParentSection()).thenReturn("분실");
-        when(unrelated.getSourceDocument()).thenReturn(document);
-        when(referenced.getId()).thenReturn(referencedChunkId);
-        when(referenced.getBody()).thenReturn("참조된 제41조 내용");
-        when(referenced.getSequence()).thenReturn(5);
-        when(referenced.getArticleReference()).thenReturn("제41조");
-        when(referenced.getParentSection()).thenReturn("참조");
-        when(referenced.getSourceDocument()).thenReturn(document);
-        for (SourceChunk chunk : List.of(candidate, parent, exception, unrelated, referenced)) {
-            when(chunk.getReviewStatus()).thenReturn(SourceChunkReviewStatus.APPROVED);
-        }
-        when(sourceChunkRepository.findAllBySourceDocument_IdOrderBySequenceAsc(documentId))
-                .thenReturn(List.of(candidate, parent, exception, unrelated, referenced));
-
-        OfficialSearchResponse response = service.search(new OfficialSearchRequest(
-                "분실", "CARD", "KB국민카드", null, null, List.of(), 10));
-        List<SourcePassage> passages = service.getPassages(
-                response.searchId(), List.of(response.candidates().getFirst().candidateId()));
-
-        assertThat(passages).hasSize(1);
-        assertThat(passages.getFirst().sourceChunkIds())
-                .containsExactly(parent.getId(), candidateChunkId, exception.getId(), referencedChunkId);
-        assertThat(passages.getFirst().text())
-                .contains("제40조의 부모 내용", "분실 조항 본문", "다만 예외가 적용된다", "참조된 제41조 내용")
-                .doesNotContain("다른 조항");
     }
 }

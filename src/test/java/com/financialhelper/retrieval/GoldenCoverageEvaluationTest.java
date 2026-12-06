@@ -3,7 +3,6 @@ package com.financialhelper.retrieval;
 import com.financialhelper.source.ActiveRetrievalGenerationPersistenceService;
 import com.financialhelper.source.RetrievalGeneration;
 import com.financialhelper.source.RetrievalGenerationStatus;
-import com.financialhelper.source.SourceChunkRepository;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
@@ -71,7 +70,7 @@ class GoldenCoverageEvaluationTest {
             KureRuntimeClient kure = mock(KureRuntimeClient.class);
             SourceKeywordSearchService keyword = mock(SourceKeywordSearchService.class);
             OfficialSourceRetrievalService retrieval = new OfficialSourceRetrievalService(
-                    active, corpus, keyword, kure, mock(SourceChunkRepository.class));
+                    active, corpus, keyword, kure);
             boolean allowed = Set.of("COMMON_FOUND", "BOTH_BRANCHES_FAIL",
                     "PRODUCT_MISMATCH", "DATE_MISMATCH")
                     .contains(value.syntheticProbe());

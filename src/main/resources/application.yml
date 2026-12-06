@@ -67,7 +67,6 @@ app:
     user-agent: ${SOURCE_INGESTION_USER_AGENT:FinancialHelperSourceIngestion/1.0}
 
   retrieval:
-    search-context-ttl: ${RETRIEVAL_SEARCH_CONTEXT_TTL:PT10M}
     chunking:
       target-tokens: ${RETRIEVAL_CHUNK_TARGET_TOKENS:500}
       max-tokens: ${RETRIEVAL_CHUNK_MAX_TOKENS:600}
