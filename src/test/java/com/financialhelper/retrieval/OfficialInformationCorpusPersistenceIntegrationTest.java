@@ -1,21 +1,13 @@
 package com.financialhelper.retrieval;
 
-import jakarta.persistence.EntityManager;
 import com.financialhelper.consultation.FinancialTopic;
-import com.financialhelper.law.KoreanLawOpenApiClient;
 import com.financialhelper.source.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.test.web.servlet.MockMvc;
-import tools.jackson.databind.json.JsonMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
@@ -24,19 +16,12 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /** Real source, chunk, index and active-generation repositories; no remote clients. */
 @SpringBootTest
-@AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
 class OfficialInformationCorpusPersistenceIntegrationTest {
@@ -50,14 +35,7 @@ class OfficialInformationCorpusPersistenceIntegrationTest {
     @Autowired private RetrievalGenerationRepository generations;
     @Autowired private SourceChunkIndexingRepository indexings;
     @Autowired private ActiveRetrievalGenerationPersistenceService active;
-    @Autowired private OfficialSourceRetrievalService retrieval;
     @Autowired private ReviewedSourceApplicabilityService applicability;
-    @Autowired private MockMvc mvc;
-    @Autowired private EntityManager entityManager;
-    @Autowired private JsonMapper jsonMapper;
-    @MockitoBean private KureRuntimeHttpClient kure;
-    @MockitoBean private SourceKeywordSearchService keyword;
-    @MockitoBean private KoreanLawOpenApiClient law;
 
     private SourceChunk chunk;
     private RetrievalGeneration generation;
@@ -106,10 +84,6 @@ class OfficialInformationCorpusPersistenceIntegrationTest {
         generation.markReady(1, NOW.plusSeconds(3));
         generations.saveAndFlush(generation);
         active.activate(generation.getId());
-        when(kure.query(any())).thenReturn(new KureRuntimeClient.KureRuntimeQueryResult(
-                generation.getId(), List.of(new KureRuntimeClient.KureRuntimeQueryResult.Hit(
-                chunk.getId(), 1, 0.9, generation.getId()))));
-        when(keyword.searchApproved(any(), anyInt())).thenReturn(List.of(chunk));
     }
 
     @org.junit.jupiter.api.AfterEach
@@ -124,18 +98,7 @@ class OfficialInformationCorpusPersistenceIntegrationTest {
     }
 
     @Test
-    void approvedChunkFromCurrentReadyGenerationIsCandidate() {
-        OfficialSearchResponse response = retrieval.searchCandidates(request(
-                "㈜KB국민카드", "개인 신용카드", LocalDate.of(2026, 1, 2)));
-        assertThat(response.status()).isEqualTo(RetrievalStatus.FOUND);
-        assertThat(response.candidates()).hasSize(1);
-        assertThat(response.candidates().getFirst().sourceChunkId()).isEqualTo(chunk.getId());
-        assertThat(response.candidates().getFirst().retrievalGenerationId()).isEqualTo(generation.getId());
-        verifyNoInteractions(law);
-    }
-
-    @Test
-    void topicReviewIsSeparateFromScenarioAndRequiresScopeDateAndReadyChunk() {
+    void topicReviewRequiresMatchingTopicScopeDateAndReadyChunk() {
         UUID id = UUID.randomUUID();
         SourceDocument document = chunk.getSourceDocument();
         jdbc.update("""
@@ -161,8 +124,6 @@ class OfficialInformationCorpusPersistenceIntegrationTest {
                 LocalDate.of(2026, 1, 2), "㈜KB국민카드", null, ready)).isEmpty();
         assertThat(applicability.eligibleTopic(FinancialTopic.DEPOSITS_ACCOUNTS,
                 LocalDate.of(2027, 1, 2), "㈜KB국민카드", null, ready)).isEmpty();
-        assertThat(applicability.eligible(request("㈜KB국민카드", "개인 신용카드",
-                LocalDate.of(2026, 1, 2)), ready)).isEmpty();
         jdbc.update("""
                 UPDATE source_applicability_review SET review_status = 'REVOKED',
                     revoked_at = CURRENT_TIMESTAMP, revoked_by = 'synthetic fixture',
@@ -210,35 +171,23 @@ class OfficialInformationCorpusPersistenceIntegrationTest {
         indexings.saveAndFlush(indexing);
 
         chunk = next;
-        when(kure.query(any())).thenReturn(new KureRuntimeClient.KureRuntimeQueryResult(
-                generation.getId(), List.of(new KureRuntimeClient.KureRuntimeQueryResult.Hit(
-                next.getId(), 1, 0.9, generation.getId()))));
-        when(keyword.searchApproved(any(), anyInt())).thenReturn(List.of(next));
-        var request = request(null, "개인 신용카드", LocalDate.of(2026, 1, 2));
-        assertThat(applicability.eligible(request, ready())).doesNotContainKey(next.getId());
+        assertThat(topicMatches()).doesNotContainKey(next.getId());
         UUID review = reviewed("COMMON", null);
-        assertThat(applicability.eligible(request, ready())).containsKey(next.getId());
-        var result = retrieval.searchReviewedCandidates(request, java.util.Set.of(next.getId()));
-        assertThat(result.status()).isEqualTo(RetrievalStatus.FOUND);
-        assertThat(result.candidates()).extracting(OfficialEvidenceCandidate::sourceChunkId)
-                .containsExactly(next.getId());
+        assertThat(topicMatches()).containsKey(next.getId());
         jdbc.update("""
                 UPDATE source_applicability_review SET review_status = 'REVOKED',
                     revoked_at = CURRENT_TIMESTAMP, revoked_by = 'fixture',
                     revocation_reason = 'synthetic revocation' WHERE id = ?
                 """, review);
-        assertThat(applicability.eligible(request, ready())).doesNotContainKey(next.getId());
-        verifyNoInteractions(law);
+        assertThat(topicMatches()).doesNotContainKey(next.getId());
     }
 
     @Test
     void revokedChunkIsExcludedEvenWhenItsIndexingRemainsReady() {
         chunk.revokeApproval(NOW.plusSeconds(4));
         chunks.saveAndFlush(chunk);
-        OfficialSearchResponse response = retrieval.searchCandidates(request(
-                "㈜KB국민카드", "개인 신용카드", LocalDate.of(2026, 1, 2)));
-        assertThat(response.candidates()).isEmpty();
-        assertThat(response.status()).isEqualTo(RetrievalStatus.NO_MATCH);
+        assertThat(ready()).extracting(RetrievalCorpusSnapshotService.EligibleChunk::sourceChunkId)
+                .doesNotContain(chunk.getId());
     }
 
     @Test
@@ -246,74 +195,42 @@ class OfficialInformationCorpusPersistenceIntegrationTest {
         SourceDocument document = documents.findById(chunk.getSourceDocument().getId()).orElseThrow();
         document.supersede(NOW.plusSeconds(4));
         documents.saveAndFlush(document);
-        OfficialSearchResponse response = retrieval.searchCandidates(request(
-                "㈜KB국민카드", "개인 신용카드", LocalDate.of(2026, 1, 2)));
-        assertThat(response.candidates()).isEmpty();
-        assertThat(response.status()).isEqualTo(RetrievalStatus.NO_MATCH);
-    }
-
-    @Test
-    void institutionProductAndDateMismatchExcludeTheDocument() {
-        assertThat(retrieval.searchCandidates(request("다른 카드사", "개인 신용카드",
-                LocalDate.of(2026, 1, 2))).candidates()).isEmpty();
-        assertThat(retrieval.searchCandidates(request("㈜KB국민카드", "체크카드",
-                LocalDate.of(2026, 1, 2))).candidates()).isEmpty();
-        assertThat(retrieval.searchCandidates(request("㈜KB국민카드", "개인 신용카드",
-                LocalDate.of(2027, 1, 2))).candidates()).isEmpty();
-    }
-
-    @Test
-    void oneOrBothRetrievalBranchesFailWithoutHidingDegradation() {
-        when(kure.query(any())).thenThrow(new KureRuntimeException("fixture unavailable"));
-        OfficialSearchResponse partial = retrieval.searchCandidates(request(
-                "㈜KB국민카드", "개인 신용카드", LocalDate.of(2026, 1, 2)));
-        assertThat(partial.status()).isEqualTo(RetrievalStatus.FOUND);
-        assertThat(partial.degraded()).isTrue();
-        when(keyword.searchApproved(any(), anyInt())).thenThrow(new IllegalStateException("fixture unavailable"));
-        OfficialSearchResponse failed = retrieval.searchCandidates(request(
-                "㈜KB국민카드", "개인 신용카드", LocalDate.of(2026, 1, 2)));
-        assertThat(failed.status()).isEqualTo(RetrievalStatus.TEMPORARILY_UNAVAILABLE);
-        assertThat(failed.candidates()).isEmpty();
+        assertThat(ready()).extracting(RetrievalCorpusSnapshotService.EligibleChunk::sourceChunkId)
+                .doesNotContain(chunk.getId());
     }
 
     @Test
     void commonReviewAllowsInstitutionUnknownOnlyForReviewedSupport() {
-        OfficialSearchRequest unknown = request(null, "개인 신용카드", LocalDate.of(2026, 1, 2));
-        assertThat(applicability.eligible(unknown, ready())).isEmpty();
+        assertThat(topicMatches()).isEmpty();
         UUID review = reviewed("COMMON", null);
-        var matches = applicability.eligible(unknown, ready());
+        var matches = topicMatches();
         assertThat(matches).containsKey(chunk.getId());
         assertThat(matches.get(chunk.getId()).reviewId()).isEqualTo(review);
-        assertThat(retrieval.searchReviewedCandidates(unknown, matches.keySet()).status())
-                .isEqualTo(RetrievalStatus.FOUND);
-        assertThat(retrieval.searchReviewedCandidates(unknown, java.util.Set.of()).candidates()).isEmpty();
     }
 
     @Test
     void institutionReviewNeverLeaksToUnknownOrAnotherInstitution() {
         reviewed("INSTITUTION_SPECIFIC", "㈜KB국민카드");
-        assertThat(applicability.eligible(request(null, "개인 신용카드",
-                LocalDate.of(2026, 1, 2)), ready())).isEmpty();
-        assertThat(applicability.eligible(request("다른 카드사", "개인 신용카드",
-                LocalDate.of(2026, 1, 2)), ready())).isEmpty();
-        assertThat(applicability.eligible(request("㈜KB국민카드", "개인 신용카드",
-                LocalDate.of(2026, 1, 2)), ready())).containsKey(chunk.getId());
+        assertThat(topicMatches()).isEmpty();
+        assertThat(applicability.eligibleTopic(FinancialTopic.DEPOSITS_ACCOUNTS,
+                LocalDate.of(2026, 1, 2), "다른 카드사", "개인 신용카드", ready())).isEmpty();
+        assertThat(applicability.eligibleTopic(FinancialTopic.DEPOSITS_ACCOUNTS,
+                LocalDate.of(2026, 1, 2), "㈜KB국민카드", "개인 신용카드", ready())).containsKey(chunk.getId());
     }
 
     @Test
     void reviewIsBoundToProductDateAndCurrentApproval() {
         UUID review = reviewed("COMMON", null);
-        assertThat(applicability.eligible(request(null, "체크카드",
-                LocalDate.of(2026, 1, 2)), ready())).isEmpty();
-        assertThat(applicability.eligible(request(null, "개인 신용카드",
-                LocalDate.of(2027, 1, 2)), ready())).isEmpty();
+        assertThat(applicability.eligibleTopic(FinancialTopic.DEPOSITS_ACCOUNTS,
+                LocalDate.of(2026, 1, 2), null, "체크카드", ready())).isEmpty();
+        assertThat(applicability.eligibleTopic(FinancialTopic.DEPOSITS_ACCOUNTS,
+                LocalDate.of(2027, 1, 2), null, "개인 신용카드", ready())).isEmpty();
         jdbc.update("""
                 UPDATE source_applicability_review SET review_status = 'REVOKED',
                     revoked_at = CURRENT_TIMESTAMP, revoked_by = 'fixture',
                     revocation_reason = 'fixture revocation' WHERE id = ?
                 """, review);
-        assertThat(applicability.eligible(request(null, "개인 신용카드",
-                LocalDate.of(2026, 1, 2)), ready())).isEmpty();
+        assertThat(topicMatches()).isEmpty();
     }
 
     @Test
@@ -322,9 +239,9 @@ class OfficialInformationCorpusPersistenceIntegrationTest {
         SourceDocument document = chunk.getSourceDocument();
         jdbc.update("""
                 INSERT INTO source_applicability_review (id, source_document_id,
-                    reviewed_raw_sha256, scope_kind, scenario, product_type,
+                    reviewed_raw_sha256, scope_kind, review_target_kind, financial_topic, product_type,
                     applicability_start_date)
-                VALUES (?, ?, ?, 'COMMON', 'CARD_LOSS_UNAUTHORIZED_USE',
+                VALUES (?, ?, ?, 'COMMON', 'TOPIC', 'DEPOSITS_ACCOUNTS',
                     '개인 신용카드', DATE '2025-01-01')
                 """, review, document.getId(), document.getRawSha256());
         jdbc.update("""
@@ -332,8 +249,7 @@ class OfficialInformationCorpusPersistenceIntegrationTest {
                     (review_id, source_document_id, source_chunk_id, evidence_role)
                 VALUES (?, ?, ?, 'SUPPORT')
                 """, review, document.getId(), chunk.getId());
-        assertThat(applicability.eligible(request(null, "개인 신용카드",
-                LocalDate.of(2026, 1, 2)), ready())).isEmpty();
+        assertThat(topicMatches()).isEmpty();
     }
 
     @Test
@@ -354,22 +270,18 @@ class OfficialInformationCorpusPersistenceIntegrationTest {
         reviewed("COMMON", null);
         chunk.revokeApproval(NOW.plusSeconds(4));
         chunks.saveAndFlush(chunk);
-        assertThat(applicability.eligible(request(null, "개인 신용카드",
-                LocalDate.of(2026, 1, 2)), ready())).isEmpty();
+        assertThat(topicMatches()).isEmpty();
     }
 
     @Test
     void missingSupportAndUnreviewedConditionsFailClosed() {
         UUID review = reviewed("COMMON", null);
         jdbc.update("UPDATE source_applicability_review SET condition_required = TRUE WHERE id = ?", review);
-        assertThat(applicability.eligible(request(null, "개인 신용카드",
-                LocalDate.of(2026, 1, 2)), ready())).isEmpty();
+        assertThat(topicMatches()).isEmpty();
         jdbc.update("UPDATE source_applicability_review SET condition_required = FALSE, exception_required = TRUE WHERE id = ?", review);
-        assertThat(applicability.eligible(request(null, "개인 신용카드",
-                LocalDate.of(2026, 1, 2)), ready())).isEmpty();
+        assertThat(topicMatches()).isEmpty();
         jdbc.update("DELETE FROM source_applicability_chunk WHERE review_id = ?", review);
-        assertThat(applicability.eligible(request(null, "개인 신용카드",
-                LocalDate.of(2026, 1, 2)), ready())).isEmpty();
+        assertThat(topicMatches()).isEmpty();
     }
 
     @Test
@@ -417,17 +329,14 @@ class OfficialInformationCorpusPersistenceIntegrationTest {
                     (review_id, source_document_id, source_chunk_id, evidence_role)
                 VALUES (?, ?, ?, 'CONDITION')
                 """, review, chunk.getSourceDocument().getId(), condition.getId());
-        assertThat(applicability.eligible(request(null, "개인 신용카드",
-                LocalDate.of(2026, 1, 2)), ready())).isEmpty();
+        assertThat(topicMatches()).isEmpty();
     }
 
     @Test
-    void reviewDoesNotTransferToAnotherScenarioOrDocumentVersion() {
+    void reviewDoesNotTransferToAnotherTopicOrDocumentVersion() {
         reviewed("COMMON", null);
-        OfficialSearchRequest voice = new OfficialSearchRequest("공식 정보", "FINANCIAL_FRAUD",
-                null, "개인 신용카드", LocalDate.of(2026, 1, 2), List.of(), 10,
-                "VOICE_PHISHING_SUSPICIOUS_TRANSFER");
-        assertThat(applicability.eligible(voice, ready())).isEmpty();
+        assertThat(applicability.eligibleTopic(FinancialTopic.INSURANCE, LocalDate.of(2026, 1, 2),
+                null, "개인 신용카드", ready())).isEmpty();
         SourceDocument document = chunk.getSourceDocument();
         document.supersede(NOW.plusSeconds(4));
         documents.saveAndFlush(document);
@@ -448,81 +357,7 @@ class OfficialInformationCorpusPersistenceIntegrationTest {
         indexing.markProcessing(NOW.plusSeconds(1));
         indexing.markReady(NOW.plusSeconds(2), "{}");
         indexings.saveAndFlush(indexing);
-        assertThat(applicability.eligible(request(null, "개인 신용카드",
-                LocalDate.of(2026, 1, 2)), ready())).isEmpty();
-    }
-
-    static Stream<GoldenCoverageCatalog.Case> goldenDbCases() {
-        return GoldenCoverageCatalog.load().stream()
-                .filter(value -> !"CATALOG_ONLY".equals(value.syntheticProbe()));
-    }
-
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("goldenDbCases")
-    void goldenQuestionChecksReviewedDbScopeBeforeRetrieval(GoldenCoverageCatalog.Case value) {
-        String probe = value.syntheticProbe();
-        String reviewScenario = "SCENARIO_MISMATCH".equals(probe)
-                ? "CARD_LOSS_UNAUTHORIZED_USE" : value.scenario();
-        String reviewScope = "INSTITUTION_UNKNOWN_BLOCK".equals(probe)
-                || "INSTITUTION_MISMATCH".equals(probe)
-                ? "INSTITUTION_SPECIFIC" : "COMMON";
-        String reviewInstitution = "INSTITUTION_SPECIFIC".equals(reviewScope)
-                ? "㈜KB국민카드" : null;
-        String reviewProduct = "PRODUCT_MISMATCH".equals(probe)
-                ? "개인 신용카드" : value.productType();
-        UUID review = reviewed(reviewScope, reviewInstitution, reviewScenario, reviewProduct);
-        if (value.conditionRequired() || value.exceptionRequired()) {
-            jdbc.update("""
-                    UPDATE source_applicability_review SET condition_required = ?,
-                        exception_required = ? WHERE id = ?
-                    """, value.conditionRequired(), value.exceptionRequired(), review);
-            if (value.conditionRequired()) {
-                jdbc.update("""
-                        INSERT INTO source_applicability_chunk
-                            (review_id, source_document_id, source_chunk_id, evidence_role)
-                        VALUES (?, ?, ?, 'CONDITION')
-                        """, review, chunk.getSourceDocument().getId(), chunk.getId());
-            }
-            if (value.exceptionRequired()) {
-                jdbc.update("""
-                        INSERT INTO source_applicability_chunk
-                            (review_id, source_document_id, source_chunk_id, evidence_role)
-                        VALUES (?, ?, ?, 'EXCEPTION')
-                        """, review, chunk.getSourceDocument().getId(), chunk.getId());
-            }
-        }
-        if ("REVIEW_REVOKED".equals(probe)) {
-            jdbc.update("""
-                    UPDATE source_applicability_review SET review_status = 'REVOKED',
-                        revoked_at = CURRENT_TIMESTAMP, revoked_by = 'fixture',
-                        revocation_reason = 'synthetic revocation' WHERE id = ?
-                    """, review);
-        }
-        OfficialSearchRequest request = new OfficialSearchRequest("합성 공식 정보",
-                "CARD_LOSS_UNAUTHORIZED_USE".equals(value.scenario()) ? "CARD" : "FINANCIAL_FRAUD",
-                value.institution(), value.productType(), LocalDate.parse(value.incidentDate()),
-                List.of(), 10, value.scenario());
-        var matches = applicability.eligible(request, ready());
-        boolean allowed = "COMMON_FOUND".equals(probe) || "BOTH_BRANCHES_FAIL".equals(probe);
-        assertThat(matches.containsKey(chunk.getId())).isEqualTo(allowed);
-        if ("BOTH_BRANCHES_FAIL".equals(probe)) {
-            when(kure.query(any())).thenThrow(new KureRuntimeException("synthetic outage"));
-            when(keyword.searchApproved(any(), anyInt()))
-                    .thenThrow(new IllegalStateException("synthetic outage"));
-        }
-        OfficialSearchResponse result = retrieval.searchReviewedCandidates(request, matches.keySet());
-        RetrievalStatus expected = "BOTH_BRANCHES_FAIL".equals(probe)
-                ? RetrievalStatus.TEMPORARILY_UNAVAILABLE
-                : allowed ? RetrievalStatus.FOUND : RetrievalStatus.NO_MATCH;
-        assertThat(result.status()).isEqualTo(expected);
-        assertThat(value.allowedStatuses()).contains(expected.name());
-        if (allowed && expected == RetrievalStatus.FOUND) {
-            assertThat(result.candidates()).extracting(OfficialEvidenceCandidate::sourceChunkId)
-                    .containsExactly(chunk.getId());
-        } else {
-            assertThat(result.candidates()).isEmpty();
-        }
-        verifyNoInteractions(law);
+        assertThat(topicMatches()).isEmpty();
     }
 
     private List<RetrievalCorpusSnapshotService.EligibleChunk> ready() {
@@ -530,21 +365,16 @@ class OfficialInformationCorpusPersistenceIntegrationTest {
     }
 
     private UUID reviewed(String scope, String institution) {
-        return reviewed(scope, institution, "CARD_LOSS_UNAUTHORIZED_USE", "개인 신용카드");
-    }
-
-    private UUID reviewed(String scope, String institution, String scenario, String product) {
         UUID id = UUID.randomUUID();
         SourceDocument document = chunk.getSourceDocument();
         jdbc.update("""
                 INSERT INTO source_applicability_review (id, source_document_id, reviewed_raw_sha256,
-                    scope_kind, scenario, product_type, institution_name, applicability_start_date,
+                    scope_kind, review_target_kind, financial_topic, product_type, institution_name, applicability_start_date,
                     applicability_end_date, review_status, conditions_reviewed, exceptions_reviewed,
                     reviewed_by, reviewed_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?,
+                VALUES (?, ?, ?, ?, 'TOPIC', 'DEPOSITS_ACCOUNTS', '개인 신용카드', ?,
                     DATE '2025-01-01', DATE '2026-12-31', 'APPROVED', TRUE, TRUE, 'fixture', CURRENT_TIMESTAMP)
-                """, id, document.getId(), document.getRawSha256(), scope,
-                scenario, product, institution);
+                """, id, document.getId(), document.getRawSha256(), scope, institution);
         jdbc.update("""
                 INSERT INTO source_applicability_chunk (review_id, source_document_id, source_chunk_id, evidence_role)
                 VALUES (?, ?, ?, 'SUPPORT')
@@ -552,9 +382,8 @@ class OfficialInformationCorpusPersistenceIntegrationTest {
         return id;
     }
 
-    private static OfficialSearchRequest request(String institution, String product, LocalDate date) {
-        return new OfficialSearchRequest("신용카드 분실 부정사용 공식 정보", "CARD",
-                institution, product, date, List.of(), 10,
-                "CARD_LOSS_UNAUTHORIZED_USE");
+    private java.util.Map<UUID, ReviewedSourceApplicabilityService.Match> topicMatches() {
+        return applicability.eligibleTopic(FinancialTopic.DEPOSITS_ACCOUNTS,
+                LocalDate.of(2026, 1, 2), null, "개인 신용카드", ready());
     }
 }

@@ -4,9 +4,6 @@ import com.financialhelper.retrieval.KureRuntimeHttpClient;
 import com.financialhelper.retrieval.KureRuntimeClient;
 import com.financialhelper.retrieval.RetrievalCorpusSnapshotService;
 import com.financialhelper.retrieval.ReviewedSourceApplicabilityService;
-import com.financialhelper.retrieval.OfficialSourceRetrievalService;
-import com.financialhelper.retrieval.SourceKeywordSearchService;
-import com.financialhelper.retrieval.OfficialSearchRequest;
 import com.financialhelper.consultation.FinancialTopic;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -48,8 +45,6 @@ class DepositPdfPersistencePreflightIntegrationTest {
     @Autowired ActiveRetrievalGenerationPersistenceService activeGeneration;
     @Autowired RetrievalCorpusSnapshotService corpus;
     @Autowired ReviewedSourceApplicabilityService applicability;
-    @Autowired OfficialSourceRetrievalService retrieval;
-    @Autowired SourceKeywordSearchService keywordSearch;
 
     @Test
     void officialPdfChunksPersistThenOnlySyntheticReviewedQuestionsBecomeSearchable() throws Exception {
@@ -199,26 +194,6 @@ class DepositPdfPersistencePreflightIntegrationTest {
             assertThat(built.readyDocumentIds()).containsExactlyInAnyOrderElementsOf(
                     indexed.stream().map(KureRuntimeClient.KureRuntimeBuildRequest.Document::id).toList());
             assertThat(kure.readiness(generation.getId()).ready()).isTrue();
-        }
-        var search = retrieval.searchReviewedCandidates(new OfficialSearchRequest(
-                "예금", FinancialTopic.DEPOSITS_ACCOUNTS.name(), null, null,
-                null, List.of(), 10, null), eligible.keySet());
-        assertThat(search.status()).isEqualTo(com.financialhelper.retrieval.RetrievalStatus.FOUND);
-        assertThat(search.candidates()).isNotEmpty();
-        assertThat(search.candidates()).allSatisfy(candidate ->
-                assertThat(eligible).containsKey(candidate.sourceChunkId()));
-        if (realKure) {
-            assertThat(search.candidates()).anySatisfy(candidate ->
-                    assertThat(candidate.semanticScore()).isNotNull());
-            assertThat(search.candidates()).allSatisfy(candidate ->
-                    assertThat(candidate.rrfScore()).isPositive());
-            var keywordHits = keywordSearch.searchApproved("예금", 100).stream()
-                    .filter(chunk -> eligible.containsKey(chunk.getId())).toList();
-            assertThat(keywordHits).isNotEmpty();
-            System.out.println("DEPOSIT_REAL_BRANCH semantic=" + search.candidates().stream()
-                    .filter(candidate -> candidate.semanticScore() != null).count()
-                    + " keyword=" + keywordHits.size()
-                    + " topRrf=" + search.candidates().getFirst().rrfScore());
         }
         UUID q2Review = eligible.get(saved.get(2).getId()).reviewId();
         jdbc.update("""

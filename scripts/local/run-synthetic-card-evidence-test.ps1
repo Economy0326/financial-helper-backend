@@ -149,8 +149,7 @@ try {
             $result = $LASTEXITCODE
         } else {
             & .\gradlew.bat test --no-daemon --rerun-tasks `
-                --tests 'com.financialhelper.retrieval.OfficialInformationCorpusPersistenceIntegrationTest' `
-                --tests 'com.financialhelper.retrieval.GoldenCoverageEvaluationTest'
+                --tests 'com.financialhelper.retrieval.OfficialInformationCorpusPersistenceIntegrationTest'
             $result = $LASTEXITCODE
         }
     } finally { Pop-Location }

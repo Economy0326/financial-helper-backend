@@ -27,39 +27,6 @@ public class ReviewedSourceApplicabilityService {
         this.searchWindow = searchWindow;
     }
 
-    @Transactional(readOnly = true)
-    public Map<UUID, Match> eligible(OfficialSearchRequest request,
-                                      List<RetrievalCorpusSnapshotService.EligibleChunk> ready) {
-        if (request.scenario() == null || request.incidentDate() == null) return Map.of();
-        List<Review> reviews = jdbc.query("""
-                SELECT r.id, r.source_document_id, r.scope_kind, r.institution_name,
-                       r.product_type, r.applicability_start_date, r.applicability_end_date,
-                       r.condition_required, r.exception_required, d.canonical_url, d.raw_sha256
-                FROM source_applicability_review r
-                JOIN source_document d ON d.id = r.source_document_id
-                WHERE r.review_status = 'APPROVED' AND r.conditions_reviewed = TRUE
-                  AND r.exceptions_reviewed = TRUE AND r.revoked_at IS NULL
-                  AND d.status = 'ACTIVE' AND d.raw_sha256 = r.reviewed_raw_sha256
-                  AND r.review_target_kind = 'SCENARIO'
-                  AND r.scenario = ? AND r.event_type IS NULL
-                  AND r.applicability_start_date <= ?
-                  AND (r.applicability_end_date IS NULL OR r.applicability_end_date >= ?)
-                  AND d.applicability_start_date IS NOT NULL
-                  AND d.applicability_start_date <= ?
-                  AND (d.applicability_end_date IS NULL OR d.applicability_end_date >= ?)
-                  AND (r.product_type IS NULL OR r.product_type = ?)
-                  AND (r.scope_kind = 'COMMON' OR (r.scope_kind = 'INSTITUTION_SPECIFIC'
-                       AND r.institution_name = ?))
-                """, (rs, n) -> new Review((UUID) rs.getObject(1), (UUID) rs.getObject(2),
-                rs.getString(3), rs.getString(4), rs.getString(5),
-                rs.getObject(6, LocalDate.class), rs.getObject(7, LocalDate.class),
-                rs.getBoolean(8), rs.getBoolean(9), rs.getString(10), rs.getString(11)),
-                request.scenario(), request.incidentDate(), request.incidentDate(),
-                request.incidentDate(), request.incidentDate(), request.productType(),
-                request.institution());
-        return matches(reviews, ready, null);
-    }
-
     /** Topic reviews use an explicit as-of date, never a fabricated incident date. */
     @Transactional(readOnly = true)
     public Map<UUID, Match> eligibleTopic(FinancialTopic topic, LocalDate asOfDate,
@@ -132,7 +99,7 @@ public class ReviewedSourceApplicabilityService {
             }
             for (Link link : links) {
                 if (!"SUPPORT".equals(link.role())) continue;
-                if (topic != null && !topicSupportAllowed(topic, review, byChunk.get(link.chunkId()), links))
+                if (!topicSupportAllowed(topic, review, byChunk.get(link.chunkId()), links))
                     continue;
                 Match match = new Match(review.id(), review.scopeKind(), review.institution(),
                         review.product(), review.start(), review.end(),
@@ -175,14 +142,6 @@ public class ReviewedSourceApplicabilityService {
                           String product, LocalDate start, LocalDate end,
                           boolean conditionRequired, boolean exceptionRequired,
                           String canonicalUrl, String rawHash, TemporalEvidencePolicy policy,
-                          LocalDate verifiedOn, LocalDate validUntil) {
-        Review(UUID id, UUID documentId, String scopeKind, String institution, String product,
-                LocalDate start, LocalDate end, boolean conditionRequired, boolean exceptionRequired,
-                String canonicalUrl, String rawHash) {
-            this(id, documentId, scopeKind, institution, product, start, end,
-                    conditionRequired, exceptionRequired, canonicalUrl, rawHash,
-                    TemporalEvidencePolicy.EXPLICIT_EFFECTIVE, null, null);
-        }
-    }
+                          LocalDate verifiedOn, LocalDate validUntil) {}
     private record Link(UUID chunkId, String role) {}
 }
