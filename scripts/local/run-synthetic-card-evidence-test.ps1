@@ -97,7 +97,6 @@ try {
         if (-not $kureReady) { throw 'Isolated KURE runtime did not become ready' }
         $env:KURE_RUNTIME_ENABLED = 'true'
         $env:KURE_RUNTIME_ENDPOINT = "http://127.0.0.1:$kurePort"
-        $env:DEPOSIT_REAL_KURE_EVAL = 'true'
         Write-Output "Isolated KURE runtime ready on 127.0.0.1:$kurePort"
     }
     Push-Location (Join-Path $PSScriptRoot '../..')
@@ -182,6 +181,6 @@ try {
             Remove-Item -LiteralPath $resolved -Recurse -Force -ErrorAction SilentlyContinue
         }
     }
-    Remove-Item Env:POSTGRES_PASSWORD, Env:TEST_DB_PASSWORD, Env:FH_TEST_RUN_ID, Env:FH_TEST_CONTAINER_ID, Env:KURE_RUNTIME_ENABLED, Env:KURE_RUNTIME_ENDPOINT, Env:DEPOSIT_REAL_KURE_EVAL, Env:SIX_TOPIC_OFFICIAL_PREFLIGHT -ErrorAction SilentlyContinue
+    Remove-Item Env:POSTGRES_PASSWORD, Env:TEST_DB_PASSWORD, Env:FH_TEST_RUN_ID, Env:FH_TEST_CONTAINER_ID, Env:KURE_RUNTIME_ENABLED, Env:KURE_RUNTIME_ENDPOINT, Env:SIX_TOPIC_OFFICIAL_PREFLIGHT -ErrorAction SilentlyContinue
 }
 exit $result

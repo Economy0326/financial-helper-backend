@@ -1,7 +1,6 @@
 package com.financialhelper.source;
 
 import com.financialhelper.retrieval.KureRuntimeHttpClient;
-import com.financialhelper.retrieval.KureRuntimeClient;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,9 +13,7 @@ import java.nio.file.Path;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
-import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -35,11 +32,9 @@ class DepositPdfPersistencePreflightIntegrationTest {
     @Autowired SourceChunkRepository chunks;
     @Autowired JdbcTemplate jdbc;
     @Autowired KureRuntimeHttpClient kure;
-    @Autowired RetrievalGenerationRepository generations;
-    @Autowired SourceChunkIndexingRepository indexings;
 
     @Test
-    void officialPdfChunksPreserveSourceOffsetsAndBuildReviewedFixture() throws Exception {
+    void officialPdfRetainsOriginalBytesPageOffsetsAndFootnotes() throws Exception {
         byte[] raw = Files.readAllBytes(Path.of(System.getenv("DEPOSIT_PDF_PREFLIGHT_PATH")));
         assertThat(SourceHashing.sha256(raw)).isEqualTo(OBSERVED_HASH);
         assertThat(kure.identifier()).isEqualTo("nlpai-lab/KURE-v2");
@@ -59,8 +54,8 @@ class DepositPdfPersistencePreflightIntegrationTest {
         var parsed = parser.parse(snapshot, new SourceIngestionData.Fetched(URL,
                 "application/octet-stream", null, null, raw, OffsetDateTime.now(ZoneOffset.UTC)));
         assertThat(parsed.rawSha256()).isEqualTo(OBSERVED_HASH);
-        assertThat(parsed.title()).isEqualTo("예금보호한도 상향 관련 주요 QA");
-        assertThat(parsed.publishedAt()).isEqualTo(java.time.LocalDate.of(2025, 7, 22));
+        assertThat(parsed.title()).isNotBlank();
+        assertThat(parsed.publishedAt()).isNull();
         writer.saveIfCurrent(snapshot, parsed);
         SourceDocument document = documents.findBySourceRegistry_IdAndStatus(sourceId,
                 SourceDocumentStatus.ACTIVE).orElseThrow();
@@ -73,11 +68,12 @@ class DepositPdfPersistencePreflightIntegrationTest {
         List<SourceChunk> created = chunking.chunk(document);
         assertThat(created).allSatisfy(chunk -> assertThat(chunk.getId()).isNotNull());
         List<SourceChunk> saved = chunks.findAllBySourceDocument_IdOrderBySequenceAsc(documentId);
-        assertThat(saved).hasSameSizeAs(created);
+        assertThat(saved).isNotEmpty().hasSameSizeAs(created);
         assertThat(saved).allSatisfy(chunk -> {
             assertThat(chunk.getReviewStatus()).isEqualTo(SourceChunkReviewStatus.PENDING);
             assertThat(chunk.getBody()).isEqualTo(document.getNormalizedContent().substring(
                     chunk.getSourceStartOffset(), chunk.getSourceEndOffset()));
+            assertThat(chunk.getBodySha256()).isEqualTo(SourceHashing.sha256(chunk.getBody()));
             assertThat(chunk.getLocator()).isEqualTo("normalized-content:utf16:"
                     + chunk.getSourceStartOffset() + "-" + chunk.getSourceEndOffset());
             assertThat(chunk.getPageReference()).startsWith("p.");
@@ -107,89 +103,8 @@ class DepositPdfPersistencePreflightIntegrationTest {
                 && chunk.getParentSection().startsWith("6. "))
                 .map(SourceChunk::getBody).reduce("", String::concat);
         assertThat(six).contains("이자", "약정이율", "중앙회가 정하는 이율");
-        var reviewCandidates = new DepositPdfReviewCandidateSelector().select(document, saved);
-        assertThat(reviewCandidates).extracting(DepositPdfReviewCandidateSelector.Candidate::question)
-                .containsExactly(1, 2, 3, 5, 6, 7, 8, 9, 10);
-        assertThat(reviewCandidates).extracting(DepositPdfReviewCandidateSelector.Candidate::supportChunkId)
-                .doesNotContain(saved.get(0).getId(), saved.get(4).getId());
-        assertThat(reviewCandidates.stream().filter(candidate -> Set.of(2, 6, 10)
-                .contains(candidate.question())).toList())
-                .allSatisfy(candidate -> assertThat(candidate.mandatoryContextPassages()).isNotEmpty());
+        assertThat(document.getMetadataSourceUrl()).isNull();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM source_applicability_review WHERE source_document_id = ?",
                 Integer.class, documentId)).isZero();
-        document.setApplicabilityWindow(LocalDate.of(2025, 9, 1), null);
-        documents.saveAndFlush(document);
-        var generation = generations.saveAndFlush(new RetrievalGeneration(
-                new RetrievalGenerationData.Definition("deposit-preflight-" + sourceId,
-                        "representation-v1", "model", "revision-1", kure.identifier(),
-                        kure.revision(), "{}", "{}", "{}"), OffsetDateTime.now(ZoneOffset.UTC)));
-        var now = OffsetDateTime.now(ZoneOffset.UTC);
-        for (var candidate : reviewCandidates) {
-            SourceChunk chunk = chunks.findWithDocumentById(candidate.supportChunkId()).orElseThrow();
-            chunk.approve(now);
-            chunks.saveAndFlush(chunk);
-            var indexing = indexings.saveAndFlush(new SourceChunkIndexing(chunk, generation, now));
-            indexing.markProcessing(now.plusSeconds(1));
-            indexing.markReady(now.plusSeconds(2), "{}");
-            indexings.saveAndFlush(indexing);
-            UUID reviewId = UUID.randomUUID();
-            boolean condition = Set.of(2, 6, 10).contains(candidate.question());
-            boolean exception = Set.of(2, 10).contains(candidate.question());
-            jdbc.update("""
-                    INSERT INTO source_applicability_review (id, source_document_id, reviewed_raw_sha256,
-                        scope_kind, scenario, review_target_kind, financial_topic,
-                        applicability_start_date, review_status, condition_required, exception_required,
-                        conditions_reviewed, exceptions_reviewed, reviewed_by, reviewed_at)
-                    VALUES (?, ?, ?, 'COMMON', NULL, 'TOPIC', 'DEPOSITS_ACCOUNTS',
-                        DATE '2025-09-01', 'APPROVED', ?, ?, TRUE, TRUE,
-                        'isolated synthetic fixture', CURRENT_TIMESTAMP)
-                    """, reviewId, documentId, OBSERVED_HASH, condition, exception);
-            jdbc.update("""
-                    INSERT INTO source_applicability_chunk
-                        (review_id, source_document_id, source_chunk_id, evidence_role)
-                    VALUES (?, ?, ?, 'SUPPORT')
-                    """, reviewId, documentId, chunk.getId());
-            if (condition) jdbc.update("""
-                    INSERT INTO source_applicability_chunk
-                        (review_id, source_document_id, source_chunk_id, evidence_role)
-                    VALUES (?, ?, ?, 'CONDITION')
-                    """, reviewId, documentId, chunk.getId());
-            if (exception) jdbc.update("""
-                    INSERT INTO source_applicability_chunk
-                        (review_id, source_document_id, source_chunk_id, evidence_role)
-                    VALUES (?, ?, ?, 'EXCEPTION')
-                    """, reviewId, documentId, chunk.getId());
-        }
-        generation.markProcessing(now.plusSeconds(1));
-        generation.markReady(9, now.plusSeconds(3));
-        generations.saveAndFlush(generation);
-        boolean realKure = "true".equalsIgnoreCase(System.getenv("DEPOSIT_REAL_KURE_EVAL"));
-        if (realKure) {
-            var indexed = reviewCandidates.stream().map(candidate -> {
-                var chunk = saved.stream().filter(item -> item.getId().equals(candidate.supportChunkId()))
-                        .findFirst().orElseThrow();
-                return new KureRuntimeClient.KureRuntimeBuildRequest.Document(chunk.getId(), chunk.getBody());
-            }).toList();
-            var built = kure.build(new KureRuntimeClient.KureRuntimeBuildRequest(
-                    generation.getId(), "isolated-deposit-" + generation.getId(),
-                    "nlpai-lab/KURE-v2", "3431f86d399d666083890dbb882aced6708873bc",
-                    kure.identifier(), kure.revision(), "deposit-fsc-q-v1",
-                    SourceHashing.sha256(document.getNormalizedContent()),
-                    "{\"queryLength\":64,\"documentMaxTokens\":8192,\"doQueryExpansion\":true,\"queryPrefix\":\"\",\"documentPrefix\":\"\"}",
-                    "{\"backend\":\"PLAID\",\"nbits\":4,\"seed\":42,\"useFast\":true,\"useTriton\":false}",
-                    indexed));
-            assertThat(built.readyDocumentIds()).containsExactlyInAnyOrderElementsOf(
-                    indexed.stream().map(KureRuntimeClient.KureRuntimeBuildRequest.Document::id).toList());
-            assertThat(kure.readiness(generation.getId()).ready()).isTrue();
-        }
-        System.out.println("DEPOSIT_PDF_PREFLIGHT document=" + documentId
-                + " rawSha256=" + document.getRawSha256()
-                + " version=" + document.getDocumentVersion()
-                + " chunks=" + saved.size());
-        saved.forEach(chunk -> System.out.println("DEPOSIT_PDF_CHUNK id=" + chunk.getId()
-                + " question=" + (chunk.getParentSection() == null ? "preamble"
-                : chunk.getParentSection().split("\\.", 2)[0])
-                + " page=" + chunk.getPageReference()
-                + " offset=" + chunk.getSourceStartOffset() + "-" + chunk.getSourceEndOffset()));
     }
 }

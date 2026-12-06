@@ -133,13 +133,10 @@ public class OfficialSourceVerificationService {
             else if (snapshot.acquisitionType() == SourceAcquisitionType.HTML
                     && storedText.equals(observedText)) result = "HTML_NORMALIZED_MATCH_RAW_CHANGED_REVIEW_REQUIRED";
             else result = "CONTENT_CHANGED_REVIEW_REQUIRED";
-            boolean identityVerified = "RAW_BYTES_MATCH".equals(result)
-                    && snapshot.acquisitionType() == SourceAcquisitionType.PDF
-                    && VerifiedPdfMetadata.forFetched(snapshot, fetched, parsed.rawSha256()).isPresent();
             return new Result(documentId, version, storedRaw, snapshot.canonicalUrl(), fetched.resolvedUrl(),
                     fetched.retrievedAt(), fetched.httpStatus(), true, parsed.rawSha256(), observedText,
                     snapshot.acquisitionType() == SourceAcquisitionType.PDF ? "PDF_RAW_SHA256" : "HTML_RAW_AND_NORMALIZED_SHA256",
-                    result, legalVersionRequired, true, identityVerified);
+                    result, legalVersionRequired, true, false);
         } catch (SourceIngestionException failure) {
             if (fetched != null) {
                 return new Result(documentId, version, storedRaw, snapshot.canonicalUrl(), fetched.resolvedUrl(),

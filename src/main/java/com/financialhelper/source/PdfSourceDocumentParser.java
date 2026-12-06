@@ -59,12 +59,10 @@ public class PdfSourceDocumentParser implements SourceDocumentParser {
         }
 
         String rawSha256 = SourceHashing.sha256(fetched.originalContent());
-        var verifiedMetadata = VerifiedPdfMetadata.forFetched(source, fetched, rawSha256);
         return new SourceIngestionData.Parsed(
                 fetched.resolvedUrl(),
-                verifiedMetadata.map(VerifiedPdfMetadata::title)
-                        .orElseGet(() -> extractTitle(source, fetched.originalContent())),
-                verifiedMetadata.map(VerifiedPdfMetadata::publishedAt).orElse(null),
+                extractTitle(source, fetched.originalContent()),
+                null,
                 fetched.retrievedAt(),
                 fetched.contentType(),
                 fetched.httpEtag(),
