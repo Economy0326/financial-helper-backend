@@ -21,7 +21,7 @@ import java.util.UUID;
 
 /** Test-only account fixture. The raw session token stays in this JVM and Playwright's browser context. */
 final class BrowserE2EAccountAuthFixture {
-    private static final String FRONTEND = "http://localhost:3000/consultation/entry";
+    private static final String FRONTEND = "http://localhost:3000/";
     private static final String SESSION = "http://localhost:8080/api/v1/session";
 
     private BrowserE2EAccountAuthFixture() { }
