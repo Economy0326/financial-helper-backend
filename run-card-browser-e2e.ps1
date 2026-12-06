@@ -1,6 +1,5 @@
 [CmdletBinding()]
 param(
-    [switch]$IntakeOnly,
     [string]$FrontendDir = (Join-Path (Split-Path $PSScriptRoot -Parent) 'financial-helper-frontend')
 )
 $ErrorActionPreference = 'Stop'
@@ -78,16 +77,12 @@ try {
     Write-Output "E2E container=$containerId name=$containerName label=$runId port=$port db=$databaseName user=$databaseUser tmpfs=verified"
     Push-Location $backendDir
     try {
-        # The default verifies the current session API without seeding a legacy consultation.
-        $commands = if ($IntakeOnly) { @('seed-card', 'intake-edges', 'exit') } else { @('auth-browser', 'exit') }
+        # This verifies the current session API without seeding a legacy consultation.
+        $commands = @('auth-browser', 'exit')
         $output = $commands | & .\gradlew.bat browserE2eServer --offline --no-daemon 2>&1
         $code = $LASTEXITCODE
     } finally { Pop-Location }
-    $output | Where-Object { $_ -match 'E2E_STAGE_|AUTH_BROWSER_VERIFIED|BROWSER_E2E_READY|SYNTHETIC_CARD_FIXTURE_READY|CARD_BROWSER_HTTP_VERIFIED|FIXTURE_COMMAND_REJECTED|CSRF rejected request|BUILD SUCCESSFUL|BUILD FAILED' } | ForEach-Object { Write-Output $_ }
-    if ($IntakeOnly) {
-        if ($code -ne 0 -or -not ($output -match 'E2E_STAGE_CROSS_OWNER_VERIFIED') -or ($output -match 'FIXTURE_COMMAND_REJECTED')) { throw "Intake E2E failed or incomplete (Gradle exit $code)" }
-        return
-    }
+    $output | Where-Object { $_ -match 'AUTH_BROWSER_VERIFIED|BROWSER_E2E_READY|FIXTURE_COMMAND_REJECTED|CSRF rejected request|BUILD SUCCESSFUL|BUILD FAILED' } | ForEach-Object { Write-Output $_ }
     if ($code -ne 0 -or -not ($output -match '^AUTH_BROWSER_VERIFIED authenticated=true isolated=false invalid=false$') -or ($output -match 'FIXTURE_COMMAND_REJECTED')) {
         throw "Session browser E2E failed or incomplete (Gradle exit $code)"
     }

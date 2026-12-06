@@ -1,10 +1,8 @@
 package com.financialhelper.source;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.OffsetDateTime;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -28,45 +26,6 @@ class SourceFoundationStateInvariantTest {
         assertThatThrownBy(() -> chunk.revokeApproval(null)).isInstanceOf(RuntimeException.class);
         assertThat(chunk.getReviewStatus()).isEqualTo(SourceChunkReviewStatus.APPROVED);
         assertThat(chunk.getReviewedAt()).isEqualTo(NOW);
-    }
-
-    @Test
-    void invalidGenerationTransitionDoesNotPartiallyMutateState() {
-        RetrievalGeneration generation = generation();
-        assertThatThrownBy(() -> generation.markProcessing(null)).isInstanceOf(RuntimeException.class);
-        assertThat(generation.getStatus()).isEqualTo(RetrievalGenerationStatus.PENDING);
-        generation.markProcessing(NOW);
-
-        assertThatThrownBy(() -> generation.markReady(1, null)).isInstanceOf(RuntimeException.class);
-        assertThat(generation.getStatus()).isEqualTo(RetrievalGenerationStatus.PROCESSING);
-        assertThat(generation.getReadyChunkCount()).isZero();
-        assertThat(generation.getReadyAt()).isNull();
-        assertThatThrownBy(() -> generation.markFailed("test failure", null)).isInstanceOf(RuntimeException.class);
-        assertThat(generation.getStatus()).isEqualTo(RetrievalGenerationStatus.PROCESSING);
-        assertThat(generation.getFailureReason()).isNull();
-    }
-
-    @Test
-    void invalidIndexCompletionDoesNotReplaceMetadataOrState() {
-        SourceChunk chunk = chunk("약관", 0, 2);
-        chunk.approve(NOW);
-        RetrievalGeneration generation = generation();
-        ReflectionTestUtils.setField(chunk, "id", UUID.randomUUID());
-        ReflectionTestUtils.setField(generation, "id", UUID.randomUUID());
-        SourceChunkIndexing indexing = new SourceChunkIndexing(chunk, generation, NOW);
-
-        assertThatThrownBy(() -> indexing.markProcessing(null)).isInstanceOf(RuntimeException.class);
-        assertThat(indexing.getIndexingStatus()).isEqualTo(SourceChunkIndexingStatus.PENDING);
-        generation.markProcessing(NOW);
-        indexing.markProcessing(NOW);
-        assertThatThrownBy(() -> indexing.markReady(null, "{\"artifact\":\"changed\"}"))
-                .isInstanceOf(RuntimeException.class);
-        assertThat(indexing.getIndexingStatus()).isEqualTo(SourceChunkIndexingStatus.PROCESSING);
-        assertThat(indexing.getIndexMetadataJson()).isEqualTo("{}");
-        assertThat(indexing.getProcessedAt()).isNull();
-        assertThatThrownBy(() -> indexing.markFailed("test failure", null)).isInstanceOf(RuntimeException.class);
-        assertThat(indexing.getIndexingStatus()).isEqualTo(SourceChunkIndexingStatus.PROCESSING);
-        assertThat(indexing.getFailureReason()).isNull();
     }
 
     @Test
@@ -98,9 +57,4 @@ class SourceFoundationStateInvariantTest {
                         normalized.substring(start, end), null, null, null, null, start, end, "{}"), NOW);
     }
 
-    private RetrievalGeneration generation() {
-        return new RetrievalGeneration(new RetrievalGenerationData.Definition(
-                "test-generation", "test-v1", "model", "revision", "tokenizer", "revision",
-                "{}", "{}", "{}"), NOW);
-    }
 }

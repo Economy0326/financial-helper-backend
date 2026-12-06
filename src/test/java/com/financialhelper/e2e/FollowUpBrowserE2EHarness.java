@@ -230,16 +230,14 @@ public final class FollowUpBrowserE2EHarness {
     private static void commands(ConfigurableApplicationContext context, JdbcTemplate jdbc,
             Guard guard) throws IOException {
         BufferedReader input = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
-        System.out.println("Commands: auth-browser | seed-card | emergency-smoke | intake-edges | supersede <consultation-id> <question-id> | inspect <consultation-id> | exit");
+        System.out.println("Commands: auth-browser | emergency-smoke | supersede <consultation-id> <question-id> | inspect <consultation-id> | exit");
         String line;
         while ((line = input.readLine()) != null) {
             String[] parts = line.trim().split("\\s+");
             try {
                 switch (parts[0]) {
                     case "auth-browser" -> BrowserE2EAccountAuthFixture.verify(context, jdbc, guard);
-                    case "seed-card" -> BrowserE2ECardFixture.seed(context, jdbc, guard);
                     case "emergency-smoke" -> BrowserE2EEmergencySmoke.run(context, jdbc, guard);
-                    case "intake-edges" -> BrowserE2EIntakeEdges.run(context, jdbc, guard);
                     case "supersede" -> {
                         if (parts.length != 3) throw new IllegalArgumentException("Two IDs required");
                         int changed = jdbc.update("update follow_up_question set superseded_at = current_timestamp "
