@@ -413,12 +413,6 @@ public class HtmlSourceDocumentParser implements SourceDocumentParser {
         );
     }
 
-    static String nonTextStructure(byte[] bytes, SourceIngestionData.Snapshot source) {
-        Element root = selectContentRoot(parseDocument(bytes, source.canonicalUrl()), source).clone();
-        root.select("nav,footer,header,script,style").remove();
-        return root.select("table,sup,[role=doc-footnote],figure,img,svg,canvas,iframe,object,embed").outerHtml();
-    }
-
     private static Element selectContentRoot(
             Document document,
             SourceIngestionData.Snapshot source

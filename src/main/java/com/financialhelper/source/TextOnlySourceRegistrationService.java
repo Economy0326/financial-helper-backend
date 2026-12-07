@@ -1,7 +1,7 @@
 package com.financialhelper.source;
 
 import org.jsoup.Jsoup;
-import org.jsoup.nodes.Element;
+import org.jsoup.nodes.Document;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Propagation;
 
 import java.time.LocalDate;
+import java.util.Locale;
 import java.util.UUID;
 
 /** Resolves registered HTML sources and fetches their content for review. */
@@ -104,12 +105,25 @@ public class TextOnlySourceRegistrationService {
         var fetched = fetcher.fetch(snapshot);
         if (fetched.httpStatus() == null || fetched.httpStatus() != 200
                 || !snapshot.canonicalUrl().equals(fetched.resolvedUrl())) throw failure("SOURCE_URL_REVIEW_REQUIRED");
-        if (OfficialSourceVerificationService.isUnavailableHtml(fetched)) throw failure("SOURCE_ERROR_PAGE");
+        Document dom;
+        try (var bytes = new java.io.ByteArrayInputStream(fetched.originalContent())) {
+            dom = Jsoup.parse(bytes, null, fetched.resolvedUrl());
+        } catch (java.io.IOException invalid) {
+            throw new SourceIngestionException("SOURCE_HTML_PARSE_FAILED", "Could not inspect official HTML", invalid);
+        }
+        if (isUnavailableHtml(dom, fetched.resolvedUrl())) throw failure("SOURCE_ERROR_PAGE");
         var parsed = parser.parse(snapshot, fetched);
-        try {
-            var dom = Jsoup.parse(new java.io.ByteArrayInputStream(fetched.originalContent()), null, fetched.resolvedUrl());
-            return new FetchedRegistration(snapshot, dom.outerHtml(), parsed.title(), parsed.publishedAt());
-        } catch (java.io.IOException invalid) { throw failure("SOURCE_TEXT_EXTRACTION_INCOMPLETE"); }
+        return new FetchedRegistration(snapshot, dom.outerHtml(), parsed.title(), parsed.publishedAt());
+    }
+
+    private static boolean isUnavailableHtml(Document html, String resolvedUrl) {
+        String title = html.title().toLowerCase(Locale.ROOT);
+        String url = java.net.URI.create(resolvedUrl).getPath().toLowerCase(Locale.ROOT);
+        return html.selectFirst("input[type=password], meta[http-equiv=refresh]") != null || title.contains("시스템 점검")
+                || title.contains("서비스 점검") || title.contains("접근 오류")
+                || title.contains("로그인") || title.contains("접근 제한") || title.contains("404")
+                || title.contains("maintenance") || title.contains("login") || title.startsWith("error")
+                || url.contains("/sorry/") || url.matches(".*/(?:login|signin)(?:[./].*)?");
     }
 
     public record FetchedRegistration(SourceIngestionData.Snapshot snapshot, String html, String title, LocalDate publishedAt) {}
@@ -149,113 +163,6 @@ public class TextOnlySourceRegistrationService {
         }
         if (selector == null || selector.isBlank() || dom.select(selector).size() != 1) throw failure("SOURCE_TEXT_SELECTOR_AMBIGUOUS");
         return new StructuredTablePreview().extract(dom.selectFirst(selector));
-    }
-
-    static PreparedText extractRegistrationText(SourceRegistry registry, String html) {
-        var dom = Jsoup.parse(html);
-        String bodySelector = registry.getContentSelector();
-        if ("fsc.go.kr".equalsIgnoreCase(registry.getOfficialDomain())) {
-            try { bodySelector = FscHtmlBodySelector.select(dom); }
-            catch (IllegalArgumentException invalid) { throw failure("SOURCE_TEXT_SELECTOR_AMBIGUOUS"); }
-        }
-        if ("korea.kr".equalsIgnoreCase(registry.getOfficialDomain())) {
-            if (!KoreaPolicyNews.allowed(java.net.URI.create(registry.getCanonicalUrl()))) throw failure("SOURCE_URL_NOT_ALLOWED");
-            try { bodySelector = KoreaPolicyNews.select(dom); }
-            catch (IllegalArgumentException invalid) { throw failure("SOURCE_TEXT_SELECTOR_AMBIGUOUS"); }
-        }
-        var roots = dom.select(bodySelector);
-        if (roots.size() != 1) throw failure("SOURCE_TEXT_SELECTOR_AMBIGUOUS");
-        Element root = roots.first();
-        if ("korea.kr".equalsIgnoreCase(registry.getOfficialDomain())) {
-            try { sanitizePolicyNews(root); }
-            catch (IllegalArgumentException unsupported) { throw failure("SOURCE_TEXT_CONTENT_REVIEW_REQUIRED"); }
-        }
-        // Reject structures that would otherwise lose scope or require human rights/privacy assessment.
-        if (!root.select("pre,iframe,object,embed,input,textarea,select,[hidden],[aria-hidden=true],[style*=display:none],[style*=visibility:hidden]").isEmpty()
-                || root.select("figure,figcaption").stream().anyMatch(e -> !e.text().isBlank())
-                || root.select("img").stream().anyMatch(e -> !e.hasAttr("alt") || !e.attr("alt").isBlank()
-                    || !"presentation".equalsIgnoreCase(e.attr("role")))
-                || root.text().matches("(?s).*(?:[\\w.+-]+@[\\w.-]+\\.[A-Za-z]{2,}|0\\d{1,2}[- .]\\d{3,4}[- .]\\d{4}).*"))
-            throw failure("SOURCE_TEXT_CONTENT_REVIEW_REQUIRED");
-        boolean structured = transformStructuredText(root);
-        // Jsoup wholeText alone can concatenate adjacent HTML blocks when there is no
-        // source whitespace. Preserve block boundaries in the stored text contract.
-        root.select("p,div,section,article,li,dt,dd,h1,h2,h3,h4,h5,h6").stream().filter(element -> element != root).forEach(element -> {
-            element.before(new org.jsoup.nodes.TextNode("\n"));
-            element.after(new org.jsoup.nodes.TextNode("\n"));
-        });
-        var extracted = new ReviewOnlyHtmlBodyExtractor().extract(dom.outerHtml(), bodySelector);
-        String content = extracted.normalizedText();
-        if (content.length() < 20 || content.indexOf('\uFFFD') >= 0) throw failure("SOURCE_TEXT_EXTRACTION_INCOMPLETE");
-        return new PreparedText(bodySelector, structured, content);
-    }
-
-    record PreparedText(String selector, boolean structured, String content) {}
-
-    static boolean transformStructuredText(Element root) {
-        boolean structured = !root.select("table,sup,blockquote,q").isEmpty();
-        if (!structured) return false;
-        root.select("sup").forEach(e -> { e.before(new org.jsoup.nodes.TextNode(" | 각주 참조 ")); e.after(new org.jsoup.nodes.TextNode(" | ")); });
-        root.select("blockquote,q").forEach(e -> { e.before(new org.jsoup.nodes.TextNode("\n| 인용 문맥 확인 |\n")); e.after(new org.jsoup.nodes.TextNode("\n| 인용 끝 |\n")); });
-        var allTables = new java.util.ArrayList<>(root.select("table"));
-        var elements = allTables.stream().filter(e -> e.parent() != null && e.parent().closest("table") == null).toList();
-        for (int i = 0; i < elements.size(); i++) {
-            var original = elements.get(i);
-            int sourceTableIndex = allTables.indexOf(original);
-            var wrapper = new Element("div"); wrapper.appendChild(original.clone());
-            var tables = new StructuredTablePreview().extract(wrapper).tables();
-            if (tables.isEmpty()) throw new IllegalArgumentException("table structure unavailable");
-            var table = tables.getFirst();
-            // A one-cell wrapper containing only an explicit numbered section heading has no row/column data.
-            // Preserve it as a heading so an unrelated preceding or following section is not held for this table.
-            var paragraphs = original.select("p");
-            if (tables.size() == 1 && table.cells().size() == 1 && table.caption() == null
-                    && table.cells().getFirst().rowSpan() == 1 && table.cells().getFirst().columnSpan() == 1
-                    && paragraphs.size() == 1 && original.text().equals(paragraphs.first().text())) {
-                String heading = paragraphs.first().text();
-                if (heading.length() <= 100 && heading.matches("(?s)^\\s*[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]\\s*[.．]?\\s*\\S.*")
-                        && !heading.matches("(?s).*[.!?。！？]$")) {
-                    original.replaceWith(new org.jsoup.nodes.TextNode("\n# " + heading + "\n"));
-                    continue;
-                }
-            }
-            StringBuilder text = new StringBuilder("\n| 구조화 표 ").append(sourceTableIndex).append(" | 원문 표 위치: preview-table-v1:").append(sourceTableIndex).append(" |");
-            if (table.caption() != null) text.append(" 표 제목: ").append(table.caption()).append(" |");
-            for (var cell : table.cells()) text.append(" 표 ").append(sourceTableIndex).append(" 행 ").append(cell.row())
-                    .append(" 열 ").append(cell.column()).append(" 행병합 ").append(cell.rowSpan())
-                    .append(" 열병합 ").append(cell.columnSpan()).append(cell.header() ? " 머리글: " : " 셀: ")
-                    .append(cell.text().replace('\n', ' ')).append(" |");
-            if ("HOLD".equals(table.status()) || tables.size() > 1) text.append(" 구조 검증 미완료 표 텍스트: ")
-                    .append(original.text()).append(" |");
-            text.append(" 구조화 표 끝 |\n");
-            original.replaceWith(new org.jsoup.nodes.TextNode(text.toString()));
-        }
-        root.select("h1,h2,h3,h4,h5,h6").forEach(e -> e.prependText("# "));
-        // Roman-numbered short paragraphs are explicit section titles in many official publications.
-        root.select("p").stream().filter(e -> e.text().length() <= 100
-                && e.text().matches("(?s)^\\s*[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]\\s*[.．]?\\s*\\S.*")
-                && !e.text().matches("(?s).*[.!?。！？]$")).forEach(e -> e.prependText("# "));
-        return true;
-    }
-
-    static void sanitizePolicyNews(Element root) {
-        if (root.select("img,video,audio,figcaption").stream().anyMatch(e -> e.closest("figure,picture") == null))
-            throw new IllegalArgumentException("Media without an identifiable enclosing figure requires review");
-        // Remove media as a unit, retaining a marker so nearby claims remain reviewable but not silently independent.
-        var media = new java.util.ArrayList<>(root.select("figure,picture,video,audio,img,svg"));
-        for (var element : media) {
-            if (element.parent() == null || element.parents().stream().anyMatch(p -> media.contains(p))) continue;
-            element.replaceWith(new org.jsoup.nodes.TextNode(" | 미디어 제외 | "));
-        }
-        var quotations = new java.util.ArrayList<>(root.select("blockquote,q"));
-        for (var element : quotations) {
-            if (element.parent() == null || element.parents().stream().anyMatch(p -> quotations.contains(p))) continue;
-            element.replaceWith(new org.jsoup.nodes.TextNode("\n| 인용 제외 |\n"));
-        }
-        for (var element : new java.util.ArrayList<>(root.select("p,li"))) {
-            if (element.text().matches("(?s)^\\s*(?:문의|취재문의|자료문의|담당자|연락처)\\s*[:：].*"))
-                element.replaceWith(new org.jsoup.nodes.TextNode("\n| 연락처 제외 |\n"));
-        }
     }
 
     private static SourceReviewException failure(String code) { return new SourceReviewException(HttpStatus.CONFLICT, code); }
