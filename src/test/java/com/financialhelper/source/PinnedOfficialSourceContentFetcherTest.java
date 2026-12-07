@@ -4,6 +4,8 @@ import okhttp3.Connection;
 import okhttp3.Route;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
@@ -140,6 +142,26 @@ class PinnedOfficialSourceContentFetcherTest {
         }
     }
 
+    @Test void redirectOutsideRegisteredDomainIsRejectedBeforeDestinationLookup() throws Exception {
+        try (var fixture = tlsFixture()) {
+            int port = fixture.server().getLocalPort();
+            var registered = source(port, "official.test");
+            var policy = spy(new SourceUrlPolicy());
+            doReturn(URI.create(registered.canonicalUrl())).when(policy)
+                    .validate(registered.canonicalUrl(), registered.officialDomain());
+            var served = serveOnce(fixture.server(), "HTTP/1.1 302 Found\r\nLocation: https://other.invalid/next\r\n"
+                    + "Content-Length: 0\r\nConnection: close\r\n\r\n");
+            var fetcher = new PinnedOfficialSourceContentFetcher(properties(), policy, host -> {
+                assertThat(host).isEqualTo("official.test");
+                return List.of(InetAddress.getLoopbackAddress());
+            }, InetAddress::isLoopbackAddress, builder ->
+                    builder.sslSocketFactory(fixture.client().getSocketFactory(), fixture.trust()));
+            assertThatThrownBy(() -> fetcher.fetch(registered)).isInstanceOf(SourceIngestionException.class)
+                    .extracting("code").isEqualTo("SOURCE_DOMAIN_NOT_ALLOWED");
+            served.get(10, TimeUnit.SECONDS);
+        }
+    }
+
     @Test void trustedCertificateForDifferentHostnameIsRejected() throws Exception {
         try (var fixture = tlsFixture()) {
             int port = fixture.server().getLocalPort();
@@ -169,7 +191,9 @@ class PinnedOfficialSourceContentFetcherTest {
         }
     }
 
-    @Test void isolatedTlsTimesOutWhileResponseIsStalled() throws Exception {
+    @ParameterizedTest(name = "response timeout with headers already sent = {0}")
+    @ValueSource(booleans = {false, true})
+    void isolatedTlsTimesOutWhileResponseIsStalled(boolean sendHeaders) throws Exception {
         try (var fixture = tlsFixture()) {
             int port = fixture.server().getLocalPort();
             var requestReceived = new java.util.concurrent.CountDownLatch(1);
@@ -178,6 +202,11 @@ class PinnedOfficialSourceContentFetcherTest {
                     var reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.US_ASCII));
                     String line;
                     while ((line = reader.readLine()) != null && !line.isEmpty()) { /* headers only */ }
+                    if (sendHeaders) {
+                        var out = socket.getOutputStream();
+                        out.write("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nA".getBytes(StandardCharsets.US_ASCII));
+                        out.flush();
+                    }
                     requestReceived.countDown();
                     Thread.sleep(3000);
                 } catch (Exception failure) { throw new RuntimeException(failure); }
