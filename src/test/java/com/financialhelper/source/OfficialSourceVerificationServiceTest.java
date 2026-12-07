@@ -93,11 +93,13 @@ class OfficialSourceVerificationServiceTest {
         when(document.getContentSha256()).thenReturn(SourceHashing.sha256(stored));
         when(fetcher.fetch(any())).thenReturn(fetched(URL, "text/html", html("two"), 200));
         var observed = service.verifyRegistered(fixture.key(), fixture.documentId(), true);
-        assertThat(DocumentChangeService.classify(SourceHashing.sha256(stored), observed).status()).isEqualTo("UNCHANGED");
+        assertThat(observed.observedContentSha256()).isEqualTo(SourceHashing.sha256(stored));
+        assertThat(observed.result()).isEqualTo("HTML_NORMALIZED_MATCH_RAW_CHANGED_REVIEW_REQUIRED");
         byte[] edited = new String(html("two"), StandardCharsets.UTF_8).replace("conditions.", "changed conditions.").getBytes(StandardCharsets.UTF_8);
         when(fetcher.fetch(any())).thenReturn(fetched(URL, "text/html", edited, 200));
         var changed = service.verifyRegistered(fixture.key(), fixture.documentId(), true);
-        assertThat(DocumentChangeService.classify(SourceHashing.sha256(stored), changed).status()).isEqualTo("CHANGED");
+        assertThat(changed.observedContentSha256()).isNotNull().isNotEqualTo(SourceHashing.sha256(stored));
+        assertThat(changed.result()).isEqualTo("CONTENT_CHANGED_REVIEW_REQUIRED");
     }
 
     @Test void checksFinancialTermsIndividuallyAndIgnoresOnlyDecorativeChanges() {

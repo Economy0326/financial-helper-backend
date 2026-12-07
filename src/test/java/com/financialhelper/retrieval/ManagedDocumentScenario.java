@@ -51,7 +51,6 @@ public class ManagedDocumentScenario {
         }
         application.addInitializers(ctx -> ctx.addBeanFactoryPostProcessor(factory -> {
             var beans=(DefaultListableBeanFactory)factory;
-            beans.removeBeanDefinition("documentChangeService");
             beans.removeBeanDefinition("pinnedOfficialSourceContentFetcher");
             beans.registerBeanDefinition("pinnedOfficialSourceContentFetcher",new RootBeanDefinition(SourceContentFetcher.class,
                     () -> (SourceContentFetcher) source -> {
@@ -88,6 +87,8 @@ public class ManagedDocumentScenario {
         db.execute("alter table document_change_observation rename to fixture_legacy_observation");
         var scheduled=app.getBean(org.springframework.scheduling.annotation.ScheduledAnnotationBeanPostProcessor.class)
                 .getScheduledTasks().stream().map(Object::toString).toList();
+        check(!scheduled.contains("com.financialhelper.source.DocumentChangeService.checkRegisteredDocuments"),
+                "retired Claim observer is not scheduled");
         check(scheduled.contains(GuidanceRetention.class.getName()+".expire"), "retention scheduled without the legacy observer");
         if (!"-".equals(app.getEnvironment().getProperty("app.managed-documents.check-cron"))) {
             check(scheduled.containsAll(List.of(ManagedDocumentService.class.getName()+".checkDaily",

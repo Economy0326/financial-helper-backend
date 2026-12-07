@@ -67,7 +67,7 @@ final class GuidanceRestartProbe {
         try(var app=SpringApplication.run(FinancialHelperBackendApplication.class,
                 "--spring.profiles.active=document-index-verification","--server.address=127.0.0.1","--server.port=0",
                 "--spring.jpa.hibernate.ddl-auto=validate","--app.guest-session.cookie.secure=true",
-                "--app.source-change.initial-delay-ms=86400000","--app.law-open-api.enabled=false",
+                "--app.law-open-api.enabled=false",
                 "--app.retrieval.kure.enabled=true","--app.retrieval.kure.endpoint=http://127.0.0.1:"+Integer.parseInt(args[2]),
                 "--app.rag.enabled=true","--app.rag.endpoint=http://127.0.0.1:"+Integer.parseInt(args[3])+"/model",
                 "--app.rag.model=fixture","--app.rag.api-key=fixture","--logging.level.root=WARN")) {

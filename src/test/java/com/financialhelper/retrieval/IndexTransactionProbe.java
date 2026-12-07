@@ -223,7 +223,7 @@ final class IndexTransactionProbe {
         try (var app=SpringApplication.run(FinancialHelperBackendApplication.class,
                 "--spring.profiles.active=document-index-verification","--server.address=127.0.0.1","--server.port=0",
                 "--spring.jpa.hibernate.ddl-auto=validate","--app.guest-session.cookie.secure=true",
-                "--app.managed-documents.check-cron=-","--app.source-change.initial-delay-ms=86400000",
+                "--app.managed-documents.check-cron=-",
                 "--app.retrieval.kure.enabled=true","--app.retrieval.kure.endpoint=http://127.0.0.1:"+Integer.parseInt(args[1]),
                 "--app.law-open-api.enabled=false","--app.rag.enabled=false","--logging.level.root=WARN")) {
             signIn(UUID.fromString(args[0]));
