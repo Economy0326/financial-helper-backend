@@ -263,8 +263,10 @@ public final class DocumentHybridScenario {
             double wallMs=(System.nanoTime()-wallStart)/1e6;
             long start=System.nanoTime();
             List<UUID> baseline=oldFts(c[1],false);
-            if(baseline.isEmpty() && SourceKeywordSearchService.prefixQuery(c[1])!=null)
-                baseline=oldFts(SourceKeywordSearchService.prefixQuery(c[1]),true);
+            if (baseline.isEmpty()) {
+                String prefix = historicalPrefixAnd(c[1]);
+                if (prefix != null) baseline = oldFts(prefix, true);
+            }
             long oldTime=System.nanoTime()-start;
             rows.add(new EvaluationRow(c[0],c[1],c[2],names(result.semantic()),names(result.keyword()),
                     names(result.passages().stream().map(DocumentHybridSearch.Passage::chunkId).toList()),
@@ -288,6 +290,18 @@ public final class DocumentHybridScenario {
         System.out.println("VERIFIED real search / UUIDs / table context / evaluation");
     }
 
+    // Reproduce the historical AND comparison in evaluation traces.
+    static String historicalPrefixAnd(String question) {
+        Set<String> questionWords = Set.of("얼마", "얼마인가요", "얼마입니까", "얼마예요", "어떻게");
+        var terms = Arrays.stream(question.split("[^\\p{L}\\p{N}]+"))
+                .filter(word -> !word.isBlank() && !questionWords.contains(word))
+                .map(word -> word.replaceFirst("(에서도|에게도|으로는|에는|에도|에서|으로|에게|이나|이나요|은|는|이|가|을|를|의|에|도)$", ""))
+                .filter(word -> word.codePointCount(0, word.length()) >= 2)
+                .distinct().toList();
+        if (terms.size() < 2) return null;
+        return terms.stream().map(word -> word + ":*").collect(java.util.stream.Collectors.joining(" & "));
+    }
+
     private List<UUID> oldFts(String q,boolean prefix) {
         String parser=prefix?"to_tsquery":"websearch_to_tsquery";
         return db.query("select c.id from source_chunk c join document_search_member m on m.chunk_id=c.id, "
@@ -297,7 +311,7 @@ public final class DocumentHybridScenario {
     private List<UUID> legacyQueryWithContext(String question) {
         String sql="select chunk_id from document_search_member, %s('simple',?) q where keywords @@ q order by ts_rank_cd(keywords,q) desc,chunk_id";
         var hits=db.query(sql.formatted("websearch_to_tsquery"),(r,n)->r.getObject(1,UUID.class),question);
-        String prefix=SourceKeywordSearchService.prefixQuery(question);
+        String prefix=historicalPrefixAnd(question);
         return !hits.isEmpty() || prefix==null ? hits
                 : db.query(sql.formatted("to_tsquery"),(r,n)->r.getObject(1,UUID.class),prefix);
     }
