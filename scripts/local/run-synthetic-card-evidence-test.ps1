@@ -1,7 +1,7 @@
 [CmdletBinding()]
-param([switch]$FullSuite, [switch]$DepositPdf, [switch]$SourcePolicies, [switch]$VerificationRecords, [switch]$HistoricalIntegrity, [switch]$BaselineWorkspace)
+param([switch]$FullSuite, [switch]$DepositPdf, [switch]$SourcePolicies, [switch]$HistoricalIntegrity, [switch]$BaselineWorkspace)
 $ErrorActionPreference = 'Stop'
-if (([int][bool]$FullSuite + [int][bool]$DepositPdf + [int][bool]$SourcePolicies + [int][bool]$VerificationRecords + [int][bool]$HistoricalIntegrity + [int][bool]$BaselineWorkspace) -gt 1) {
+if (([int][bool]$FullSuite + [int][bool]$DepositPdf + [int][bool]$SourcePolicies + [int][bool]$HistoricalIntegrity + [int][bool]$BaselineWorkspace) -gt 1) {
     throw 'Choose one test mode'
 }
 if ($HistoricalIntegrity) {
@@ -122,12 +122,6 @@ try {
                 --tests 'com.financialhelper.source.ActiveRetrievalGenerationIntegrationTest' `
                 --tests 'com.financialhelper.retrieval.OfficialInformationCorpusPersistenceIntegrationTest' `
                 --tests 'com.financialhelper.ai.information.InformationReportMigrationIntegrationTest'
-            $result = $LASTEXITCODE
-        } elseif ($VerificationRecords) {
-            & .\gradlew.bat test --no-daemon --rerun-tasks `
-                --tests 'com.financialhelper.source.SourceUrlVerificationRecordIntegrationTest' `
-                --tests 'com.financialhelper.source.CurrentGuidanceTimeBoundariesTest' `
-                --tests 'com.financialhelper.source.UrlVerificationApprovalEvidenceTest'
             $result = $LASTEXITCODE
         } elseif ($SourcePolicies) {
             & .\gradlew.bat test --no-daemon --rerun-tasks `
