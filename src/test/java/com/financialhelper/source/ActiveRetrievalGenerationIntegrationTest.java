@@ -1,23 +1,15 @@
 package com.financialhelper.source;
 
+import com.financialhelper.testsafety.HistoricalV76DatabaseTest;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@SpringBootTest
-@ActiveProfiles("test")
-@Transactional
-class ActiveRetrievalGenerationIntegrationTest {
-    @Autowired private JdbcTemplate jdbc;
+class ActiveRetrievalGenerationIntegrationTest extends HistoricalV76DatabaseTest {
 
     @Test
     void historicalPointerRetainsItsGeneration() {

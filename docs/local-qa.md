@@ -27,4 +27,4 @@ To check historical database constraints and upgrades, run the following with a 
 .\scripts\local\run-synthetic-card-evidence-test.ps1 -HistoricalIntegrity
 ```
 
-This mode checks document and chunk references, the historical generation pointer, and Report ownership and evidence across a Flyway upgrade from V39. It uses a disposable PostgreSQL container with KURE and law API access disabled.
+This mode checks document and chunk references, the generation pointer, and procedure constraints in private V76 schemas. Separate upgrade tests check Report ownership and evidence across V39→V40 and per-version search holds across V75→V76. Spring uses the current schema in a disposable PostgreSQL container with KURE and law API access disabled.

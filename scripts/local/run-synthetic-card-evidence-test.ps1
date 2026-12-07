@@ -120,7 +120,9 @@ try {
         } elseif ($HistoricalIntegrity) {
             & .\gradlew.bat test --offline --no-daemon --rerun-tasks `
                 --tests 'com.financialhelper.source.ActiveRetrievalGenerationIntegrationTest' `
+                --tests 'com.financialhelper.source.DocumentSearchHoldMigrationIntegrationTest' `
                 --tests 'com.financialhelper.retrieval.OfficialInformationCorpusPersistenceIntegrationTest' `
+                --tests 'com.financialhelper.procedure.ProcedureVersionIntegrationTest' `
                 --tests 'com.financialhelper.ai.information.InformationReportMigrationIntegrationTest'
             $result = $LASTEXITCODE
         } elseif ($SourcePolicies) {

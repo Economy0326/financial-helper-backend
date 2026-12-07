@@ -78,13 +78,8 @@ public class ManagedDocumentScenario {
         evidence=app.getBean(DocumentRagEvidence.class);
         search=app.getBean(DocumentHybridSearch.class);
         db=app.getBean(JdbcTemplate.class);
-        // PostgreSQL preserves view dependencies across a rename. Verify the view independently too.
-        check(!db.queryForObject("""
-                select exists(select from pg_depend dep join pg_rewrite rw on rw.oid=dep.objid
-                    where dep.classid='pg_rewrite'::regclass and rw.ev_class='reviewed_document_search_chunk'::regclass
-                    and dep.refclassid='pg_class'::regclass and dep.refobjid='document_change_observation'::regclass)
-                """,Boolean.class), "search view independent of legacy observations");
-        db.execute("alter table document_change_observation rename to fixture_legacy_observation");
+        // On a V76 fixture this also fails if a surviving view still needs the retired table.
+        db.execute("drop table if exists public.document_change_observation restrict");
         var scheduled=app.getBean(org.springframework.scheduling.annotation.ScheduledAnnotationBeanPostProcessor.class)
                 .getScheduledTasks().stream().map(Object::toString).toList();
         check(!scheduled.contains("com.financialhelper.source.DocumentChangeService.checkRegisteredDocuments"),

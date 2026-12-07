@@ -176,9 +176,9 @@ final class GuidanceApiScenario {
             }
             check(request(viewer, report, "DELETE", null).code() == 403, "retired report DELETE blocked");
         }
-        check(db.queryForObject("select (select count(*) from document_claim_snapshot) + " +
-                "(select count(*) from document_claim_report)", Long.class) == 0L
-                && used(owner) == 0, "retired requests have no side effects");
+        check(used(owner) == 0, "retired requests do not charge the account");
+        check(db.queryForObject("select count(*) from saved_guidance_report where account_id=?",
+                Long.class, owner.id()) == 0L, "retired requests do not save guidance");
         peer.calls(0);
     }
 

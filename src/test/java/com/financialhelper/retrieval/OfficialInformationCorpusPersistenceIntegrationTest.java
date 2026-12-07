@@ -1,13 +1,10 @@
 package com.financialhelper.retrieval;
 
 import com.financialhelper.source.*;
+import com.financialhelper.testsafety.HistoricalV76DatabaseTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -19,13 +16,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Database constraints bind historical reviews to their own document, hash and chunks. */
-@SpringBootTest
-@ActiveProfiles("test")
-@Transactional
-class OfficialInformationCorpusPersistenceIntegrationTest {
+class OfficialInformationCorpusPersistenceIntegrationTest extends HistoricalV76DatabaseTest {
     private static final OffsetDateTime NOW = OffsetDateTime.of(
             2026, 1, 3, 0, 0, 0, 0, ZoneOffset.UTC);
-    @Autowired private JdbcTemplate jdbc;
     @Autowired private SourceRegistryRepository registries;
     @Autowired private SourceDocumentRepository documents;
     @Autowired private SourceChunkConfigurationRepository configurations;

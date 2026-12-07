@@ -1,14 +1,10 @@
 package com.financialhelper.procedure;
 
+import com.financialhelper.testsafety.HistoricalV76DatabaseTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import java.util.UUID;
@@ -16,16 +12,11 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@SpringBootTest
-@ActiveProfiles("test")
-class ProcedureVersionIntegrationTest {
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
+class ProcedureVersionIntegrationTest extends HistoricalV76DatabaseTest {
 
     @Test
-    @Transactional
     void migrationAllowsLegacyAndActionScopedContractShapes() {
-        assertThat(jdbcTemplate.queryForObject(
+        assertThat(jdbc.queryForObject(
                 "select count(*) from flyway_schema_history where version = '36' and success = true",
                 Integer.class)).isEqualTo(1);
         for (String json : new String[]{"[]", "[{\"sourceKey\":\"legacy\"}]",
@@ -43,7 +34,6 @@ class ProcedureVersionIntegrationTest {
             "{\"contract\":\"ACTION_SCOPED\",\"references\":{}}",
             "\"text\"", "null"
     })
-    @Transactional
     void migrationRejectsInvalidContractShapes(String json) {
         assertThatThrownBy(() -> insertDraft(json))
                 .isInstanceOf(DataIntegrityViolationException.class)
@@ -51,7 +41,7 @@ class ProcedureVersionIntegrationTest {
     }
 
     private int insertDraft(String references) {
-        return jdbcTemplate.update("""
+        return jdbc.update("""
                 INSERT INTO procedure_version (
                     id, scenario, institution, product_type, version, status,
                     required_facts_json, condition_rules_json, action_steps_json,
