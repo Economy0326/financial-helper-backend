@@ -126,7 +126,8 @@ try {
         } elseif ($VerificationRecords) {
             & .\gradlew.bat test --no-daemon --rerun-tasks `
                 --tests 'com.financialhelper.source.SourceUrlVerificationRecordIntegrationTest' `
-                --tests 'com.financialhelper.source.CurrentGuidanceEvidencePolicyTest'
+                --tests 'com.financialhelper.source.CurrentGuidanceTimeBoundariesTest' `
+                --tests 'com.financialhelper.source.UrlVerificationApprovalEvidenceTest'
             $result = $LASTEXITCODE
         } elseif ($SourcePolicies) {
             & .\gradlew.bat test --no-daemon --rerun-tasks `

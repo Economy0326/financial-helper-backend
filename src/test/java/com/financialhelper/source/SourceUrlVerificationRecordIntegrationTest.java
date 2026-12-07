@@ -56,6 +56,11 @@ class SourceUrlVerificationRecordIntegrationTest {
                     doc.getRawSha256(), doc.getContentSha256(), "HTML_RAW_AND_NORMALIZED_SHA256", "RAW_BYTES_MATCH", false, true, true);
         });
         UUID ok = records.verifyAndRecord(registry.getSourceKey(), doc.getId());
+        assertThat(jdbc.queryForObject("""
+                SELECT checked_at = ? AND valid_until = checked_at + interval '1 hour'
+                       AND document_version = ? AND source_document_id = ?
+                FROM source_url_verification_attempt WHERE id=?
+                """, Boolean.class, now, doc.getDocumentVersion(), doc.getId(), ok)).isTrue();
         assertThat(jdbc.queryForObject("SELECT stored_content_sha256 FROM source_url_verification_attempt WHERE id=?", String.class, ok))
                 .isEqualTo(doc.getContentSha256());
         assertThatThrownBy(() -> jdbc.update("UPDATE source_url_verification_attempt SET result='CHANGED' WHERE id=?", ok))
