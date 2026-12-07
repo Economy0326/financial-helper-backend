@@ -74,7 +74,8 @@ class OfficialInformationCorpusPersistenceIntegrationTest {
                 VALUES (?, ?, ?, 'COMMON', 'CARD_LOSS_UNAUTHORIZED_USE',
                     '개인 신용카드', DATE '2025-01-01')
                 """, UUID.randomUUID(), document.getId(), "0".repeat(64)))
-                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class)
+                .hasMessageContaining("fk_applicability_document_hash");
     }
 
     @Test
@@ -104,7 +105,8 @@ class OfficialInformationCorpusPersistenceIntegrationTest {
                     (review_id, source_document_id, source_chunk_id, evidence_role)
                 VALUES (?, ?, ?, 'CONDITION')
                 """, review, chunk.getSourceDocument().getId(), otherChunk.getId()))
-                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class)
+                .hasMessageContaining("fk_applicability_chunk_document");
     }
 
     private UUID reviewed(String scope, String institution) {

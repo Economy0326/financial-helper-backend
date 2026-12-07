@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 if (([int][bool]$FullSuite + [int][bool]$DepositPdf + [int][bool]$SourcePolicies + [int][bool]$HistoricalIntegrity + [int][bool]$BaselineWorkspace) -gt 1) {
     throw 'Choose one test mode'
 }
-if ($HistoricalIntegrity) {
+if (-not ($FullSuite -or $DepositPdf -or $SourcePolicies -or $BaselineWorkspace)) {
     # These database tests must never inherit a running user's runtime endpoint.
     $env:KURE_RUNTIME_ENABLED = 'false'
     $env:LAW_OPEN_API_ENABLED = 'false'
@@ -133,7 +133,8 @@ try {
             $result = $LASTEXITCODE
         } else {
             & .\gradlew.bat test --no-daemon --rerun-tasks `
-                --tests 'com.financialhelper.retrieval.OfficialInformationCorpusPersistenceIntegrationTest'
+                --tests 'com.financialhelper.source.DocumentChunkRegistrationIntegrationTest' `
+                --tests 'com.financialhelper.source.SourceDocumentWriterIntegrationTest'
             $result = $LASTEXITCODE
         }
     } finally { Pop-Location }

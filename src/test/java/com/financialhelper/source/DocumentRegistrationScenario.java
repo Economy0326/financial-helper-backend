@@ -80,13 +80,11 @@ final class DocumentRegistrationScenario {
                 }
                 if (name.equals("04-forest")) check(tableChunks >= 2);
                 check(count("select count(*) from document_search_member m join source_chunk c on c.id=m.chunk_id where c.source_document_id=?", id) == 0);
-                check(count("select count(*) from source_applicability_review where source_document_id=?", id) == 0);
-                check(count("select count(*) from source_chunk_indexing i join source_chunk c on i.source_chunk_id=c.id where c.source_document_id=?", id) == 0);
+                check(count("select count(*) from eligible_document_search_chunk where document_id=?", id) == 0);
                 check(count("select count(*) from source_text_registration where source_document_id=? and submitted_html_sha256=? and stored_text_sha256=?",
                         id, SourceHashing.sha256(input.html()), SourceHashing.sha256(text)) == 1);
                 check(count("select count(*) from source_document where id=? and raw_sha256=? and original_content=convert_to(normalized_content,'UTF8') and title=? and published_at=?",
                         id, SourceHashing.sha256(text), input.title(), input.publishedAt()) == 1);
-                check(chunks.searchApprovedKeyword("합성", 100).stream().noneMatch(c -> stored.stream().anyMatch(s -> s.getId().equals(c.getId()))));
                 var retry = service.register(withHtml(input,input.html().replace("상단 메뉴","다른 메뉴")), grant, id);
                 check(retry.documentId().equals(id) && retry.outcome() == SourceIngestionResult.Outcome.UNCHANGED);
                 check(count("select count(*) from source_chunk where source_document_id=?", id) == stored.size());

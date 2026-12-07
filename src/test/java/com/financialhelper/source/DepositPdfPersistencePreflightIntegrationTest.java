@@ -104,7 +104,9 @@ class DepositPdfPersistencePreflightIntegrationTest {
                 .map(SourceChunk::getBody).reduce("", String::concat);
         assertThat(six).contains("이자", "약정이율", "중앙회가 정하는 이율");
         assertThat(document.getMetadataSourceUrl()).isNull();
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM source_applicability_review WHERE source_document_id = ?",
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM source_document_usage_review WHERE source_document_id = ?",
+                Integer.class, documentId)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM eligible_document_search_chunk WHERE document_id = ?",
                 Integer.class, documentId)).isZero();
     }
 }
