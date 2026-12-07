@@ -74,8 +74,9 @@ final class BrowserE2EAccountAuthFixture {
         if (!guard.databaseName().equals(database)) {
             throw new IllegalStateException("AUTH_BROWSER_DATABASE_MISMATCH");
         }
+        FollowUpBrowserE2EHarness.requireRefreshDisabled(context.getEnvironment());
         for (String key : List.of("app.auth.kakao.enabled", "app.auth.naver.enabled",
-                "app.law-open-api.enabled", "app.source-ingestion.run-on-startup",
+                "app.law-open-api.enabled",
                 "app.ai.enabled")) {
             if (!"false".equalsIgnoreCase(context.getEnvironment().getProperty(key))) {
                 throw new IllegalStateException("AUTH_BROWSER_EXTERNAL_INTEGRATION_ENABLED");

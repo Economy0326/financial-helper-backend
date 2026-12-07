@@ -36,8 +36,9 @@ public final class FollowUpBrowserE2EHarness {
                             || !"8080".equals(environment.getProperty("server.port"))) {
                         throw new IllegalStateException("Browser E2E profile, database, or server bind mismatch");
                     }
+                    requireRefreshDisabled(environment);
                     for (String disabled : List.of("app.auth.kakao.enabled", "app.auth.naver.enabled",
-                            "app.law-open-api.enabled", "app.source-ingestion.run-on-startup",
+                            "app.law-open-api.enabled",
                             "app.ai.enabled")) {
                         if (!"false".equalsIgnoreCase(environment.getProperty(disabled))) {
                             throw new IllegalStateException("External integration must remain disabled: " + disabled);
@@ -60,6 +61,12 @@ public final class FollowUpBrowserE2EHarness {
             System.out.println("BROWSER_E2E_READY run=" + guard.runId()
                     + " database=" + database + " migrations=V36,V37");
             commands(context, jdbc, guard);
+        }
+    }
+
+    static void requireRefreshDisabled(org.springframework.core.env.Environment environment) {
+        if (!"-".equals(environment.getProperty("app.managed-documents.check-cron"))) {
+            throw new IllegalStateException("Browser E2E requires scheduled document refresh to be disabled");
         }
     }
 

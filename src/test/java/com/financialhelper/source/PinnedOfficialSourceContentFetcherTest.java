@@ -159,7 +159,7 @@ class PinnedOfficialSourceContentFetcherTest {
             int port = fixture.server().getLocalPort();
             var served = serveOnce(fixture.server(), "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n"
                     + "01234567890123456789012345678901").handle((ignored, failure) -> null);
-            var limits = new SourceIngestionProperties(false, Duration.ofSeconds(3), Duration.ofSeconds(5), 10, 1, "fixture");
+            var limits = new SourceIngestionProperties(Duration.ofSeconds(3), Duration.ofSeconds(5), 10, 1, "fixture");
             var fetcher = new PinnedOfficialSourceContentFetcher(limits, fixturePolicy(port),
                     host -> List.of(InetAddress.getLoopbackAddress()), InetAddress::isLoopbackAddress,
                     builder -> builder.sslSocketFactory(fixture.client().getSocketFactory(), fixture.trust()));
@@ -182,7 +182,7 @@ class PinnedOfficialSourceContentFetcherTest {
                     Thread.sleep(3000);
                 } catch (Exception failure) { throw new RuntimeException(failure); }
             }).handle((ignored, failure) -> null);
-            var limits = new SourceIngestionProperties(false, Duration.ofSeconds(3), Duration.ofSeconds(2), 4096, 1, "fixture");
+            var limits = new SourceIngestionProperties(Duration.ofSeconds(3), Duration.ofSeconds(2), 4096, 1, "fixture");
             var fetcher = new PinnedOfficialSourceContentFetcher(limits, fixturePolicy(port),
                     host -> List.of(InetAddress.getLoopbackAddress()), InetAddress::isLoopbackAddress,
                     builder -> builder.sslSocketFactory(fixture.client().getSocketFactory(), fixture.trust()));
@@ -194,7 +194,7 @@ class PinnedOfficialSourceContentFetcherTest {
     }
 
     private SourceIngestionProperties properties() {
-        return new SourceIngestionProperties(false, Duration.ofSeconds(3), Duration.ofSeconds(5), 4096, 2, "fixture");
+        return new SourceIngestionProperties(Duration.ofSeconds(3), Duration.ofSeconds(5), 4096, 2, "fixture");
     }
 
     private static SourceIngestionData.Snapshot source(int port, String host) {

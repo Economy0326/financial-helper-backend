@@ -62,7 +62,7 @@ final class OfficialSourcePreflight {
     }
 
     static SourceContentFetcher officialFetcher() {
-        var properties = new SourceIngestionProperties(false, Duration.ofSeconds(5),
+        var properties = new SourceIngestionProperties(Duration.ofSeconds(5),
                 Duration.ofSeconds(15), 2_000_000, 2, "financial-helper-source-preflight/1");
         return new HttpSourceContentFetcher(properties, new SourceUrlPolicy());
     }

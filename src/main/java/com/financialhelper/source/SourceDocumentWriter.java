@@ -123,8 +123,7 @@ public class SourceDocumentWriter {
                     activeDocument
                             .getDocumentVersion(),
                     activeDocument
-                            .getContentSha256(),
-                    null
+                            .getContentSha256()
             );
         }
 
@@ -174,8 +173,7 @@ public class SourceDocumentWriter {
                 currentSource.getSourceKey(),
                 outcome,
                 nextVersion,
-                parsed.contentSha256(),
-                null
+                parsed.contentSha256()
         );
     }
 

@@ -125,7 +125,7 @@ foreach($key in @('FH_DEMO_DB_PASSWORD','KAKAO_CLIENT_ID','KAKAO_CLIENT_SECRET',
     [Environment]::SetEnvironmentVariable($key,$null,'Process')
 }
 foreach($key in @('OPENAI_API_KEY','APP_AI_OPENAI_API_KEY','APP_AI_ENABLED')) { [Environment]::SetEnvironmentVariable($key,$null,'Process') }
-$env:SPRING_PROFILES_ACTIVE='official-demo'; $env:AI_ENABLED='false'; $env:LAW_OPEN_API_ENABLED='false'; $env:SOURCE_INGESTION_RUN_ON_STARTUP='false'
+$env:SPRING_PROFILES_ACTIVE='official-demo'; $env:AI_ENABLED='false'; $env:LAW_OPEN_API_ENABLED='false'
 $env:HF_HUB_OFFLINE='1'; $env:TRANSFORMERS_OFFLINE='1'; $env:KURE_DEVICE='cpu'
 $env:KURE_MODEL_PATH=$null; $env:KURE_INDEX_ROOT=$null
 $env:KAKAO_REDIRECT_URI="http://localhost:$backendPort/api/v1/auth/kakao/callback"; $env:NAVER_REDIRECT_URI="http://localhost:$backendPort/api/v1/auth/naver/callback"

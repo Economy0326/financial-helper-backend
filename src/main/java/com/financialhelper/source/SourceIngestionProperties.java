@@ -9,10 +9,6 @@ import java.time.Duration;
         prefix = "app.source-ingestion"
 )
 public record SourceIngestionProperties(
-        
-        // 서버 시작 시 외부 기관 자동 호출
-        boolean runOnStartup,
-
         Duration connectTimeout,
         Duration requestTimeout,
         long maxResponseBytes,

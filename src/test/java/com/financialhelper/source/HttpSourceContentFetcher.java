@@ -1,7 +1,5 @@
 package com.financialhelper.source;
 
-import org.springframework.stereotype.Component;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -16,9 +14,7 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-@Component
-@org.springframework.context.annotation.Primary
-public class HttpSourceContentFetcher
+final class HttpSourceContentFetcher
         implements SourceContentFetcher {
 
     private static final Semaphore BODY_READ_SLOTS = new Semaphore(8);
@@ -32,8 +28,7 @@ public class HttpSourceContentFetcher
     private final HttpClient
             httpClient;
 
-    @org.springframework.beans.factory.annotation.Autowired
-    public HttpSourceContentFetcher(
+    HttpSourceContentFetcher(
             SourceIngestionProperties properties,
             SourceUrlPolicy urlPolicy
     ) {

@@ -51,7 +51,7 @@ class HttpSourceContentFetcherTest {
         when(response.statusCode()).thenReturn(200);
         when(response.headers()).thenReturn(HttpHeaders.of(Map.of("Content-Type", List.of("text/html")), (a, b) -> true));
         doReturn(response).when(client).send(any(), any(HttpResponse.BodyHandler.class));
-        var shortLimits = new SourceIngestionProperties(false, Duration.ofSeconds(1),
+        var shortLimits = new SourceIngestionProperties(Duration.ofSeconds(1),
                 Duration.ofMillis(150), 10, 1, "fixture");
         var actualFetcher = new HttpSourceContentFetcher(shortLimits, urlPolicy, client);
         var source = new SourceIngestionData.Snapshot(UUID.randomUUID(), "fixture", "fixture", DOMAIN,
@@ -71,6 +71,6 @@ class HttpSourceContentFetcherTest {
     }
 
     private static SourceIngestionProperties properties() {
-        return new SourceIngestionProperties(false, Duration.ofSeconds(2), Duration.ofSeconds(3), 100000, 2, "fixture");
+        return new SourceIngestionProperties(Duration.ofSeconds(2), Duration.ofSeconds(3), 100000, 2, "fixture");
     }
 }

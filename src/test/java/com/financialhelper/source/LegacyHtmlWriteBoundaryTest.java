@@ -3,28 +3,11 @@ package com.financialhelper.source;
 import org.junit.jupiter.api.Test;
 import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
-import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class LegacyHtmlWriteBoundaryTest {
-    @Test void legacyHtmlCannotReachFetcherOrWriter() {
-        var registry = mock(SourceRegistry.class);
-        var registries = mock(SourceRegistryRepository.class);
-        var domains = mock(OfficialSourceDomainRepository.class);
-        var fetcher = mock(SourceContentFetcher.class);
-        var writer = mock(SourceDocumentWriter.class);
-        when(registry.getAcquisitionType()).thenReturn(SourceAcquisitionType.HTML);
-        when(registries.findBySourceKeyAndEnabledTrue("fsc-card-use-qa")).thenReturn(Optional.of(registry));
-        var service = new SourceIngestionService(registries, domains, fetcher, List.of(), writer);
-        assertThatThrownBy(() -> service.ingestOne("fsc-card-use-qa"))
-                .isInstanceOf(SourceIngestionException.class).extracting("code")
-                .isEqualTo("SOURCE_HTML_TEXT_ONLY_REQUIRED");
-        verifyNoInteractions(fetcher, writer, domains);
-    }
-
     @Test void legacyRawHtmlCannotBePersistedEvenThroughWriter() {
         var registries = mock(SourceRegistryRepository.class);
         var domains = mock(OfficialSourceDomainRepository.class);

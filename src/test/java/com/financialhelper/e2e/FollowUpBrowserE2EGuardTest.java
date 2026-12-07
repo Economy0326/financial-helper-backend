@@ -14,6 +14,18 @@ class FollowUpBrowserE2EGuardTest {
     private static final String URL = "jdbc:postgresql://127.0.0.1:55432/financial_helper_e2e_" + RUN;
 
     @Test
+    void browserFixtureRequiresExplicitlyDisabledDocumentRefresh() {
+        var env = new org.springframework.mock.env.MockEnvironment();
+        assertThatThrownBy(() -> FollowUpBrowserE2EHarness.requireRefreshDisabled(env))
+                .isInstanceOf(IllegalStateException.class);
+        env.setProperty("app.managed-documents.check-cron", "0 0 3 * * *");
+        assertThatThrownBy(() -> FollowUpBrowserE2EHarness.requireRefreshDisabled(env))
+                .isInstanceOf(IllegalStateException.class);
+        env.setProperty("app.managed-documents.check-cron", "-");
+        FollowUpBrowserE2EHarness.requireRefreshDisabled(env);
+    }
+
+    @Test
     void acceptsOnlyRunScopedLoopbackDatabaseAndExplicitProfile() {
         var guard = FollowUpBrowserE2EHarness.guard(environment());
         assertThat(guard.databaseName()).isEqualTo("financial_helper_e2e_" + RUN);

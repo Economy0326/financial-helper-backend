@@ -31,5 +31,5 @@ app:
     enabled: false
   law-open-api:
     enabled: false
-  source-ingestion:
-    run-on-startup: false
+  managed-documents:
+    check-cron: "-"
