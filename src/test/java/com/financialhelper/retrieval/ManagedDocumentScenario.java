@@ -265,7 +265,7 @@ public class ManagedDocumentScenario {
         check(count==fetched.get(),"manual review required");
         call(path+"rights",review(row(),"HOLD",List.of()),204);
         call(path+"collect",Map.of("revision",row().get("revision").asLong(),"permission",permission),409);
-        check(fetched.get()==count && db.queryForObject("select count(*) from source_document_claim",Integer.class)==0,"revoked source not fetched");
+        check(fetched.get()==count && !row().get("searchable").asBoolean(),"revoked source remains unsearchable and is not fetched");
         System.out.println("VERIFIED daily freshness, changed-version hold, failed index switch, same-hash recovery, inactive filters, reviewed reactivation and revocation with PostgreSQL and Hybrid search");
         if (Boolean.getBoolean("fixture.audit.transactions")) verifyConflictRetries();
     }

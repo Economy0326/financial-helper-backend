@@ -74,7 +74,7 @@ public final class DocumentHybridScenario {
         boolean pairedStudy = "6-A".equals(System.getenv("QUALITY_PROTOCOL"));
         if (pairedStudy) register("08-reed","08-reed",false);
         check(count("select count(*) from eligible_document_search_chunk")==19,"eligible");
-        check(count("select count(*) from source_document_claim")==0,"no claims");
+        check(count("select count(*) from document_search_pointer where singleton and active_id is null")==1,"no published index before build");
         check(count("select count(*) from document_search_member")==0,"before build");
         UUID first=search.rebuild();
         check(count("select count(*) from document_search_member")==19,"build membership");
@@ -281,7 +281,8 @@ public final class DocumentHybridScenario {
                        to_tsvector('simple','모래항에서 우대 대상의 한도는 얼마인가요?')::text AS tokens,
                        (SELECT count(*) FROM eligible_document_search_chunk) AS eligible,
                        (SELECT count(*) FROM source_chunk WHERE review_status='APPROVED') AS legacy_approved,
-                       (SELECT count(*) FROM source_document_claim) AS claims
+                       (SELECT count(*) FROM document_search_member m JOIN document_search_pointer p ON p.active_id=m.index_id
+                        WHERE p.singleton) AS active_members
                 """);
         Files.writeString(output,app.getBean(JsonMapper.class).writerWithDefaultPrettyPrinter()
                 .writeValueAsString(Map.of("queries",rows,"passages",passages,"ftsDiagnostic",diagnostic)));

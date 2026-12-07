@@ -79,7 +79,7 @@ final class DocumentRegistrationScenario {
                     max = Math.max(max, tokens);
                 }
                 if (name.equals("04-forest")) check(tableChunks >= 2);
-                check(count("select count(*) from source_document_claim where source_document_id=?", id) == 0);
+                check(count("select count(*) from document_search_member m join source_chunk c on c.id=m.chunk_id where c.source_document_id=?", id) == 0);
                 check(count("select count(*) from source_applicability_review where source_document_id=?", id) == 0);
                 check(count("select count(*) from source_chunk_indexing i join source_chunk c on i.source_chunk_id=c.id where c.source_document_id=?", id) == 0);
                 check(count("select count(*) from source_text_registration where source_document_id=? and submitted_html_sha256=? and stored_text_sha256=?",
