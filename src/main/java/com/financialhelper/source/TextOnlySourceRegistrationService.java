@@ -6,7 +6,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.annotation.Propagation;
 
 import java.time.LocalDate;
 import java.util.Locale;
@@ -71,30 +70,6 @@ public class TextOnlySourceRegistrationService {
     private record RegistryRow(UUID id, boolean enabled, String type, String domain, String url) {}
     public record RegistryCandidate(UUID registryId, String officialUrl, String organization, UUID documentId) {}
 
-    /** Fetch only a registered URL, without holding a database transaction over HTTPS. */
-    @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public FetchedRegistration fetchRegistered(UUID registryId, boolean storageApproved, boolean privacyReviewed, boolean thirdPartyReviewed) {
-        SourceReviewerService.requireReviewer(jdbc);
-        if (!storageApproved || !privacyReviewed || !thirdPartyReviewed) throw failure("SOURCE_TEXT_REVIEW_REQUIRED");
-        return fetchCandidate(registryId);
-    }
-
-    /** No document, HTML, claim, or rights decision is persisted or returned. */
-    @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public CandidateMetadata previewCandidate(UUID registryId) {
-        SourceReviewerService.requireReviewer(jdbc);
-        var candidate = fetchCandidate(registryId);
-        var current = registries.findById(registryId).orElseThrow(() -> failure("SOURCE_NOT_FOUND"));
-        if (!current.isEnabled() || !candidate.snapshot().equals(SourceIngestionData.Snapshot.from(current))
-                || !domains.existsByDomainAndEnabledTrue(current.getOfficialDomain())) throw failure("SOURCE_REGISTRY_CHANGED");
-        SourceReviewerService.requireReviewer(jdbc);
-        var dom = Jsoup.parse(candidate.html());
-        boolean typeOne = hasTypeOneTextLicense(candidate.snapshot().officialDomain(), dom);
-        return new CandidateMetadata(candidate.title(), candidate.publishedAt(), candidate.snapshot().canonicalUrl(),
-                "NOT_REVIEWED", typeOne ? "PUBLIC_NURI_TYPE_1_TEXT" : "UNVERIFIED",
-                typeOne ? policyPreviewHash(candidate) : null);
-    }
-
     FetchedRegistration fetchCandidate(UUID registryId) {
         var registry = registries.findById(registryId).orElseThrow(() -> failure("SOURCE_NOT_FOUND"));
         if (!registry.isEnabled() || registry.getAcquisitionType() != SourceAcquisitionType.HTML
@@ -127,23 +102,6 @@ public class TextOnlySourceRegistrationService {
     }
 
     public record FetchedRegistration(SourceIngestionData.Snapshot snapshot, String html, String title, LocalDate publishedAt) {}
-    public record CandidateMetadata(String title, LocalDate publishedAt, String officialUrl, String usageStatus, String licenseType, String previewSha256) {}
-
-    static String policyPreviewHash(FetchedRegistration fetched) {
-        var dom = Jsoup.parse(fetched.html());
-        var root = dom.selectFirst(KoreaPolicyNews.select(dom));
-        var license = dom.selectFirst(".kogl .guide .type");
-        if (root == null || license == null) throw new IllegalArgumentException("preview unavailable");
-        return SourceHashing.sha256(String.join("\n", fetched.snapshot().canonicalUrl(), fetched.title(),
-                String.valueOf(fetched.publishedAt()), license.text(), root.outerHtml()));
-    }
-
-    static boolean hasTypeOneTextLicense(String domain, org.jsoup.nodes.Document dom) {
-        var marks = dom.select(".kogl .guide .type");
-        String license = marks.size() == 1 ? marks.first().text().replaceAll("\\s+", " ") : "";
-        return "korea.kr".equalsIgnoreCase(domain) && license.contains("텍스트에 한하여")
-                && license.contains("공공누리 제1유형") && license.contains("출처표시");
-    }
 
     private static SourceReviewException failure(String code) { return new SourceReviewException(HttpStatus.CONFLICT, code); }
 

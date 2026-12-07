@@ -150,10 +150,12 @@ public class ManagedDocumentScenario {
         check(id.equals(call(PATH,Map.of("url",URL),200).asString()) && fetched.get()==0,"dedup candidate before fetch");
         String path=PATH+"/"+id+"/";
         call(path+"collect",Map.of("revision",0,"permission",Map.of()),400);
-        var unchecked=new HashMap<>(permission);
-        unchecked.put("storageAndExtractionApproved",false);
-        call(path+"collect",Map.of("revision",0,"permission",unchecked),409);
-        check(fetched.get()==0,"no fetch without permission");
+        for (String required : List.of("storageAndExtractionApproved", "privacyReviewed", "thirdPartyReviewed")) {
+            var unchecked = new HashMap<>(permission);
+            unchecked.put(required, false);
+            call(path+"collect",Map.of("revision",0,"permission",unchecked),409);
+            check(fetched.get()==0,"no fetch without " + required);
+        }
         call(path+"collect",Map.of("revision",0,"permission",permission),409);
         check(row().get("error").asString().equals("DOCUMENT_STRUCTURE_UNSUPPORTED") && row().get("documentId").isNull(),"failed registration retained for retry");
         call(path+"collect",Map.of("revision",1,"permission",permission),204);

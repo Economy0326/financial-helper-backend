@@ -6,16 +6,6 @@ import java.net.URI;
 import static org.assertj.core.api.Assertions.*;
 
 class KoreaPolicyNewsTest {
-    @Test void licenseRequiresAnUnambiguousArticleTypeOneTextMark() {
-        String mark = "이 자료는 텍스트에 한하여 공공누리 제1유형(출처표시)의 조건에 따라 이용할 수 있습니다.";
-        var marked = Jsoup.parse("<div class='kogl'><div class='guide'><div class='type'>" + mark + "</div></div></div>");
-        assertThat(TextOnlySourceRegistrationService.hasTypeOneTextLicense("korea.kr", marked)).isTrue();
-        assertThat(TextOnlySourceRegistrationService.hasTypeOneTextLicense("fsc.go.kr", marked)).isFalse();
-        assertThat(TextOnlySourceRegistrationService.hasTypeOneTextLicense("korea.kr", Jsoup.parse(mark))).isFalse();
-        assertThat(TextOnlySourceRegistrationService.hasTypeOneTextLicense("korea.kr", Jsoup.parse(marked.html().replace("제1유형", "제2유형")))).isFalse();
-        marked.selectFirst(".guide").append("<div class='type'>" + mark + "</div>");
-        assertThat(TextOnlySourceRegistrationService.hasTypeOneTextLicense("korea.kr", marked)).isFalse();
-    }
     @Test void onlyExactPolicyNewsHostPathAndQueryAreAllowed() {
         assertThat(KoreaPolicyNews.allowed(URI.create("https://www.korea.kr/news/policyNewsView.do?newsId=148960978"))).isTrue();
         for (String url : new String[]{"https://other.korea.kr/news/policyNewsView.do?newsId=148960978",
