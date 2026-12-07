@@ -1,11 +1,11 @@
 [CmdletBinding()]
-param([switch]$FullSuite, [switch]$DepositPdf, [switch]$SourcePolicies, [switch]$VerificationRecords, [switch]$R1BReady, [switch]$R1BReport, [switch]$R3BScenario, [switch]$BaselineWorkspace)
+param([switch]$FullSuite, [switch]$DepositPdf, [switch]$SourcePolicies, [switch]$VerificationRecords, [switch]$HistoricalIntegrity, [switch]$BaselineWorkspace)
 $ErrorActionPreference = 'Stop'
-if (([int][bool]$FullSuite + [int][bool]$DepositPdf + [int][bool]$SourcePolicies + [int][bool]$VerificationRecords + [int][bool]$R1BReady + [int][bool]$R1BReport + [int][bool]$R3BScenario + [int][bool]$BaselineWorkspace) -gt 1) {
+if (([int][bool]$FullSuite + [int][bool]$DepositPdf + [int][bool]$SourcePolicies + [int][bool]$VerificationRecords + [int][bool]$HistoricalIntegrity + [int][bool]$BaselineWorkspace) -gt 1) {
     throw 'Choose one test mode'
 }
-if ($R1BReady -or $R1BReport -or $R3BScenario) {
-    # These modes must never inherit a running user's runtime endpoint.
+if ($HistoricalIntegrity) {
+    # These database tests must never inherit a running user's runtime endpoint.
     $env:KURE_RUNTIME_ENABLED = 'false'
     $env:LAW_OPEN_API_ENABLED = 'false'
 }
@@ -117,18 +117,9 @@ try {
             & .\gradlew.bat test --no-daemon --rerun-tasks `
                 --tests 'com.financialhelper.source.DepositPdfPersistencePreflightIntegrationTest'
             $result = $LASTEXITCODE
-        } elseif ($R3BScenario) {
+        } elseif ($HistoricalIntegrity) {
             & .\gradlew.bat test --offline --no-daemon --rerun-tasks `
-                --tests 'com.financialhelper.retrieval.ConsultationOfficialInformationApiIntegrationTest' `
-                --tests 'com.financialhelper.retrieval.OfficialInformationCorpusPersistenceIntegrationTest' `
-                --tests 'com.financialhelper.ai.information.InformationReportMigrationIntegrationTest'
-            $result = $LASTEXITCODE
-        } elseif ($R1BReady) {
-            & .\gradlew.bat test --no-daemon --rerun-tasks `
-                --tests 'com.financialhelper.source.ActiveRetrievalGenerationIntegrationTest'
-            $result = $LASTEXITCODE
-        } elseif ($R1BReport) {
-            & .\gradlew.bat test --no-daemon --rerun-tasks `
+                --tests 'com.financialhelper.source.ActiveRetrievalGenerationIntegrationTest' `
                 --tests 'com.financialhelper.retrieval.OfficialInformationCorpusPersistenceIntegrationTest' `
                 --tests 'com.financialhelper.ai.information.InformationReportMigrationIntegrationTest'
             $result = $LASTEXITCODE

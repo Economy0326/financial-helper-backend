@@ -20,3 +20,11 @@ python retrieval_runtime/tests/run_document_search.py --rag
 ```
 
 The runner creates a temporary PostgreSQL cluster and search index. Before Flyway runs, it checks the data directory, database name, role and port. It uses synthetic documents and a loopback model. Run it again for a fresh fixture.
+
+To check historical database constraints and upgrades, run the following with a local Docker Engine and the cached `postgres:16-alpine` image:
+
+```powershell
+.\scripts\local\run-synthetic-card-evidence-test.ps1 -HistoricalIntegrity
+```
+
+This mode checks document and chunk references, the historical generation pointer, and Report ownership and evidence across a Flyway upgrade from V39. It uses a disposable PostgreSQL container with KURE and law API access disabled.
