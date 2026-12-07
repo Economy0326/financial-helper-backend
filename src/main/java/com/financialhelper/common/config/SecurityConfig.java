@@ -110,7 +110,6 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.POST, "/api/v1/official-documents/search").permitAll()
                     .requestMatchers("/api/v1/guidance", "/api/v1/guidance/**").authenticated()
 
-                    .requestMatchers(HttpMethod.GET, "/api/v1/account/emergency-history").authenticated()
                     .requestMatchers("/api/v1/source-review/managed-documents/**").authenticated()
                     .requestMatchers("/api/v1/source-review/**").denyAll()
                     .requestMatchers(
