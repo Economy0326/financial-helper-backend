@@ -236,13 +236,12 @@ public final class FollowUpBrowserE2EHarness {
     private static void commands(ConfigurableApplicationContext context, JdbcTemplate jdbc,
             Guard guard) throws IOException {
         BufferedReader input = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
-        System.out.println("Commands: auth-browser | emergency-smoke | exit");
+        System.out.println("Commands: auth-browser | exit");
         String line;
         while ((line = input.readLine()) != null) {
             try {
                 switch (line.trim()) {
                     case "auth-browser" -> BrowserE2EAccountAuthFixture.verify(context, jdbc, guard);
-                    case "emergency-smoke" -> BrowserE2EEmergencySmoke.run(context, jdbc, guard);
                     case "exit" -> { return; }
                     default -> System.out.println("UNKNOWN_COMMAND");
                 }
