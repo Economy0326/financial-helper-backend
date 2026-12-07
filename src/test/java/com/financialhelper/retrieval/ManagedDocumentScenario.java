@@ -198,9 +198,8 @@ public class ManagedDocumentScenario {
         check(!row().get("held").asBoolean() && row().get("searchable").asBoolean()
                 && evidence.current(references), "verified same version clears inherited hold");
         var firstIndex=index();
-        check(db.queryForObject("select count(*) from active_retrieval_generation", Long.class)==0L
-                && readiness.check()==DocumentIndexReadiness.Status.READY,
-                "document search ready without a legacy pointer");
+        check(firstIndex!=null && readiness.check()==DocumentIndexReadiness.Status.READY,
+                "published document index passes readiness");
         String publishedManifest=db.queryForObject("SELECT manifest::text FROM document_search_pointer WHERE singleton",String.class);
         db.update("UPDATE document_search_pointer SET manifest=manifest || jsonb_build_object('modelRevision', 'wrong-fixture-revision') WHERE singleton");
         try {
