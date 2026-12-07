@@ -176,27 +176,7 @@ try {
         Start-Sleep -Seconds 1
     }
     if ($attempt -ge 30) { throw 'Reviewer page is not ready' }
-    $generations = & docker exec $id psql -U $dbUser -d $dbName -tA -v ON_ERROR_STOP=1 `
-            -c 'SELECT a.retrieval_generation_id::text || ''|'' || g.corpus_snapshot_sha256 || ''|'' || g.status || ''|'' || g.model_revision FROM active_retrieval_generation a JOIN retrieval_generation g ON g.id=a.retrieval_generation_id'
-    if ($LASTEXITCODE -ne 0) { throw 'Active generation check failed' }
-    foreach ($entry in @($generations)) {
-        if (-not $entry) { continue }
-        $parts = $entry.Split('|')
-        if ($parts.Count -ne 4 -or $parts[0] -notmatch '^[a-f0-9-]{36}$' -or
-                $parts[1] -notmatch '^[a-f0-9]{64}$' -or $parts[2] -ne 'READY' -or
-                $parts[3] -ne '3431f86d399d666083890dbb882aced6708873bc') {
-            throw 'Active generation metadata is invalid or not READY'
-        }
-        $manifestPath = Join-Path $indexRoot ($parts[0] + '/manifest.json')
-        if (-not (Test-Path -LiteralPath $manifestPath)) { throw 'Active generation KURE artifact is missing' }
-        $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-        if ($manifest.generationId -ne $parts[0] -or $manifest.corpusSnapshotSha256 -ne $parts[1] -or
-                $manifest.modelRevision -ne '3431f86d399d666083890dbb882aced6708873bc') {
-            throw 'Active generation KURE artifact does not match database'
-        }
-        $readiness = Invoke-RestMethod -Uri "http://127.0.0.1:$kurePort/v1/generations/$($parts[0])/readiness" -TimeoutSec 10
-        if ($readiness.generationId -ne $parts[0]) { throw 'Active generation runtime readiness mismatch' }
-    }
+    & (Join-Path $PSScriptRoot 'assert-demo-document-index.ps1') -BackendPort 8080
     Write-Output "PERSISTENT_LOCAL_DEMO_READY container=$id db=$dbName port=$dbPort owner=$owner"
     Write-Output 'The database and KURE index persist after exit.'
     Read-Host 'Press Enter to stop this demo application and its verified container; data will persist'

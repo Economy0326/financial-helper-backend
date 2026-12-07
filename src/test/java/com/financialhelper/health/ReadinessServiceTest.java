@@ -20,7 +20,6 @@ class ReadinessServiceTest {
         var properties = mock(KureRuntimeProperties.class);
         var search = mock(DocumentIndexReadiness.class);
         when(properties.enabled()).thenReturn(true);
-        when(search.check()).thenReturn(DocumentIndexReadiness.Status.READY);
         var account = mock(AccountProperties.class);
         when(account.kakao()).thenReturn(mock(AccountProperties.Kakao.class));
         when(account.naver()).thenReturn(AccountProperties.Naver.disabled());
@@ -28,6 +27,12 @@ class ReadinessServiceTest {
                 account, mock(KoreanLawOpenApiProperties.class), properties, search);
         var mvc = MockMvcBuilders.standaloneSetup(new HealthController(health, service)).build();
         when(health.isDatabaseUp()).thenReturn(true);
+        when(search.check()).thenReturn(DocumentIndexReadiness.Status.NO_ACTIVE_GENERATION);
+        mvc.perform(get("/ready")).andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.status").value("NOT_READY"))
+                .andExpect(jsonPath("$.dependencies.database").value("UP"))
+                .andExpect(jsonPath("$.dependencies.kure").value("NO_ACTIVE_GENERATION"));
+        when(search.check()).thenReturn(DocumentIndexReadiness.Status.READY);
         mvc.perform(get("/ready")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.dependencies.openai").value("DISABLED"))
                 .andExpect(jsonPath("$.dependencies.kure").value("READY"));
