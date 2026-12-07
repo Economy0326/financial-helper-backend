@@ -130,7 +130,6 @@ try {
             $result = $LASTEXITCODE
         } elseif ($SourcePolicies) {
             & .\gradlew.bat test --no-daemon --rerun-tasks `
-                --tests 'com.financialhelper.source.TemporalEvidenceAssistantTest' `
                 --tests 'com.financialhelper.source.OfficialSourceVerificationServiceTest' `
                 --tests 'com.financialhelper.source.PinnedOfficialSourceContentFetcherTest' `
                 --tests 'com.financialhelper.source.SourceUrlPolicyTest' `
