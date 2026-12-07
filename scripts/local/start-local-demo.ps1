@@ -159,11 +159,6 @@ try {
         Start-Sleep -Seconds 1
     }
     if ($attempt -ge 90) { throw 'Backend not ready' }
-    $registrySql = Join-Path $PSScriptRoot 'official-demo-source-registry.sql'
-    & docker cp $registrySql "${id}:/tmp/official-demo-source-registry.sql" *> $null
-    if ($LASTEXITCODE -ne 0) { throw 'Candidate registry SQL copy failed' }
-    & docker exec $id psql -U $dbUser -d $dbName -v ON_ERROR_STOP=1 -f /tmp/official-demo-source-registry.sql *> $null
-    if ($LASTEXITCODE -ne 0) { throw 'Candidate registry registration failed' }
     $FrontendDirectory = (Resolve-Path -LiteralPath $FrontendDirectory).Path
     $env:NEXT_PUBLIC_API_BASE_URL = 'http://localhost:8080/api/v1'
     $env:NEXT_PUBLIC_OFFICIAL_REVIEW_ENABLED = 'true'
@@ -203,7 +198,7 @@ try {
         if ($readiness.generationId -ne $parts[0]) { throw 'Active generation runtime readiness mismatch' }
     }
     Write-Output "PERSISTENT_LOCAL_DEMO_READY container=$id db=$dbName port=$dbPort owner=$owner"
-    Write-Output 'The database and KURE index persist after exit. No reviewer grant, approval, or READY was created.'
+    Write-Output 'The database and KURE index persist after exit.'
     Read-Host 'Press Enter to stop this demo application and its verified container; data will persist'
 } finally {
     foreach ($process in @($frontendProcess,$backendProcess,$kureProcess)) {

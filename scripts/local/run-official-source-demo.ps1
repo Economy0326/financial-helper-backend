@@ -103,16 +103,6 @@ try {
         Start-Sleep -Seconds 1
     }
     if ($attempt -ge 90) { throw 'Backend not ready' }
-    $registrySql = Join-Path $PSScriptRoot 'official-demo-source-registry.sql'
-    if (-not (Test-Path -LiteralPath $registrySql -PathType Leaf)) { throw 'Demo registry SQL file is missing' }
-    $containerSql = '/tmp/official-demo-source-registry.sql'
-    & docker cp $registrySql "${containerId}:$containerSql" *> $null
-    if ($LASTEXITCODE -ne 0) { throw 'Demo registry SQL copy failed' }
-    & docker exec $containerId psql -U $databaseUser -d $databaseName -v ON_ERROR_STOP=1 -f $containerSql *> $null
-    if ($LASTEXITCODE -ne 0) { throw 'Demo source registry registration failed' }
-    $registryCount = (& docker exec $containerId psql -U $databaseUser -d $databaseName -tA `
-            -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM source_registry WHERE source_key='fsc-deposit-protection-qa-pdf'").Trim()
-    if ($LASTEXITCODE -ne 0 -or $registryCount -ne '1') { throw 'Demo source registry verification failed' }
     if ($WithFrontend) {
         $FrontendDirectory = (Resolve-Path -LiteralPath $FrontendDirectory).Path
         $env:NEXT_PUBLIC_API_BASE_URL = 'http://localhost:8080/api/v1'
@@ -141,7 +131,6 @@ try {
     }
     Write-Output "OFFICIAL_DEMO_READY run=$run container=$containerId db=$databaseName port=$dbPort tmpfs=verified"
     $demoReady = $true
-    Write-Output 'The official PDF is registered as a candidate only. No reviewer grant, APPROVED review, or READY generation was created.'
     Read-Host 'Press Enter to stop only this demo run'
 } finally {
     foreach ($owned in @($frontendProcess, $backendProcess, $kureProcess)) {
