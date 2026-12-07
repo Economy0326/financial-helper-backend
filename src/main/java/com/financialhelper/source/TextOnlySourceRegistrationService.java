@@ -145,26 +145,6 @@ public class TextOnlySourceRegistrationService {
                 && license.contains("공공누리 제1유형") && license.contains("출처표시");
     }
 
-    /** Reviewer-only, in-memory inspection; this does not create a document or rights decision. */
-    public StructuredTablePreview.Result previewTables(UUID registryId, String html) {
-        SourceReviewerService.requireReviewer(jdbc);
-        if (html == null || html.isBlank() || html.length() > 2_000_000) throw failure("SOURCE_TEXT_REVIEW_REQUIRED");
-        var registry = registries.findById(registryId).orElseThrow(() -> failure("SOURCE_NOT_FOUND"));
-        if (!registry.isEnabled() || registry.getAcquisitionType() != SourceAcquisitionType.HTML) throw failure("SOURCE_TEXT_REGISTRY_INVALID");
-        var dom = Jsoup.parse(html);
-        String selector = registry.getContentSelector();
-        if ("fsc.go.kr".equalsIgnoreCase(registry.getOfficialDomain())) {
-            try { selector = FscHtmlBodySelector.select(dom); }
-            catch (IllegalArgumentException ex) { throw failure("SOURCE_TEXT_SELECTOR_AMBIGUOUS"); }
-        }
-        if ("korea.kr".equalsIgnoreCase(registry.getOfficialDomain())) {
-            try { selector = KoreaPolicyNews.select(dom); }
-            catch (IllegalArgumentException ex) { throw failure("SOURCE_TEXT_SELECTOR_AMBIGUOUS"); }
-        }
-        if (selector == null || selector.isBlank() || dom.select(selector).size() != 1) throw failure("SOURCE_TEXT_SELECTOR_AMBIGUOUS");
-        return new StructuredTablePreview().extract(dom.selectFirst(selector));
-    }
-
     private static SourceReviewException failure(String code) { return new SourceReviewException(HttpStatus.CONFLICT, code); }
 
 }
