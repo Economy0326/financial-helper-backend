@@ -49,11 +49,11 @@ class GuidanceRecoveryIntegrationTest {
                         expires_at,charge_day,daily_slot,retain_until)
                     values(?,?,?,'fixture','READY',?::jsonb,?,?,1,?)
                     """,id,owner,key,json.writeValueAsString(verified),day.midnight(),day.date(),day.midnight().plusDays(1));
-            assertThat(api.recoverable().getBody()).extracting(GuidanceSessions.Recoverable::id).containsExactly(id);
+            assertThat(api.recoverable().getBody().current().id()).isEqualTo(id);
             var found=api.startStatus(new DocumentApiController.StartStatus(key)).getBody();
             assertThat(found).isEqualTo(api.view(id).getBody()).isEqualTo(api.skip(id).getBody());
             assertThat(found.guide()).isEqualTo(guide);
-            assertThatThrownBy(() -> api.start(new DocumentApiController.Start(UUID.randomUUID(),"fixture",json.readTree("true"))))
+            assertThatThrownBy(() -> api.start(new DocumentApiController.Start(UUID.randomUUID(),"fixture",json.readTree("true"),null)))
                     .isInstanceOf(GuidanceApiException.class);
             assertThat(allowance.usage().used()).isEqualTo(1);
             verifyNoInteractions(search);

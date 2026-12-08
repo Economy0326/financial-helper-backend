@@ -24,11 +24,16 @@ class GuidanceAllowance {
     private final boolean enabled;
 
     GuidanceAllowance(JdbcTemplate db, AccountSessionService accounts, @Value("${app.rag.enabled:false}") boolean enabled,
-                      @Value("${app.rag.public-consultations-enabled:false}") boolean published) {
+                      @Value("${app.rag.public-consultations-enabled:false}") boolean published,
+                      @Value("${app.rag.endpoint:}") String endpoint) {
         this.db = db;
         this.accounts = accounts;
-        this.enabled = enabled && published;
+        // Paid public starts require service-wide admission; the synthetic loopback needs no reservation.
+        var target=java.net.URI.create(endpoint);
+        this.enabled = enabled && published && "http".equals(target.getScheme()) && "127.0.0.1".equals(target.getHost());
     }
+
+    boolean admitsPublicTurns() { return enabled; }
 
     Day day() {
         return Day.at(db.queryForObject("select clock_timestamp()", OffsetDateTime.class).toInstant());

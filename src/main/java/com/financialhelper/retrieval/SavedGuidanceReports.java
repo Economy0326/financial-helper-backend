@@ -31,11 +31,6 @@ class SavedGuidanceReports {
     @Transactional
     public UUID save(UUID id) {
         UUID owner = owner();
-        // Saving the verified initial answer after the submission deadline must also work without a prior GET.
-        db.update("""
-                update document_guidance_session set state='READY' where id=? and account_id=?
-                    and state='CHOOSING' and expires_at<=clock_timestamp() and retain_until>clock_timestamp()
-                """, id, owner);
         var rows = db.query("""
                 select question, state, retain_until > clock_timestamp() as available,
                        coalesce(final_verified, verified)::text as payload
@@ -46,13 +41,16 @@ class SavedGuidanceReports {
         if (Boolean.TRUE.equals(db.queryForObject(
                 "select exists(select from saved_guidance_report where id=? and account_id=?)", Boolean.class, id, owner))) return id;
         var row = rows.stream().findFirst().orElseThrow(SavedGuidanceReports::missing);
-        if (!row.available()) throw new GuidanceApiException(HttpStatus.GONE,"GUIDANCE_EXPIRED","임시 상담이 만료되었습니다.");
+        if (!row.available() || "EXPIRED".equals(row.state()))
+            throw new GuidanceApiException(HttpStatus.GONE,"GUIDANCE_EXPIRED","종료됐거나 만료된 상담입니다.");
         if (!"READY".equals(row.state()) || row.payload()==null) throw unavailable();
         var verified = json.readValue(row.payload(), GuidanceTurn.Verified.class);
         if (!catalog.current(verified.basis())) throw unavailable();
         db.update("""
                 insert into saved_guidance_report(id,account_id,question,guide,basis) values(?,?,?,?::jsonb,?::jsonb)
                 """, id, owner, row.question(), json.writeValueAsString(verified.draft().guide()), json.writeValueAsString(verified.basis()));
+        int closed=db.update(GuidanceRetention.CLOSE+" where id=? and account_id=? and state='READY' and retain_until>clock_timestamp()",id,owner);
+        if (closed!=1) throw new GuidanceApiException(HttpStatus.GONE,"GUIDANCE_EXPIRED","임시 상담이 만료되었습니다.");
         return id;
     }
 

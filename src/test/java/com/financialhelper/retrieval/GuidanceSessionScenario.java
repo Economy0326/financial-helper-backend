@@ -90,6 +90,7 @@ final class GuidanceSessionScenario {
             try {
                 var pending=service.start(start,QUERY,true);
                 check(pending.state()==INITIAL && pending.guide()==null,"duplicate start does not claim worker");
+                expect(GuidanceApiException.class,()->service.start(UUID.randomUUID(),QUERY,true,new GuidanceSessions.Replacement(pending.id(),INITIAL)));
                 check(db.queryForObject("select count(*) from pg_stat_activity where datname=current_database() and state='idle in transaction'",Integer.class)==0,"no transaction during model wait");
             } finally {release.countDown();}
             var ready=future.get(90,TimeUnit.SECONDS);
@@ -99,6 +100,7 @@ final class GuidanceSessionScenario {
             expect(GuidanceApiException.class,()->service.start(start,QUERY+" 다른 질문",true));
         } finally {release.countDown();worker.shutdownNow();}
 
+        service.end(service.byStartKey(start).id());
         peer.respond(i->reply(i,5));
         var offered=service.start(UUID.randomUUID(),QUERY,true);
         check(offered.state()==CHOOSING && offered.questions().size()==5,"optional set");
@@ -113,7 +115,7 @@ final class GuidanceSessionScenario {
         check(service.skip(offered.id()).equals(skip),"skip replay");
 
         peer.respond(i->reply(i,1));
-        var one=service.start(UUID.randomUUID(),QUERY,true);
+        var one=service.start(UUID.randomUUID(),QUERY,true,new GuidanceSessions.Replacement(offered.id(),READY));
         var follow=one.questions().getFirst();
         var selected=new GuidanceSessions.Choice(follow.id(),follow.options().getFirst().id());
         expect(GuidanceApiException.class,()->service.submit(one.id(),List.of(choice)));

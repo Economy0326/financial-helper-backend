@@ -2,7 +2,6 @@ package com.financialhelper.retrieval;
 
 import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.financialhelper.consultation.ConsultationInputPrivacy;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 import tools.jackson.databind.JsonNode;
@@ -19,7 +18,7 @@ class DocumentApiController {
         default void unexpected(String name,Object value) { throw GuidanceApiException.invalid(); }
     }
     record Search(String question) implements StrictInput {}
-    record Start(UUID startKey,String question,JsonNode consent) implements StrictInput {}
+    record Start(UUID startKey,String question,JsonNode consent,GuidanceSessions.Replacement replacement) implements StrictInput {}
     record StartStatus(UUID startKey) implements StrictInput {}
     record Selection(UUID questionId,UUID optionId) implements StrictInput {}
     record Submission(List<Selection> choices) implements StrictInput {}
@@ -28,17 +27,14 @@ class DocumentApiController {
     private final PublicDocumentCatalog catalog;
     private final GuidanceAllowance allowance;
     private final GuidanceSessions sessions;
-    private final boolean publicConsultations;
     private final Semaphore searches=new Semaphore(2);
 
     DocumentApiController(DocumentHybridSearch search, PublicDocumentCatalog catalog, GuidanceAllowance allowance,
-                          GuidanceSessions sessions,
-                          @Value("${app.rag.public-consultations-enabled:false}") boolean publicConsultations) {
+                          GuidanceSessions sessions) {
         this.search=search;
         this.catalog=catalog;
         this.allowance=allowance;
         this.sessions=sessions;
-        this.publicConsultations=publicConsultations;
     }
 
     @GetMapping("/official-documents")
@@ -67,12 +63,14 @@ class DocumentApiController {
     ResponseEntity<GuidanceSessions.View> start(@RequestBody Start input) {
         if (input.consent()==null || !input.consent().isBoolean() || !input.consent().asBoolean())
             throw GuidanceApiException.invalid();
-        return response(service().start(input.startKey(),input.question(),true));
+        return response(service().start(input.startKey(),input.question(),true,input.replacement()));
     }
 
+    record Recovery(GuidanceSessions.Recoverable current) {}
+
     @GetMapping("/guidance/recoverable")
-    ResponseEntity<List<GuidanceSessions.Recoverable>> recoverable() {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(sessions.recoverable());
+    ResponseEntity<Recovery> recoverable() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Recovery(sessions.recoverable()));
     }
 
     @PostMapping("/guidance/start-status")
@@ -82,6 +80,12 @@ class DocumentApiController {
 
     @GetMapping("/guidance/{id}")
     ResponseEntity<GuidanceSessions.View> view(@PathVariable UUID id) { return response(sessions.view(id)); }
+
+    @PostMapping("/guidance/{id}/end")
+    ResponseEntity<Void> end(@PathVariable UUID id) {
+        sessions.end(id);
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+    }
 
     @PostMapping("/guidance/{id}/skip")
     ResponseEntity<GuidanceSessions.View> skip(@PathVariable UUID id) { return response(sessions.skip(id)); }
@@ -96,7 +100,7 @@ class DocumentApiController {
     }
 
     private GuidanceSessions service() {
-        if (!publicConsultations) throw GuidanceApiException.unavailable();
+        if (!allowance.admitsPublicTurns()) throw GuidanceApiException.unavailable();
         return sessions;
     }
 
