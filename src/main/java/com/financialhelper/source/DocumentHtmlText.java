@@ -17,7 +17,11 @@ record DocumentHtmlText(String text, List<Block> blocks, String selector, String
     record Span(int start, int end) {
         String slice(String content) { return content.substring(start, end); }
     }
-    record Block(Span body, String section, List<Span> tableContext, boolean keepTogether) {}
+    record Block(Span body, String section, List<Span> tableContext, boolean keepTogether, boolean standalone) {
+        Block(Span body, String section, List<Span> tableContext, boolean keepTogether) {
+            this(body, section, tableContext, keepTogether, keepTogether);
+        }
+    }
 
     static DocumentHtmlText extract(String html) {
         if (html == null || html.isBlank() || html.length() > 2_000_000) throw unsupported();
@@ -34,8 +38,9 @@ record DocumentHtmlText(String text, List<Block> blocks, String selector, String
         String content = builder.text.toString();
         if (content.length() < 20 || containsMarkupDelimiter(content) || content.indexOf('\uFFFD') >= 0) throw unsupported();
         ConsultationInputPrivacy.requireSafe(content);
+        String policy = builder.usedPanel || content.contains("<") ? "document-html-v1.1" : VERSION;
         return new DocumentHtmlText(content, List.copyOf(builder.blocks), selector,
-                builder.usedPanel || content.contains("<") ? "document-html-v1.1" : VERSION);
+                builder.usedNoteGroup || builder.usedIndentedClause ? "document-html-v1.2" : policy);
     }
 
     // A literal bracketed non-ASCII word cannot open an HTML tag. Keep its exact source offsets.
@@ -60,6 +65,9 @@ record DocumentHtmlText(String text, List<Block> blocks, String selector, String
     private static final class Builder {
         private final Element root;
         private boolean usedPanel;
+        private boolean usedNoteGroup;
+        private boolean usedIndentedClause;
+        private static final java.util.regex.Pattern NOTE_MARK = java.util.regex.Pattern.compile("\\*+|†+|‡+");
         private final StringBuilder text = new StringBuilder();
         private final List<Block> blocks = new ArrayList<>();
         private final String[] headings = new String[6];
@@ -123,30 +131,66 @@ record DocumentHtmlText(String text, List<Block> blocks, String selector, String
         private void paragraphWithNote(Element paragraph) {
             var superscripts = paragraph.select("sup");
             if (superscripts.isEmpty()) {
-                paragraph(inline(paragraph));
+                String value = inline(paragraph);
+                if (!SourceChunkingService.startsCaptionedArticle(value) || !appendIndentedClause(paragraph, value)) {
+                    paragraph(value);
+                }
                 return;
             }
-            if (superscripts.size() != 1) throw unsupported();
-            var sup = superscripts.first();
-            String marker = sup.text();
-            if (!List.of("*", "†", "‡").contains(marker) || sup.getAllElements().stream()
-                    .anyMatch(e -> e != sup && !e.is("span,b,strong,em,i,u,small"))) throw unsupported();
-            Element note = followingContent(paragraph);
-            if (note == null || !note.normalName().equals("p")) throw unsupported();
-            String definition = inline(note);
-            if (!startsNote(definition, marker)) throw unsupported();
-            Element following = followingContent(note);
-            if (following != null && following.is("p") && startsNote(following.text(), marker)) throw unsupported();
-
-            // Unwrap only the verified marker. Its own text stays at the original inline position.
-            sup.unwrap();
+            var markers = new ArrayList<String>();
+            // Each superscript must have one adjacent definition in the same order.
+            // Keep the whole group indivisible so a Chunk cannot lose a condition.
+            var definitions = new ArrayList<Element>();
+            Element next = followingContent(paragraph);
+            for (var sup : superscripts) {
+                String marker = sup.text();
+                if (!NOTE_MARK.matcher(marker).matches() || markers.contains(marker)
+                        || sup.getAllElements().stream().anyMatch(e -> e != sup && !e.is("span,b,strong,em,i,u,small"))
+                        || next == null || !next.is("p") || !startsNote(inline(next), marker)) throw unsupported();
+                markers.add(marker);
+                definitions.add(next);
+                next = followingContent(next);
+                sup.unwrap();
+            }
+            if (next != null && next.is("p")) {
+                String trailing = next.text();
+                var possibleMarker = NOTE_MARK.matcher(trailing);
+                if (possibleMarker.lookingAt() && startsNote(trailing, possibleMarker.group())) throw unsupported();
+            }
             String reference = inline(paragraph);
-            if (reference.indexOf(marker) <= 0 || reference.indexOf(marker) != reference.lastIndexOf(marker))
-                throw unsupported();
+            var occurrences = NOTE_MARK.matcher(reference);
+            if (!occurrences.results().map(java.util.regex.MatchResult::group).toList().equals(markers)
+                    || reference.startsWith(markers.getFirst())) throw unsupported();
             var start = line(reference);
-            var end = line(definition);
-            blocks.add(new Block(new Span(start.start(), end.end()), section(), List.of(), true));
-            note.remove();
+            for (var definition : definitions) {
+                line(inline(definition));
+                definition.remove();
+            }
+            blocks.add(new Block(new Span(start.start(), text.length()), section(), List.of(), true));
+            usedNoteGroup |= markers.size() > 1 || markers.getFirst().length() > 1;
+        }
+
+        // Only an uninterrupted run of visibly indented sibling paragraphs belongs to this group.
+        // Adjacent groups may share a Chunk. A budget boundary must fall outside the group.
+        private boolean appendIndentedClause(Element caption, String value) {
+            var continuation = new ArrayList<Element>();
+            for (Node node = caption.nextSibling(); node != null; node = node.nextSibling()) {
+                if (node instanceof org.jsoup.nodes.Comment || node instanceof TextNode t && t.isBlank()) continue;
+                if (!(node instanceof Element p) || !p.is("p")) break;
+                String whole = p.wholeText();
+                if (!(whole.startsWith("\u00a0") || whole.startsWith("\u3000")) || p.text().isBlank()
+                        || SourceChunkingService.startsCaptionedArticle(p.text())) break;
+                continuation.add(p);
+            }
+            if (continuation.isEmpty()) return false;
+            int start = line(value).start();
+            for (var p : continuation) {
+                line(inline(p));
+                p.remove();
+            }
+            blocks.add(new Block(new Span(start, text.length()), section(), List.of(), true, false));
+            usedIndentedClause = true;
+            return true;
         }
 
         private boolean startsNote(String text, String marker) {

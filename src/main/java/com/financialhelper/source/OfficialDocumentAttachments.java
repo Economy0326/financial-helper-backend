@@ -106,36 +106,49 @@ class OfficialDocumentAttachments {
         if (expectedHash!=null && !sha.equals(expectedHash)) throw invalid();
         byte[] bytes=fetched.originalContent();
         if (bytes.length<5 || !new String(bytes,0,5,java.nio.charset.StandardCharsets.US_ASCII).equals("%PDF-")) throw invalid();
+        var layout=inspectPlainPages(bytes);
         var parsed=parser.parse(snapshot(uri,SourceAcquisitionType.PDF),fetched);
         String text=parsed.normalizedContent();
         if (text.length()>100_000 || text.contains("\uFFFD") || DocumentHtmlText.containsMarkupDelimiter(text)) throw invalid();
-        verifyPlainPages(fetched.originalContent(),text);
+        layout.verify(text);
         com.financialhelper.consultation.ConsultationInputPrivacy.requireSafe(text);
         return new Preview(new Selection(link.url(),sha),text);
     }
 
     // Support text-only pages. Drawn grids, pictures, forms and an ambiguous reading order need separate review.
-    static void verifyPlainPages(byte[] bytes,String normalized) {
+    record PlainLayout(int pageCount, String inReadingOrder) {
+        void verify(String normalized) {
+            if (PAGE_MARKER.matcher(normalized).results().count()!=pageCount
+                    || !inReadingOrder.equals(compact(normalized))) throw invalid();
+        }
+    }
+
+    static PlainLayout inspectPlainPages(byte[] bytes) {
         try (var doc=Loader.loadPDF(bytes)) {
             if (doc.isEncrypted() || doc.getNumberOfPages()>64 || doc.getDocumentCatalog().getAcroForm()!=null) throw invalid();
-            if (PAGE_MARKER.matcher(normalized).results().count()!=doc.getNumberOfPages()) throw invalid();
+            // Reject unsupported graphics on any page before decoding text on the preceding pages.
+            for (var page:doc.getPages()) {
+                if (!page.getAnnotations().isEmpty() || page.getRotation()!=0) throw invalid();
+                var stream = new PDFStreamParser(page);
+                try {
+                    for (Object token; (token = stream.parseNextToken()) != null;) {
+                        if (token instanceof Operator op && UNSUPPORTED_PAINT.contains(op.getName())) throw invalid();
+                    }
+                } finally {
+                    stream.close();
+                }
+            }
             var stripper=new PDFTextStripper();
             stripper.setSortByPosition(true);
             var pages=new StringBuilder();
-            int n=0;
-            for (var page:doc.getPages()) {
-                if (!page.getAnnotations().isEmpty() || page.getRotation()!=0) throw invalid();
-                for (var token:new PDFStreamParser(page).parse()) {
-                    if (token instanceof Operator op && UNSUPPORTED_PAINT.contains(op.getName()))
-                        throw invalid();
-                }
-                n++;
+            for (int n=1;n<=doc.getNumberOfPages();n++) {
                 stripper.setStartPage(n); stripper.setEndPage(n);
                 String sorted=stripper.getText(doc);
                 if (sorted.isBlank()) throw invalid();
-                pages.append("[PAGE ").append(n).append("]").append(sorted);
+                pages.append("[PAGE").append(n).append("]").append(compact(sorted));
+                if (pages.length()>100_000) throw invalid();
             }
-            if (!compact(pages.toString()).equals(compact(normalized))) throw invalid();
+            return new PlainLayout(doc.getNumberOfPages(),pages.toString());
         } catch (java.io.IOException ex) { throw invalid(); }
     }
 

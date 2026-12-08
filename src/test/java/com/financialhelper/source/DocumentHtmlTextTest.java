@@ -79,6 +79,35 @@ class DocumentHtmlTextTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test void multipleDistinctNotesRemainInOneExactSourceSpan() {
+        String paragraph = "<p>😀 첫 항목<sup>*</sup>과 다음 항목<sup><b>**</b></sup> 설명</p>";
+        String notes = "<p>* 첫째 조건</p><p><br></p><p>** 별도의 예외</p>";
+        String body = "<div class=body><div class=cont>" + paragraph + notes + "<p>독립 문단</p></div></div>";
+        var article = DocumentHtmlText.extract(body);
+        assertThat(article.extractionPolicy()).isEqualTo("document-html-v1.2");
+        assertThat(article.blocks()).hasSize(2);
+        var group = article.blocks().getFirst();
+        assertThat(group.keepTogether()).isTrue();
+        assertThat(group.body().slice(article.text())).isEqualTo("😀 첫 항목*과 다음 항목** 설명\n* 첫째 조건\n** 별도의 예외");
+        for (String ambiguous : List.of(body.replace("** 별도의 예외", "* 중복 정의"),
+                body.replace("**</b>", "*</b>"), body.replace("첫 항목", "첫* 항목"),
+                body.replace("독립 문단", "*** 추가 정의"), body.replace(notes, "<p>** 예외</p><p>* 조건</p>"))) {
+            assertThatThrownBy(() -> DocumentHtmlText.extract(ambiguous)).isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Test void aCaptionAndVisiblyIndentedSiblingsCanPackButCannotSplit() {
+        var article = DocumentHtmlText.extract("<div class=body><div class=cont>"
+                + "<p>제8조(표시) 설명</p><p><span>&nbsp;첫 항목</span></p><p>　둘째 항목</p>"
+                + "<p><br></p><p>&nbsp;독립 문단</p></div></div>");
+        var group = article.blocks().getFirst();
+        assertThat(article.blocks()).hasSize(2);
+        assertThat(group.body().slice(article.text())).isEqualTo("제8조(표시) 설명\n첫 항목\n둘째 항목");
+        assertThat(group.keepTogether()).isTrue();
+        assertThat(group.standalone()).isFalse();
+        assertThat(article.blocks().getLast().body().slice(article.text())).isEqualTo("독립 문단");
+    }
+
     @Test void adjacentFootnotesKeepTheirLocalReferenceAndUtf16Offsets() {
         var body = "<div class=body><div class=cont><p>😀 첫 범위<sup><span>*</span></sup> 설명입니다.</p><p><br></p>"
                 + "<p>* 조건 하나입니다.</p><p>다른 범위<sup>*</sup> 설명입니다.</p><p>* 별개의 조건입니다.</p></div></div>";

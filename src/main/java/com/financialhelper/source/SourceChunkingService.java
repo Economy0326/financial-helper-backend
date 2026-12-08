@@ -173,7 +173,7 @@ public class SourceChunkingService {
             boolean tableRow = !block.tableContext().isEmpty();
             while (i + 1 < blocks.size()) {
                 var next = blocks.get(i + 1);
-                if ((!tableRow && (block.keepTogether() || next.keepTogether()))
+                if ((!tableRow && (block.standalone() || next.standalone()))
                         || !next.section().equals(block.section()) || !next.tableContext().equals(block.tableContext())
                         || next.body().end() - start > 4000
                         || count.applyAsInt(prefix + article.text().substring(start, next.body().end())) > properties.targetTokens())
@@ -398,6 +398,11 @@ public class SourceChunkingService {
             );
         }
         return matcher.group(1);
+    }
+
+    static boolean startsCaptionedArticle(String line) {
+        var match = ARTICLE_REFERENCE.matcher(line);
+        return match.find() && match.group(1).endsWith(")");
     }
 
     private List<Segment> split(
