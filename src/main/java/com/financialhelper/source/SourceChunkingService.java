@@ -292,10 +292,8 @@ public class SourceChunkingService {
             }
 
             if (section) {
-                // heading만 있는 chunk를 만들지 않으면서 parent locator를 유지하도록
-                // section heading을 뒤따르는 article과 함께 둔다.
-                // retrieval hit.
-                if (unitStart >= 0 && (articleReference != null || questionUnit)) {
+                // Close any preceding text before assigning the next section's locator.
+                if (unitStart >= 0) {
                     units.add(
                             new StructuralUnit(
                                     unitStart,
