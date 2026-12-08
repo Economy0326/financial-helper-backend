@@ -33,7 +33,7 @@ class PublicDocumentCatalog {
         this.urls=urls;
     }
 
-    public Page list(String title,int page) {
+    public Page list(String title,int page,boolean forGuidance) {
         if (page<0 || title.length()>200) throw GuidanceApiException.invalid();
         var rows=db.query("""
                 select d.id,d.title,d.organization_name,d.published_at,d.canonical_url,d.official_domain,(d.last_checked_at at time zone 'Asia/Seoul')::date
@@ -42,11 +42,13 @@ class PublicDocumentCatalog {
                     select from eligible_document_search_chunk e
                     join document_search_member m on m.chunk_id=e.id
                     join document_search_pointer p on p.active_id=m.index_id
-                    where e.document_id=d.id and e.chunk_config_version=?)
+                    where e.document_id=d.id and e.chunk_config_version=?
+                      and (not ? or exists (select from source_document_usage_review u where u.id=e.usage_id
+                          and string_to_array(u.allowed_scope,',') @> ARRAY['EXCERPT','EXTERNAL_AI'])))
                 order by d.published_at desc nulls last,d.id limit 11 offset ?
                 """,(rs,n) -> new Document(rs.getObject(1,UUID.class),rs.getString(2),rs.getString(3),
                 rs.getObject(4,LocalDate.class),rs.getObject(7,LocalDate.class),urls.validate(rs.getString(5),rs.getString(6)).toString()),
-                title.strip(),DocumentSearchCorpus.KIND+"-"+chunks.configVersion(),page*10L);
+                title.strip(),DocumentSearchCorpus.KIND+"-"+chunks.configVersion(),forGuidance,page*10L);
         return new Page(List.copyOf(rows.subList(0,Math.min(10,rows.size()))),page,rows.size()>10);
     }
 

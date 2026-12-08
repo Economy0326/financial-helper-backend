@@ -36,8 +36,9 @@ class DocumentApiController {
     }
 
     @GetMapping("/official-documents")
-    PublicDocumentCatalog.Page list(@RequestParam(defaultValue="") String title,@RequestParam(defaultValue="0") int page) {
-        return catalog.list(title,page);
+    PublicDocumentCatalog.Page list(@RequestParam(defaultValue="") String title,@RequestParam(defaultValue="0") int page,
+                                    @RequestParam(defaultValue="false") boolean forGuidance) {
+        return catalog.list(title,page,forGuidance);
     }
 
     @PostMapping("/official-documents/search")

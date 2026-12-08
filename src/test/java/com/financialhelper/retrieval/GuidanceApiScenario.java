@@ -277,7 +277,11 @@ final class GuidanceApiScenario {
         check(results.code()==200 && !results.body().isEmpty() && results.body().toString().contains("접수 내역"),"anonymous excerpts");
         var signed=call(a,"official-documents/search",Map.of("question",Q));
         check(signed.code()==200 && signed.body().equals(results.body()),"signed public search");
+        String directory="official-documents?title="+java.net.URLEncoder.encode("솔다리",java.nio.charset.StandardCharsets.UTF_8);
+        check(call(null,directory+"&forGuidance=true",null).body().get("documents").size()==1,"AI-permitted publication listed");
         restrict.run();
+        check(call(null,directory,null).body().get("documents").size()==1
+                && call(null,directory+"&forGuidance=true",null).body().get("documents").isEmpty(),"current usage limits AI directory only");
         var limited=call(null,"official-documents/search",Map.of("question",Q));
         boolean restricted=false;
         for(var hit:limited.body()) if(hit.at("/document/url").asString().endsWith("/01-bridge")) {
