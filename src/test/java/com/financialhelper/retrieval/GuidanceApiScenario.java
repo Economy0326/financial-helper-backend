@@ -77,6 +77,16 @@ final class GuidanceApiScenario {
         var denied=http.send(HttpRequest.newBuilder(base.resolve("official-documents/search")).POST(
                 HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.discarding());
         check(denied.statusCode()==403 && denied.headers().firstValue("Cache-Control").orElse("").contains("no-store"),"CSRF enforced");
+        var oversized = JSON.writeValueAsBytes(Map.of("question", "x".repeat(262144)));
+        var chunked = HttpRequest.newBuilder(base.resolve("official-documents/search"))
+                .header("Cookie", "XSRF-TOKEN=" + csrf).header("X-XSRF-TOKEN", csrf)
+                .header("Content-Type", "application/json").timeout(Duration.ofSeconds(10))
+                .POST(HttpRequest.BodyPublishers.ofInputStream(() -> new java.io.ByteArrayInputStream(oversized)));
+        var rejected = http.send(chunked.build(), HttpResponse.BodyHandlers.ofByteArray());
+        check(rejected.statusCode() == 413 && JSON.readTree(rejected.body()).at("/error/code").asString().equals("REQUEST_TOO_LARGE"),
+                "public search bounds JSON with no declared length");
+        check(call(null,"official-documents/search",Map.of("question","x".repeat(2001))).code()==400,
+                "public question character limit");
         check(call(a,"guidance",Map.of("startKey",key,"question"," ","consent",true)).code()==400,"blank start");
         check(call(a,"guidance",Map.of("startKey",key,"question",Q,"consent",false)).code()==400,"explicit consent");
         check(call(a,"guidance",Map.of("startKey",key,"question",Q,"consent","true")).code()==400,"consent requires a JSON boolean");

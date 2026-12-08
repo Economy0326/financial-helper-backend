@@ -66,6 +66,7 @@ app:
     user-agent: ${SOURCE_INGESTION_USER_AGENT:FinancialHelperSourceIngestion/1.0}
 
   retrieval:
+    public-search-timeout: ${PUBLIC_SEARCH_TIMEOUT:45s}
     chunking:
       target-tokens: ${RETRIEVAL_CHUNK_TARGET_TOKENS:500}
       max-tokens: ${RETRIEVAL_CHUNK_MAX_TOKENS:600}

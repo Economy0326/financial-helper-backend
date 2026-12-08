@@ -8,7 +8,6 @@ import tools.jackson.databind.JsonNode;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.Semaphore;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -23,13 +22,12 @@ class DocumentApiController {
     record Selection(UUID questionId,UUID optionId) implements StrictInput {}
     record Submission(List<Selection> choices) implements StrictInput {}
 
-    private final DocumentHybridSearch search;
+    private final PublicDocumentSearch search;
     private final PublicDocumentCatalog catalog;
     private final GuidanceAllowance allowance;
     private final GuidanceSessions sessions;
-    private final Semaphore searches=new Semaphore(2);
 
-    DocumentApiController(DocumentHybridSearch search, PublicDocumentCatalog catalog, GuidanceAllowance allowance,
+    DocumentApiController(PublicDocumentSearch search, PublicDocumentCatalog catalog, GuidanceAllowance allowance,
                           GuidanceSessions sessions) {
         this.search=search;
         this.catalog=catalog;
@@ -47,13 +45,7 @@ class DocumentApiController {
         if (input.question()==null || input.question().isBlank() || input.question().length()>2000)
             throw GuidanceApiException.invalid();
         ConsultationInputPrivacy.requireSafe(input.question());
-        if (!searches.tryAcquire()) throw new GuidanceApiException(HttpStatus.TOO_MANY_REQUESTS,
-                "DOCUMENT_SEARCH_BUSY","검색 요청이 많습니다. 잠시 후 다시 시도해 주세요.");
-        try {
-            return catalog.display(search.searchPublic(input.question().strip()));
-        } catch (KureRuntimeException | IllegalStateException unavailable) {
-            throw GuidanceApiException.unavailable();
-        } finally { searches.release(); }
+        return search.find(input.question().strip());
     }
 
     @GetMapping("/guidance/usage")
