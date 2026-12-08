@@ -48,17 +48,32 @@ class GuidanceTurn {
     private final RagChatTransport model;
     private final JsonMapper json;
     private final PublicDocumentCatalog catalog;
+    private final GuidanceBudget budget;
 
-    GuidanceTurn(DocumentHybridSearch search,DocumentRagEvidence evidence,RagChatTransport model,JsonMapper json, PublicDocumentCatalog catalog) {
+    GuidanceTurn(DocumentHybridSearch search,DocumentRagEvidence evidence,RagChatTransport model,JsonMapper json,
+                 PublicDocumentCatalog catalog, GuidanceBudget budget) {
         this.search=search;
         this.evidence=evidence;
         this.model=model;
         this.json=json;
         this.catalog=catalog;
+        this.budget=budget;
+    }
+
+    record Billing(UUID session, UUID attempt) {}
+
+    private String complete(Billing billing, int slot, String prompt, Map<String,?> input, Map<String,?> format) throws IOException {
+        var observation=new RagChatTransport.Observation();
+        long call=budget.dispatch(billing.session(),billing.attempt(),slot);
+        try {
+            return model.exchange(prompt,input,observation,format).content();
+        } finally {
+            budget.finish(call,observation);
+        }
     }
 
     public Verified run(String question,List<Selection> selections,List<DocumentRagEvidence.Reference> prior,
-                        BooleanSupplier ownsAttempt) throws IOException {
+                        BooleanSupplier ownsAttempt,Billing billing) throws IOException {
         boolean initial=selections.isEmpty();
         StringBuilder query=new StringBuilder(question);
         for (var s:selections) query.append('\n').append(s.prompt()).append(' ').append(s.label());
@@ -79,7 +94,7 @@ class GuidanceTurn {
         offered.values().forEach(e -> refs.add(evidence.reference(e)));
         var basis=List.copyOf(refs);
         check(basis,ownsAttempt);
-        var draft=result(model.complete(GENERATE+(initial?INITIAL:"후속 최종 안내다. 추가질문을 생성하지 않는다."),
+        var draft=result(complete(billing,initial?1:3,GENERATE+(initial?INITIAL:"후속 최종 안내다. 추가질문을 생성하지 않는다."),
                 input,initial?FinancialGuidance.INITIAL:FinancialGuidance.FINAL));
         var parsed=FinancialGuidance.parse(draft,offered,initial,json);
         int maxQuery=question.length();
@@ -89,7 +104,7 @@ class GuidanceTurn {
         input.put("draft",draft);
         require(json.writeValueAsString(input).length()<=12000);
         check(basis,ownsAttempt);
-        var review=result(model.complete(REVIEW,input,DocumentResponseFormat.guidanceReview(parsed.guide().status())));
+        var review=result(complete(billing,initial?2:4,REVIEW,input,DocumentResponseFormat.guidanceReview(parsed.guide().status())));
         require(approved(review,parsed.guide().status(),parsed.guide().blocks().size()));
         check(basis,ownsAttempt);
         return new Verified(parsed,basis);

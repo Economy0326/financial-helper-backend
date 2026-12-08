@@ -64,6 +64,7 @@ public final class DocumentHybridScenario {
     }
 
     private void run(DocumentRagLoopback peer) throws Exception {
+        if (peer!=null) db.update("update guidance_budget_policy set daily_nano_usd=100000000000,monthly_nano_usd=100000000000,concurrent_turns=8 where singleton");
         var account=app.getBean(AccountSessionService.class).createSession(AccountProvider.NAVER,UUID.randomUUID().toString(),"시연").account();
         db.update("insert into source_reviewer_grant(account_id,granted_by) values (?,'synthetic')",account.getId());
         var principal=new AccountPrincipal(account.getId(),AccountProvider.NAVER,"synthetic");

@@ -32,6 +32,7 @@ class RagChatTransport {
     private static final JsonMapper JSON = JsonMapper.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
     private static final int MAX_RESPONSE_BYTES = 32_768;
+    static final int MAX_COMPLETION_TOKENS = 800;
     private final URI endpoint;
     private final String model;
     private final String key;
@@ -122,7 +123,7 @@ class RagChatTransport {
         observation.fields.put("mentionsJson",instructions.toLowerCase(Locale.ROOT).contains("json")
                 || input.toLowerCase(Locale.ROOT).contains("json"));
         if (input.length() > 12_000) throw new IllegalArgumentException("RAG input exceeds budget");
-        var body = new LinkedHashMap<String, Object>(Map.of("model", model, "max_completion_tokens", 800, "n", 1,
+        var body = new LinkedHashMap<String, Object>(Map.of("model", model, "max_completion_tokens", MAX_COMPLETION_TOKENS, "n", 1,
                 "response_format", responseFormat, "messages", List.of(
                 Map.of("role", "system", "content", instructions), Map.of("role", "user", "content", input))));
         if (DocumentResponseFormat.isReview(responseFormat)) body.put("reasoning_effort", "low");

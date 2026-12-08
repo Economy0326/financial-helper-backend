@@ -46,6 +46,16 @@ class GuidanceCutoverIntegrationTest {
             assertThat(db.queryForObject("select count(*) from "+schema+".saved_guidance_report where account_id=?",Integer.class,owner)).isOne();
             assertThatThrownBy(() -> db.update("update "+table+" set state='READY',verified='{}' where daily_slot=2"))
                     .hasStackTraceContaining("guidance_one_current_per_account");
+            db.update("update "+table+" set state='CHOOSING' where daily_slot=3");
+            var budget=migrations.target("80").load();
+            assertThatThrownBy(budget::migrate).isInstanceOf(FlywayException.class)
+                    .hasStackTraceContaining("Drain admitted guidance");
+            db.update("update "+table+" set state='READY' where daily_slot=3");
+            budget.migrate();
+            budget.validate();
+            assertThat(db.queryForObject("select count(*) from "+table,Integer.class)).isEqualTo(3);
+            assertThat(db.queryForObject("select count(*) from "+schema+".saved_guidance_report",Integer.class)).isOne();
+            assertThat(db.queryForObject("select daily_nano_usd+monthly_nano_usd+concurrent_turns from "+schema+".guidance_budget_policy",Long.class)).isZero();
         } finally {
             db.execute("drop schema if exists "+schema+" cascade");
         }

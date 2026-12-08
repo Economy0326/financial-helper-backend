@@ -270,6 +270,7 @@ final class GuidanceApiScenario {
     }
 
     void published(Runnable restrict,Runnable restore) throws Exception {
+        budgetProtection();
         User a=user();
         peer.respond(i -> {throw new AssertionError("search used model");});
         var results=call(null,"official-documents/search",Map.of("question",Q));
@@ -347,6 +348,109 @@ final class GuidanceApiScenario {
         peer.calls(1);
         System.out.println("VERIFIED followup failure, original verified guide, no duplicate call and explicit save");
         System.out.println("VERIFIED public search without charge/model, excerpt rights, exhausted account followup, midnight completion and retention");
+    }
+
+    private void budgetProtection() throws Exception {
+        long four=4*GuidanceBudget.CALL_MAX;
+        long oneActual=151500L; // 80 standard + 20 cached input tokens, 20 output tokens
+        var owners=List.of(user(),user());
+        var requests=List.of(start(UUID.randomUUID()),start(UUID.randomUUID()));
+        peer.fixtureUsage(Map.of("prompt_tokens",100,"completion_tokens",20,"prompt_tokens_details",Map.of("cached_tokens",20)));
+        // Prior-month unknown spend must survive without drawing against this month.
+        db.update("""
+                insert into guidance_call_budget(slot,reserved_nano_usd,sent_at)
+                values (1,?,date_trunc('month',clock_timestamp(),'Asia/Seoul')-interval '1 second')
+                """,four);
+        policy(four,four,8);
+        peer.respond(i -> GuidanceSessionScenario.reply(i,1));
+        try {
+            var replies=race(() -> call(owners.get(0),"guidance",requests.get(0)),
+                    () -> call(owners.get(1),"guidance",requests.get(1)));
+            int winner=replies.getFirst().code()==200 ? 0 : 1;
+            var owner=owners.get(winner);
+            var other=owners.get(1-winner);
+            var offer=replies.get(winner).body();
+            var id=UUID.fromString(offer.get("id").asString());
+            check(offer.get("state").asString().equals("CHOOSING") && replies.get(1-winner).code()==503
+                    && used(owner)==1 && used(other)==0,"atomic cross-account budget admission");
+            peer.calls(2);
+            check(db.queryForObject("select count(*) from guidance_call_budget where session_id=? and cost_nano_usd=? and cached_tokens=20",
+                    Integer.class,id,oneActual)==2,"exact usage settlement");
+            check(db.queryForObject("select count(*) from guidance_reserved_call where session_id=?",Integer.class,id)==2,"followup funds held");
+            policy(four-1,10*four,8);
+            check(call(owner,"guidance",startReplacing(UUID.randomUUID(),offer)).code()==503 && used(owner)==1,
+                    "daily cap rolls back replacement and charge");
+            policy(10*four,four-1,8);
+            check(call(other,"guidance",start(UUID.randomUUID())).code()==503 && used(other)==0,"independent monthly cap");
+            check(call(owner,"guidance",requests.get(winner)).body().equals(offer),"exhaustion allows replay");
+            check(call(null,"official-documents/search",Map.of("question",Q)).code()==200,"free search during exhaustion");
+            peer.calls(2);
+            policy(four/2+2*oneActual,four/2+2*oneActual,1);
+            var entered=new CountDownLatch(1);
+            var release=new CountDownLatch(1);
+            peer.respond(i -> {
+                if (!i.has("draft")) {
+                    entered.countDown();
+                    try { check(release.await(12,TimeUnit.SECONDS),"capacity probe released"); }
+                    catch (InterruptedException e) { throw new AssertionError(e); }
+                }
+                return GuidanceSessionScenario.reply(i,0);
+            });
+            var question=offer.get("questions").get(0);
+            var selection=Map.of("choices",List.of(Map.of("questionId",question.get("id").asString(),
+                    "optionId",question.at("/options/0/id").asString())));
+            try(var executor=Executors.newSingleThreadExecutor()) {
+                var response=executor.submit(() -> call(owner,"guidance/"+id+"/answers",selection));
+                try {
+                    check(entered.await(60,TimeUnit.SECONDS),"pre-funded followup dispatched");
+                    policy(10*four,10*four,1);
+                    check(call(other,"guidance",start(UUID.randomUUID())).code()==503 && used(other)==0,
+                            "no charge when concurrent turn occupies the only slot");
+                } finally { release.countDown(); }
+                check(response.get(60,TimeUnit.SECONDS).body().get("state").asString().equals("READY"),"funded followup finishes");
+            }
+            check(used(owner)==1 && db.queryForObject("select sum(cost_nano_usd) from guidance_call_budget where session_id=?",
+                    Long.class,id)==4*oneActual,"four calls, one charge");
+            peer.calls(2);
+            peer.respond(i -> null);
+            var failed=call(other,"guidance",requests.get(1-winner));
+            check(failed.body().get("state").asString().equals("FAILED"),"unknown provider usage");
+            UUID failedId=UUID.fromString(failed.body().get("id").asString());
+            check(db.queryForObject("select reserved_nano_usd from guidance_call_budget where session_id=? and finished_at is not null and cost_nano_usd is null",
+                    Long.class,failedId)==GuidanceBudget.CALL_MAX,"uncertain response charged at full ceiling");
+            check(db.queryForObject("select count(*) from guidance_reserved_call where session_id=?",Integer.class,failedId)==0,
+                    "never dispatched slots released");
+            check(call(other,"guidance",requests.get(1-winner)).body().equals(failed.body()) && used(other)==1,"uncertain response not retried");
+            peer.calls(1);
+            var next=user();
+            check(call(next,"guidance",start(UUID.randomUUID())).code()==503 && used(next)==0,
+                    "uncertain send briefly retains capacity");
+            policy(four+4*oneActual,10*four,8);
+            db.update("update document_guidance_session set charge_day=charge_day-1 where id=?",failedId);
+            check(call(next,"guidance",start(UUID.randomUUID())).code()==503 && used(next)==0,
+                    "model spend uses send day independently of account charge day");
+            db.update("""
+                    update guidance_call_budget set sent_at=date_trunc('day',clock_timestamp(),'Asia/Seoul')-interval '1 second'
+                    where session_id=? and sent_at is not null
+                    """,failedId);
+            peer.respond(i -> GuidanceSessionScenario.reply(i,0));
+            var fresh=call(next,"guidance",start(UUID.randomUUID()));
+            check(fresh.code()==200 && used(next)==1,
+                    "previous Seoul day no longer consumes today's funds");
+            policy(0,0,0);
+            String path="guidance/"+fresh.body().get("id").asString();
+            check(call(next,path,null).code()==200 && call(next,path+"/report",Map.of()).code()==200,
+                    "free view and explicit save with zero budget");
+            String saved="guidance/reports/"+fresh.body().get("id").asString();
+            check(call(next,saved,null).code()==200 && request(next,saved,"DELETE",null).code()==204 && used(next)==1,
+                    "free saved guide access and deletion");
+            peer.calls(2);
+        } finally { policy(100_000_000_000L,100_000_000_000L,8); }
+        System.out.println("VERIFIED global day/month reservation, capacity race, funded followup, known/unknown settlement and free search");
+    }
+
+    private void policy(long daily,long monthly,int capacity) {
+        db.update("update guidance_budget_policy set daily_nano_usd=?,monthly_nano_usd=?,concurrent_turns=? where singleton",daily,monthly,capacity);
     }
 
     private void savedReports(User user,UUID id,Runnable restrict,Runnable restore) throws Exception {

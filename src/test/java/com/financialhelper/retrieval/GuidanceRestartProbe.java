@@ -46,6 +46,11 @@ final class GuidanceRestartProbe {
                 check(restarted.waitFor(100,TimeUnit.SECONDS) && restarted.exitValue()==0,"fresh JVM replays terminal state");
             } finally { if (restarted.isAlive()) restarted.destroyForcibly().waitFor(); }
             check(model.requests.size()==1,"no repeated outbound request after restart");
+            check(db.queryForObject("""
+                    select count(*) from guidance_call_budget b join document_guidance_session s on s.id=b.session_id
+                    where s.account_id=? and s.start_key=? and b.sent_at is not null and b.finished_at is null
+                        and b.cost_nano_usd is null and b.reserved_nano_usd=?
+                    """,Integer.class,owner,key,GuidanceBudget.CALL_MAX)==1,"unsettled spend survived both JVMs");
         }
         System.out.println("VERIFIED killed worker during model HTTP, fresh JVM recovered one FAILED session and one charge");
     }

@@ -37,16 +37,21 @@ class GuidanceSessions {
     private final AccountSessionService accounts;
     private final AccountRepository accountRows;
     private final GuidanceAllowance allowance;
+    private final GuidanceBudget budget;
     private final Optional<GuidanceTurn> turns;
     private final PublicDocumentCatalog evidence;
     private final JsonMapper json;
 
     GuidanceSessions(JdbcTemplate db,PlatformTransactionManager transactions,AccountSessionService accounts,
-                     Optional<GuidanceTurn> turns,PublicDocumentCatalog evidence,JsonMapper json,AccountRepository accountRows,GuidanceAllowance allowance) {
+                     Optional<GuidanceTurn> turns,PublicDocumentCatalog evidence,JsonMapper json,AccountRepository accountRows,
+                     GuidanceAllowance allowance, GuidanceBudget budget) {
+        this.budget=budget;
         this.accountRows=accountRows;
         this.allowance=allowance;
         this.db=db;
         this.tx=new TransactionTemplate(transactions);
+        // Admission reads aggregate exposure after acquiring the cross-account policy lock.
+        this.tx.setIsolationLevel(TransactionTemplate.ISOLATION_READ_COMMITTED);
         this.accounts=accounts;
         this.turns=turns;
         this.evidence=evidence;
@@ -94,6 +99,7 @@ class GuidanceSessions {
                     """,candidate,owner,key,original,attempt,day.midnight(),day.date(),used+1,requestHash,
                     day.midnight(),day.midnight());
             if (inserted!=1) throw conflict();
+            budget.admit(candidate,true);
             return candidate;
         });
         if (candidate.equals(session)) execute(owner,new Work(session,attempt,original,List.of(),List.of()));
@@ -206,6 +212,7 @@ class GuidanceSessions {
                     where id=? and account_id=? and expires_at>clock_timestamp()
                     """,attempt,selection,id,owner);
             if (claimed!=1) throw new GuidanceApiException(HttpStatus.GONE,"FOLLOWUP_CLOSED","추가질문 제출 기한이 지났습니다.");
+            budget.admit(id,false);
             return new Work(id,attempt,row.question(),List.copyOf(answers),row.verified().basis());
         });
         if (work!=null) execute(owner,work);
@@ -217,7 +224,7 @@ class GuidanceSessions {
             var verified=turns.orElseThrow().run(w.question(),w.choices(),w.prior(),() -> Boolean.TRUE.equals(db.queryForObject("""
                     select exists(select from document_guidance_session s join account a on a.id=s.account_id
                     where s.id=? and s.account_id=? and a.status='ACTIVE' and s.attempt=? and s.processing_until>clock_timestamp())
-                    """,Boolean.class,w.id(),owner,w.attempt())));
+                    """,Boolean.class,w.id(),owner,w.attempt())),new GuidanceTurn.Billing(w.id(),w.attempt()));
             boolean initial=w.choices().isEmpty();
             String next=verified.draft().questions().isEmpty()?"READY":"CHOOSING";
             tx.executeWithoutResult(t -> {

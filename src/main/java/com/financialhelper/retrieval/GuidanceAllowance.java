@@ -25,12 +25,13 @@ class GuidanceAllowance {
 
     GuidanceAllowance(JdbcTemplate db, AccountSessionService accounts, @Value("${app.rag.enabled:false}") boolean enabled,
                       @Value("${app.rag.public-consultations-enabled:false}") boolean published,
-                      @Value("${app.rag.endpoint:}") String endpoint) {
+                      @Value("${app.rag.endpoint:}") String endpoint, @Value("${app.rag.model:}") String model) {
         this.db = db;
         this.accounts = accounts;
-        // Paid public starts require service-wide admission; the synthetic loopback needs no reservation.
+        // Live operation still requires a separate cutover. Only priced, local test traffic is enabled.
         var target=java.net.URI.create(endpoint);
-        this.enabled = enabled && published && "http".equals(target.getScheme()) && "127.0.0.1".equals(target.getHost());
+        this.enabled = enabled && published && "http".equals(target.getScheme()) && "127.0.0.1".equals(target.getHost())
+                && (GuidanceBudget.MODEL.equals(model) || "fixture".equals(model));
     }
 
     boolean admitsPublicTurns() { return enabled; }
@@ -48,6 +49,9 @@ class GuidanceAllowance {
         UUID owner = accounts.currentAccountId().orElseThrow(AccountAuthenticationException::required);
         Day day = day();
         int used = used(owner, day);
-        return new Usage(LIMIT,used,LIMIT-used,used==LIMIT ? day.midnight() : null,enabled && used<LIMIT);
+        boolean available=enabled && used<LIMIT && Boolean.TRUE.equals(db.queryForObject(
+                "select daily_nano_usd>=? and monthly_nano_usd>=? and concurrent_turns>0 from guidance_budget_policy where singleton",
+                Boolean.class,4*GuidanceBudget.CALL_MAX,4*GuidanceBudget.CALL_MAX));
+        return new Usage(LIMIT,used,LIMIT-used,used==LIMIT ? day.midnight() : null,available);
     }
 }

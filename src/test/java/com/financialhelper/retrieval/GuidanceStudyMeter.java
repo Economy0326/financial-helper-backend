@@ -77,7 +77,7 @@ final class GuidanceStudyMeter extends RagChatTransport {
         Files.writeString(out.resolve(name+".jsonl"),JSON.writeValueAsString(data)+"\n",StandardOpenOption.CREATE,StandardOpenOption.APPEND);
     }
 
-    @Override String complete(String prompt,Map<String,?> payload,Map<String,?> format) throws IOException {
+    @Override Completion exchange(String prompt,Map<String,?> payload,Observation observed,Map<String,?> format) throws IOException {
         if (budget.stop) throw new IOException("Study already stopped");
         boolean review=payload.containsKey("draft");
         call=new LinkedHashMap<>();
@@ -94,7 +94,6 @@ final class GuidanceStudyMeter extends RagChatTransport {
             call.put("generationRequest",lastGeneration.get("serializedSha256"));
         }
         bound=0;
-        var observed=new Observation();
         try {
             if ("initial".equals(phase) || "followup".equals(phase)) {
                 prompt = review ? GuidanceStudy.promptText("review.txt")
@@ -123,7 +122,7 @@ final class GuidanceStudyMeter extends RagChatTransport {
                 throw new IOException("SCHEMA_VIOLATION");
             }
             call.put("result",output.path("result"));
-            return content;
+            return response;
         } catch(IOException | RuntimeException failed) {
             budget.stop=true;
             throw failed;

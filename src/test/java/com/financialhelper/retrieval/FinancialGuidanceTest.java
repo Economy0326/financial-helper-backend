@@ -32,10 +32,11 @@ class FinancialGuidanceTest {
             passage.chunkId(),"fingerprint",source.usageReview());
     private DocumentRagLoopback peer;
     private GuidanceTurn turns;
+    private final GuidanceTurn.Billing billing=new GuidanceTurn.Billing(UUID.randomUUID(),UUID.randomUUID());
 
     @BeforeEach void open() throws Exception {
         peer = new DocumentRagLoopback();
-        turns = new GuidanceTurn(search,reader,new RagChatTransport(peer.endpoint(),"fixture","fixture"),JSON,catalog);
+        turns = new GuidanceTurn(search,reader,new RagChatTransport(peer.endpoint(),"fixture","fixture"),JSON,catalog,mock(GuidanceBudget.class));
         var result = new DocumentHybridSearch.Result(UUID.randomUUID(),List.of(),List.of(),List.of(passage),0,0,0);
         when(search.searchPublic(anyString())).thenReturn(result);
         when(reader.read(result)).thenReturn(List.of(source));
@@ -58,7 +59,7 @@ class FinancialGuidanceTest {
     }
 
     private GuidanceTurn.Verified initial() throws Exception {
-        return turns.run(QUESTION,List.of(),List.of(),() -> true);
+        return turns.run(QUESTION,List.of(),List.of(),() -> true,billing);
     }
 
     @ParameterizedTest @ValueSource(ints={0,1,5})
@@ -144,7 +145,7 @@ class FinancialGuidanceTest {
         peer.respond(input -> draft);
         var selections = fault.equals("extra-set") ? List.of(new GuidanceTurn.Selection("대상","하나"))
                 : List.<GuidanceTurn.Selection>of();
-        assertThatThrownBy(() -> turns.run(QUESTION,selections,List.of(),() -> true))
+        assertThatThrownBy(() -> turns.run(QUESTION,selections,List.of(),() -> true,billing))
                 .isInstanceOf(IllegalArgumentException.class);
         peer.calls(1);
     }
