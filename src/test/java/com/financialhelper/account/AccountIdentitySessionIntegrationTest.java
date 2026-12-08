@@ -21,6 +21,20 @@ class AccountIdentitySessionIntegrationTest {
     @Autowired private JdbcTemplate jdbc;
 
     @Test
+    void disabledAccountCannotUseAnExistingSessionOrCreateAnother() {
+        String subject = UUID.randomUUID().toString();
+        var login = sessions.createSession(AccountProvider.NAVER, subject, "fixture");
+        entities.flush();
+        jdbc.update("update account set status='DISABLED' where id=?", login.account().getId());
+        assertThat(sessions.resolve(login.rawToken())).isEmpty();
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                () -> sessions.createSession(AccountProvider.NAVER, subject, "fixture"))
+                .isInstanceOf(AccountAuthenticationException.class);
+        assertThat(jdbc.queryForObject("select count(*) from account_session where account_id=?",
+                Integer.class, login.account().getId())).isEqualTo(1);
+    }
+
+    @Test
     void secondaryLoginAndExistingSessionsUseThePrimaryUntilItIsUnavailable() {
         String subject = UUID.randomUUID().toString();
         var primary = sessions.createSession(AccountProvider.KAKAO, subject, "fixture");

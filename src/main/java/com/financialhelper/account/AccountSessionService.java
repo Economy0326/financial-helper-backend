@@ -54,7 +54,8 @@ public class AccountSessionService {
                     Account account = accountRepository.save(new Account(displayName, current));
                     return identityRepository.save(new AccountIdentity(account, provider, subject, current));
                 });
-        Account account = identity.getAccount();
+        Account account = accountRepository.findActiveForLogin(identity.getAccount().getId())
+                .orElseThrow(AccountAuthenticationException::unavailable);
         if (!identity.isPrimaryLogin() && !identityRepository.existsByAccountAndPrimaryLoginTrue(account)) {
             throw AccountAuthenticationException.unavailable();
         }
