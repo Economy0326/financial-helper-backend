@@ -191,6 +191,8 @@ record DocumentHtmlText(String text, List<Block> blocks, String selector, String
                 if (!cell.ownText().isBlank() || cell.children().isEmpty()) throw unsupported();
                 var paragraphs = new ArrayList<String>();
                 for (var p : cell.children()) {
+                    if (p.is("span") && p.attributesSize() == 0 && p.childNodes().stream()
+                            .allMatch(node -> node instanceof TextNode text && text.getWholeText().isBlank())) continue;
                     if (!p.is("p")) throw unsupported();
                     String value = inline(p);
                     if (!value.isBlank()) paragraphs.add(value);

@@ -132,6 +132,22 @@ class DocumentHtmlTextTest {
                     .isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test void onlyUnannotatedWhitespaceSpansCanSeparatePanelParagraphs() {
+        String source = "<div class=body><div class=cont><table><tbody><tr><td>"
+                + "<p>😀 첫 문단과 금액 단위</p><p>다음 문단의 적용 범위와 예외</p></td></tr></tbody></table></div></div>";
+        var plain = DocumentHtmlText.extract(source);
+        for (String spacer : List.of("<span></span>", "<span> \t </span>")) {
+            assertThat(DocumentHtmlText.extract(source.replace("</p><p>", "</p>" + spacer + "<p>"))).isEqualTo(plain);
+        }
+        for (String meaningful : List.of("<span>원</span>", "<span id='note'> </span>",
+                "<span><br></span>", "<span><!-- 주석 --></span>")) {
+            assertThatThrownBy(() -> DocumentHtmlText.extract(source.replace("</p><p>", "</p>" + meaningful + "<p>")))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+        assertThatThrownBy(() -> DocumentHtmlText.extract(source.replaceAll("<p>[^<]*</p>", "<span> </span>")))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
     @Test void fullWidthExplicitFooterStaysWithEachDataRow() {
         String source = "<div class=body><div class=cont><table><thead><tr><th>분류</th><th>수량</th></tr></thead>"
                 + "<tbody><tr><td>가</td><td>10개</td></tr><tr><td>나</td><td>20개</td></tr></tbody>"
