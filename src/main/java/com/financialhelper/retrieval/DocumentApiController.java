@@ -2,7 +2,6 @@ package com.financialhelper.retrieval;
 
 import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.financialhelper.consultation.ConsultationInputPrivacy;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
@@ -21,18 +20,19 @@ class DocumentApiController {
     }
     record Search(String question) implements StrictInput {}
     record Start(UUID startKey,String question,JsonNode consent) implements StrictInput {}
+    record StartStatus(UUID startKey) implements StrictInput {}
     record Selection(UUID questionId,UUID optionId) implements StrictInput {}
     record Submission(List<Selection> choices) implements StrictInput {}
 
     private final DocumentHybridSearch search;
     private final PublicDocumentCatalog catalog;
     private final GuidanceAllowance allowance;
-    private final ObjectProvider<GuidanceSessions> sessions;
+    private final GuidanceSessions sessions;
     private final boolean publicConsultations;
     private final Semaphore searches=new Semaphore(2);
 
     DocumentApiController(DocumentHybridSearch search, PublicDocumentCatalog catalog, GuidanceAllowance allowance,
-                          ObjectProvider<GuidanceSessions> sessions,
+                          GuidanceSessions sessions,
                           @Value("${app.rag.public-consultations-enabled:false}") boolean publicConsultations) {
         this.search=search;
         this.catalog=catalog;
@@ -70,11 +70,21 @@ class DocumentApiController {
         return response(service().start(input.startKey(),input.question(),true));
     }
 
+    @GetMapping("/guidance/recoverable")
+    ResponseEntity<List<GuidanceSessions.Recoverable>> recoverable() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(sessions.recoverable());
+    }
+
+    @PostMapping("/guidance/start-status")
+    ResponseEntity<GuidanceSessions.View> startStatus(@RequestBody StartStatus input) {
+        return response(sessions.byStartKey(input.startKey()));
+    }
+
     @GetMapping("/guidance/{id}")
-    ResponseEntity<GuidanceSessions.View> view(@PathVariable UUID id) { return response(service().view(id)); }
+    ResponseEntity<GuidanceSessions.View> view(@PathVariable UUID id) { return response(sessions.view(id)); }
 
     @PostMapping("/guidance/{id}/skip")
-    ResponseEntity<GuidanceSessions.View> skip(@PathVariable UUID id) { return response(service().skip(id)); }
+    ResponseEntity<GuidanceSessions.View> skip(@PathVariable UUID id) { return response(sessions.skip(id)); }
 
     @PostMapping("/guidance/{id}/answers")
     ResponseEntity<GuidanceSessions.View> submit(@PathVariable UUID id,@RequestBody Submission input) {
@@ -87,7 +97,7 @@ class DocumentApiController {
 
     private GuidanceSessions service() {
         if (!publicConsultations) throw GuidanceApiException.unavailable();
-        return sessions.getIfAvailable(() -> { throw GuidanceApiException.unavailable(); });
+        return sessions;
     }
 
     private static ResponseEntity<GuidanceSessions.View> response(GuidanceSessions.View view) {

@@ -31,6 +31,11 @@ class SavedGuidanceReports {
     @Transactional
     public UUID save(UUID id) {
         UUID owner = owner();
+        // Saving the verified initial answer after the submission deadline must also work without a prior GET.
+        db.update("""
+                update document_guidance_session set state='READY' where id=? and account_id=?
+                    and state='CHOOSING' and expires_at<=clock_timestamp() and retain_until>clock_timestamp()
+                """, id, owner);
         var rows = db.query("""
                 select question, state, retain_until > clock_timestamp() as available,
                        coalesce(final_verified, verified)::text as payload

@@ -8,7 +8,8 @@ import com.financialhelper.source.SourceHashing;
 import org.springframework.http.HttpStatus;
 import com.financialhelper.account.AccountSessionService;
 import com.financialhelper.consultation.ConsultationInputPrivacy;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -21,13 +22,14 @@ import java.util.*;
 
 /** Internal entry points. A committed claim is never reclaimed for another outbound attempt. */
 @Service
-@ConditionalOnProperty(name="app.rag.enabled",havingValue="true")
 @Transactional(propagation=Propagation.NEVER)
 class GuidanceSessions {
     enum State { INITIAL, CHOOSING, FOLLOWUP, READY, FAILED, EXPIRED }
     record Choice(UUID questionId,UUID optionId) {}
-    record View(UUID id,State state,FinancialGuidance.Guide guide,List<FinancialGuidance.Question> questions) {}
-    private record Row(UUID id,State state,String question,String requestHash,String submitted,GuidanceTurn.Verified verified,boolean closed) {}
+    record View(UUID id,State state,FinancialGuidance.Guide guide,List<FinancialGuidance.Question> questions,
+                OffsetDateTime nextChangeAt) {}
+    private record Row(UUID id,State state,String question,String requestHash,String submitted,GuidanceTurn.Verified verified,boolean closed,
+                       OffsetDateTime followupUntil,OffsetDateTime retainUntil) {}
     private record Work(UUID id,UUID attempt,String question,List<GuidanceTurn.Selection> choices,
                         List<DocumentRagEvidence.Reference> prior) {}
 
@@ -36,12 +38,12 @@ class GuidanceSessions {
     private final AccountSessionService accounts;
     private final AccountRepository accountRows;
     private final GuidanceAllowance allowance;
-    private final GuidanceTurn turns;
+    private final Optional<GuidanceTurn> turns;
     private final PublicDocumentCatalog evidence;
     private final JsonMapper json;
 
     GuidanceSessions(JdbcTemplate db,PlatformTransactionManager transactions,AccountSessionService accounts,
-                     GuidanceTurn turns,PublicDocumentCatalog evidence,JsonMapper json,AccountRepository accountRows,GuidanceAllowance allowance) {
+                     Optional<GuidanceTurn> turns,PublicDocumentCatalog evidence,JsonMapper json,AccountRepository accountRows,GuidanceAllowance allowance) {
         this.accountRows=accountRows;
         this.allowance=allowance;
         this.db=db;
@@ -71,6 +73,7 @@ class GuidanceSessions {
                 if (!matches) throw conflict();
                 return row.id();
             }
+            if (turns.isEmpty()) throw GuidanceApiException.unavailable();
             var day=allowance.day();
             int used=allowance.used(owner,day);
             if (used>=GuidanceAllowance.LIMIT) throw new AccountConsultationQuotaExceededException(day.midnight());
@@ -86,18 +89,52 @@ class GuidanceSessions {
         return view(session);
     }
 
+    record Recoverable(UUID id, LocalDate day, int slot, State state, OffsetDateTime nextChangeAt) {}
+
+    @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
+    public List<Recoverable> recoverable() {
+        record Candidate(Recoverable summary,String basis) {}
+        var candidates=db.query("""
+                select id, charge_day, daily_slot, case when state='CHOOSING' and expires_at<=statement_timestamp()
+                    then 'READY' else state end as state,
+                    case when processing_until is not null then processing_until
+                         when state='CHOOSING' and expires_at>statement_timestamp() then expires_at
+                         else retain_until end as next_change_at,
+                    (coalesce(final_verified,verified)->'basis')::text as basis
+                from document_guidance_session where account_id=? and charge_day is not null
+                  and retain_until>statement_timestamp() and state in ('INITIAL','CHOOSING','FOLLOWUP','READY')
+                  and (processing_until is null or processing_until>statement_timestamp())
+                order by charge_day desc, daily_slot desc
+                """, (rs,n) -> new Candidate(new Recoverable(rs.getObject("id",UUID.class),rs.getObject("charge_day",LocalDate.class),
+                rs.getInt("daily_slot"),State.valueOf(rs.getString("state")),rs.getObject("next_change_at",OffsetDateTime.class)),
+                rs.getString("basis")), owner());
+        return candidates.stream().filter(c -> c.summary().state()==State.INITIAL || (c.basis()!=null
+                && evidence.current(List.of(json.readValue(c.basis(),DocumentRagEvidence.Reference[].class)))))
+                .map(Candidate::summary).toList();
+    }
+
+    public View byStartKey(UUID key) {
+        if (key==null) throw GuidanceApiException.invalid();
+        UUID owner=owner();
+        var ids=db.queryForList("select id from document_guidance_session where account_id=? and start_key=?",
+                UUID.class, owner, key);
+        if (ids.isEmpty()) throw missing();
+        return view(ids.getFirst());
+    }
+
     public View view(UUID id) {
         UUID owner=owner();
         return tx.execute(t -> {
             Row row=lock(id,owner);
             if (row.state()!=State.CHOOSING && row.state()!=State.READY)
-                return new View(id,row.state(),null,List.of());
+                return new View(id,row.state(),null,List.of(),null);
             if (!evidence.current(row.verified().basis())) {
                 fail(id,owner);
-                return new View(id,State.FAILED,null,List.of());
+                return new View(id,State.FAILED,null,List.of(),null);
             }
             var d=row.verified().draft();
-            return new View(id,row.state(),d.guide(),row.state()==State.CHOOSING?d.questions():List.of());
+            return new View(id,row.state(),d.guide(),row.state()==State.CHOOSING?d.questions():List.of(),
+                    row.state()==State.CHOOSING?row.followupUntil():row.retainUntil());
         });
     }
 
@@ -139,6 +176,7 @@ class GuidanceSessions {
             if (answers.size()!=ids.size()) throw conflict();
             if (!evidence.current(row.verified().basis())) { fail(id,owner); return null; }
             UUID attempt=UUID.randomUUID();
+            if (turns.isEmpty()) throw GuidanceApiException.unavailable();
             int claimed=db.update("""
                     update document_guidance_session set state='FOLLOWUP',attempt=?,submitted=?::jsonb,
                         processing_until=clock_timestamp()+interval '2 minutes'
@@ -153,7 +191,7 @@ class GuidanceSessions {
 
     private void execute(UUID owner,Work w) {
         try {
-            var verified=turns.run(w.question(),w.choices(),w.prior(),() -> Boolean.TRUE.equals(db.queryForObject("""
+            var verified=turns.orElseThrow().run(w.question(),w.choices(),w.prior(),() -> Boolean.TRUE.equals(db.queryForObject("""
                     select exists(select from document_guidance_session s join account a on a.id=s.account_id
                     where s.id=? and s.account_id=? and a.status='ACTIVE' and s.attempt=? and s.processing_until>clock_timestamp())
                     """,Boolean.class,w.id(),owner,w.attempt())));
@@ -180,20 +218,21 @@ class GuidanceSessions {
         db.update(GuidanceRetention.INTERRUPT+" and id=? and account_id=?",id,owner);
         var rows=db.query("""
                 select state,question,request_hash,submitted::text,coalesce(final_verified,verified)::text as verified,
-                    expires_at<=clock_timestamp() as closed,retain_until<=clock_timestamp() as expired
+                    expires_at, retain_until, expires_at<=clock_timestamp() as closed,retain_until<=clock_timestamp() as expired
                 from document_guidance_session where id=? and account_id=? for update
                 """,(r,n) -> {
-            if (r.getBoolean("expired")) return new Row(id,State.EXPIRED,null,r.getString("request_hash"),null,null,true);
+            if (r.getBoolean("expired")) return new Row(id,State.EXPIRED,null,r.getString("request_hash"),null,null,true,null,null);
             String v=r.getString("verified");
             return new Row(id,State.valueOf(r.getString("state")),r.getString("question"),r.getString("request_hash"),r.getString("submitted"),
-                    v==null?null:json.readValue(v,GuidanceTurn.Verified.class),r.getBoolean("closed"));
+                    v==null?null:json.readValue(v,GuidanceTurn.Verified.class),r.getBoolean("closed"),
+                    r.getObject("expires_at",OffsetDateTime.class), r.getObject("retain_until",OffsetDateTime.class));
         },id,owner);
-        if (rows.isEmpty()) throw new GuidanceApiException(HttpStatus.NOT_FOUND,"GUIDANCE_NOT_FOUND","상담을 찾을 수 없습니다.");
+        if (rows.isEmpty()) throw missing();
         Row row=rows.getFirst();
         if (row.state()==State.EXPIRED) db.update(GuidanceRetention.EXPIRE+" and id=? and account_id=?",id,owner);
         if (row.state()==State.CHOOSING && row.closed()) {
             db.update("update document_guidance_session set state='READY' where id=?",id);
-            return new Row(id,State.READY,row.question(),row.requestHash(),null,row.verified(),true);
+            return new Row(id,State.READY,row.question(),row.requestHash(),null,row.verified(),true,row.followupUntil(),row.retainUntil());
         }
         return row;
     }
@@ -203,5 +242,8 @@ class GuidanceSessions {
     }
 
     private UUID owner() { return accounts.currentAccountId().orElseThrow(AccountAuthenticationException::required); }
+    private static GuidanceApiException missing() {
+        return new GuidanceApiException(HttpStatus.NOT_FOUND,"GUIDANCE_NOT_FOUND","상담을 찾을 수 없습니다.");
+    }
     private static GuidanceApiException conflict() { return new GuidanceApiException(HttpStatus.CONFLICT,"GUIDANCE_CONFLICT","현재 상담 상태나 선택이 요청과 일치하지 않습니다."); }
 }

@@ -111,6 +111,22 @@ final class GuidanceApiScenario {
         check(call(a,"guidance",Map.of("startKey",accepted,"question","다른 질문","consent",true)).code()==409,"key conflict");
         var b=user();
         check(call(b,"guidance/"+replay.body().get("id").asString(),null).code()==404,"foreign owner");
+        var lookup=Map.of("startKey",accepted);
+        var recovered=call(a,"guidance/start-status",lookup);
+        check(recovered.code()==200 && recovered.body().equals(replay.body()),"lost response recovered by key");
+        var list=call(a,"guidance/recoverable",null).body();
+        check(list.size()==3 && list.get(0).get("slot").asInt()==3
+                && Set.copyOf(list.get(0).propertyNames()).equals(Set.of("id","state","day","slot","nextChangeAt")),"bounded recovery metadata");
+        check(call(null,"guidance/recoverable",null).code()==401 && call(null,"guidance/start-status",lookup).code()==401,
+                "anonymous recovery denied");
+        check(call(b,"guidance/recoverable",null).body().isEmpty() && call(b,"guidance/start-status",lookup).code()==404,
+                "private recovery metadata");
+        var retained=OffsetDateTime.parse(replay.body().get("nextChangeAt").asString()).toInstant();
+        var day=LocalDate.parse(list.get(0).get("day").asString());
+        check(retained.equals(day.plusDays(2).atStartOfDay(GuidanceAllowance.SEOUL).toInstant()),"retention after two Seoul midnights");
+        db.update("update document_guidance_session set retain_until=clock_timestamp() where account_id=? and start_key=?",a.id(),accepted);
+        check(call(a,"guidance/start-status",lookup).code()==410 && call(a,"guidance",start(accepted)).code()==410
+                && used(a)==3 && call(a,"guidance/recoverable",null).body().size()==2,"expired key cannot create or charge");
         check(call(b,"guidance",start(accepted)).code()==200 && used(b)==1,"independent account");
         db.update("update document_guidance_session set charge_day=charge_day-1 where account_id=?",a.id());
         check(used(a)==0 && call(a,"guidance",start(UUID.randomUUID())).code()==200 && used(a)==1,"new day allowance");
@@ -200,7 +216,8 @@ final class GuidanceApiScenario {
         peer.calls(0);
 
         peer.respond(i -> GuidanceSessionScenario.reply(i,1));
-        var initial=call(a,"guidance",start(UUID.randomUUID()));
+        var initialKey=UUID.randomUUID();
+        var initial=call(a,"guidance",start(initialKey));
         check(initial.body().get("state").asString().equals("CHOOSING"),"initial HTTP");
         String id=initial.body().get("id").asString();
         JsonNode q=initial.body().get("questions").get(0);
@@ -210,6 +227,9 @@ final class GuidanceApiScenario {
         check(call(a,"guidance/"+id+"/report",Map.of()).code()==409,"unfinished report cannot be saved");
         var second=call(a,"guidance",start(UUID.randomUUID()));
         check(second.code()==200,"second start");
+        var keyOnly=Map.of("startKey",initialKey);
+        check(call(a,"guidance/start-status",keyOnly).body().equals(initial.body()),"original verified choices restored");
+        check(call(a,"guidance/recoverable",null).body().size()==2,"valid verified consultations can resume");
         peer.respond(i -> null);
         var failure=call(a,"guidance",start(UUID.randomUUID()));
         check(failure.body().get("state").asString().equals("FAILED") && used(a)==3,"model failure retains charge");
@@ -227,6 +247,9 @@ final class GuidanceApiScenario {
         db.update("update document_guidance_session set expires_at=clock_timestamp()-interval '1 second' where id=?",id2);
         check(call(a,"guidance/"+id2+"/answers",Map.of("choices",List.of(Map.of("questionId",q2.get("id").asString(),
                 "optionId",q2.at("/options/0/id").asString())))).code()==410,"new followup closed");
+        check(call(a,"guidance/"+id2+"/report",Map.of()).code()==200,"save retained initial guide without GET or skip");
+        check(call(a,"guidance/reports/"+id2,null).body().get("guide").equals(pending.get("guide")),"same retained guide");
+        check(request(a,"guidance/reports/"+id2,"DELETE",null).code()==204,"explicit save fixture removed");
         check(call(a,"guidance/"+id2,null).body().get("state").asString().equals("READY"),"retained first result");
         check(call(a,"guidance/"+id2+"/skip",Map.of()).code()==200,"skip after cutoff");
         peer.calls(2);
@@ -259,6 +282,7 @@ final class GuidanceApiScenario {
         } finally { db.update("update source_document set status='ACTIVE',superseded_at=null where id=?",doc); }
         restrict.run();
         try {
+            check(call(user,"guidance/recoverable",null).body().isEmpty(),"withdrawn basis excluded from recovery list");
             var denied=call(user,detail,null);
             check(denied.code()==409 && !denied.body().has("guide"),"revoked historical basis withheld");
             check(request(user,detail,"DELETE",null).code()==204 && call(user,detail,null).code()==404,"delete restricted report");
