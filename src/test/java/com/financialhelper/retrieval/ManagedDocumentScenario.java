@@ -119,10 +119,15 @@ public class ManagedDocumentScenario {
     private String index() {
         return db.queryForObject("select active_id::text from document_search_pointer",String.class);
     }
+    private Map<String,Object> registration(String url) {
+        return Map.of("url",url,"rightsConfirmed",true,"basisUrl",BASIS,"reason","합성 문서의 모든 서비스 이용 용도를 확인함");
+    }
+
     private void run() throws Exception {
         check(readiness.check()==DocumentIndexReadiness.Status.NO_ACTIVE_GENERATION,"empty document index not ready");
         check(http.send(HttpRequest.newBuilder(base.resolve(PATH)).GET().build(),HttpResponse.BodyHandlers.discarding()).statusCode()==403,"login gate");
         call(PATH,null,403);
+        call(PATH,registration(URL),403);
         db.update("insert into source_reviewer_grant(account_id,granted_by) values (?,'synthetic')",account);
         String retired = "source-review/document-claims/" + UUID.randomUUID();
         call(retired + "/version-comparison", null, 403);
@@ -135,26 +140,34 @@ public class ManagedDocumentScenario {
         call("source-review/document-claims/batch-ready/" + UUID.randomUUID() + "/activate", Map.of(), 403);
         call("source-review/deposit/ready", Map.of(), 403);
         call("source-review/information/fixture/ready-candidate", Map.of(), 403);
-        call(PATH,Map.of("url","https://www.fsc.go.kr/"),409);
+        call(PATH,registration("https://www.fsc.go.kr/"),409);
+        call(PATH,Map.of("url",URL),409);
+        var invalid=new HashMap<>(registration(URL));
+        invalid.put("rightsConfirmed",false);call(PATH,invalid,409);
+        invalid.put("rightsConfirmed",true);invalid.put("basisUrl","");call(PATH,invalid,409);
+        invalid.put("basisUrl",BASIS);invalid.put("reason"," ");call(PATH,invalid,409);
+        check(fetched.get()==0 && call(PATH,null,200).get("items").isEmpty(),"incomplete rights must not register or fetch");
         // Use an old registry identity with the isolated synthetic origin for the full lifecycle.
         UUID seeded = UUID.fromString("20000000-0000-0000-0000-000000000001");
         check(db.update("update source_registry set canonical_url=?, enabled=true where id=? and source_key=?",
                 URL, seeded, "fsc-2026-alert") == 1, "isolated seed exists");
-        var id=call(PATH,Map.of("url",URL),200).asString();
-        check(id.equals(seeded.toString()), "reuse existing registry via normal review");
-        check(id.equals(call(PATH,Map.of("url",URL),200).asString()) && fetched.get()==0,"dedup candidate before fetch");
-        String path=PATH+"/"+id+"/";
-        call(path+"collect",Map.of("revision",0,"permission",Map.of()),400);
+        call(PATH,registration(URL),409);
+        var failed=row();
+        String id=failed.get("id").asString(), path=PATH+"/"+id+"/";
+        check(id.equals(seeded.toString()) && failed.get("error").asString().equals("DOCUMENT_STRUCTURE_UNSUPPORTED")
+                && failed.get("documentId").isNull() && !failed.get("searchable").asBoolean(),"failed parse retains only managed candidate");
+        int attempts=fetched.get();
+        call(path+"collect",Map.of("revision",1,"permission",Map.of()),400);
         for (String required : List.of("storageAndExtractionApproved", "privacyReviewed", "thirdPartyReviewed")) {
             var unchecked = new HashMap<>(permission);
             unchecked.put(required, false);
-            call(path+"collect",Map.of("revision",0,"permission",unchecked),409);
-            check(fetched.get()==0,"no fetch without " + required);
+            call(path+"collect",Map.of("revision",1,"permission",unchecked),409);
+            check(fetched.get()==attempts,"no fetch without " + required);
         }
-        call(path+"collect",Map.of("revision",0,"permission",permission),409);
-        check(row().get("error").asString().equals("DOCUMENT_STRUCTURE_UNSUPPORTED") && row().get("documentId").isNull(),"failed registration retained for retry");
         call(path+"collect",Map.of("revision",1,"permission",permission),204);
         var doc=row();
+        call(PATH,registration(URL),409);
+        check(doc.equals(row()) && fetched.get()==attempts+1,"duplicate full registration preserves limited rights");
         check(doc.get("version").asInt()==1 && !doc.get("searchable").asBoolean() && !doc.get("checkedAt").isNull(),"storage separate from publication");
         call(path+"collect",Map.of("revision",2,"permission",permission),204);
         doc=row();
@@ -263,6 +276,18 @@ public class ManagedDocumentScenario {
         check(fetched.get()==count && !row().get("searchable").asBoolean(),"revoked source remains unsearchable and is not fetched");
         System.out.println("VERIFIED daily freshness, changed-version hold, failed index switch, same-hash recovery, inactive filters, reviewed reactivation and revocation with PostgreSQL and Hybrid search");
         if (Boolean.getBoolean("fixture.audit.transactions")) verifyConflictRetries();
+        else {
+            var registered=call(PATH,registration(CONFLICT_URLS.getFirst()),200).asString();
+            var added=managed(registered);
+            check(added.get("searchable").asBoolean() && !added.get("standing").asBoolean()
+                    && BASIS.equals(added.get("basisUrl").asString())
+                    && Set.of(added.get("scopes").asString().split(",")).equals(Set.of("STORE","EXTRACT","REVIEW","SEARCH","EXCERPT","EXTERNAL_AI")),
+                    "registration published only its reviewed version");
+            check(!evidence.read(search.searchPublic("접수 내역")).isEmpty(),"reviewed published evidence available");
+            check(db.queryForObject("select count(*) from source_document_usage_review where source_document_id=? and reason=? and reviewer_account_id=?",Integer.class,
+                    UUID.fromString(added.get("documentId").asString()),registration(URL).get("reason"),account)==1,"basis reason and reviewer recorded");
+            System.out.println("VERIFIED one-step explicit service rights, publication and continued protection for limited versions");
+        }
     }
 
     private static final List<String> CONFLICT_URLS=List.of(
@@ -277,10 +302,10 @@ public class ManagedDocumentScenario {
     private void verifyConflictRetries() throws Exception {
         List<String> ids=new ArrayList<>();
         for (String url:CONFLICT_URLS) {
-            String id=call(PATH,Map.of("url",url),200).asString();
+            String id=call(PATH,registration(url),200).asString();
             ids.add(id);
             String path=PATH+"/"+id+"/";
-            call(path+"collect",Map.of("revision",0,"permission",permission),204);
+
             var grant=new HashMap<>(review(managed(id),"ALLOWED",List.of("STORE","EXTRACT","REVIEW","SEARCH","EXCERPT","EXTERNAL_AI")));
             grant.put("futureVersions",true);
             call(path+"rights",grant,204);

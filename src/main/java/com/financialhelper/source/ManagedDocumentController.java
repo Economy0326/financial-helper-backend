@@ -7,7 +7,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1/source-review/managed-documents")
 class ManagedDocumentController {
-    record Candidate(String url) {}
+    record Registration(String url, Boolean rightsConfirmed, String basisUrl, String reason) {}
     record Revision(long revision) {}
     record Collect(long revision, DocumentChunkRegistrationService.Permission permission) {}
     record Page(List<ManagedDocumentService.Row> items,boolean hasNext) {}
@@ -19,7 +19,9 @@ class ManagedDocumentController {
         var rows=documents.list(page,inactive);
         return new Page(rows.subList(0,Math.min(rows.size(),20)),rows.size()>20);
     }
-    @PostMapping UUID candidate(@RequestBody Candidate body) { return documents.candidate(body.url()); }
+    @PostMapping UUID register(@RequestBody Registration body) {
+        return documents.register(body.url(), Boolean.TRUE.equals(body.rightsConfirmed()), body.basisUrl(), body.reason());
+    }
     @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
     @PostMapping("/{id}/collect") void collect(@PathVariable UUID id,@RequestBody Collect body) {
         documents.collect(id,body.revision(),body.permission());

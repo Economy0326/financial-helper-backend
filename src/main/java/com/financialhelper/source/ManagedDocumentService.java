@@ -76,9 +76,14 @@ public class ManagedDocumentService {
                 rs.getBoolean("wants_publication"),rs.getBoolean("requires_review"),rs.getBoolean("searchable"),rs.getString("operation"),rs.getString("error")),params.toArray());
     }
 
-    public UUID candidate(String url) {
+    private enum Collection { REGISTER, MANUAL, SCHEDULED }
+
+    public UUID register(String url, boolean rightsConfirmed, String basisUrl, String reason) {
         access();
-        return tx.execute(t -> {
+        if (!rightsConfirmed) throw problem("DOCUMENT_SERVICE_RIGHTS_REQUIRED");
+        rights.validateBasis(basisUrl);
+        validateReason(reason);
+        var pending=tx.execute(t -> {
             var candidate=fetcher.registerCandidate("fsc.go.kr",url);
             var uri=java.net.URI.create(candidate.officialUrl());
             if (!uri.getRawPath().matches("/no010101/[0-9]+/?") || uri.getRawQuery()!=null)
@@ -88,8 +93,14 @@ public class ManagedDocumentService {
                     """,Boolean.class,candidate.documentId(),DocumentHtmlText.VERSION)))
                 throw problem("SOURCE_TEXT_LEGACY_VERSION_REVIEW_REQUIRED");
             db.update("insert into managed_official_document(registry_id) values(?) on conflict do nothing",candidate.registryId());
-            return candidate.registryId();
+            var row=rows(" where m.registry_id=? for update of m,r",candidate.registryId()).getFirst();
+            if (!row.enabled() || row.reactivating() || row.documentId()!=null)
+                throw problem("DOCUMENT_ALREADY_MANAGED");
+            return row;
         });
+        var permission=new DocumentChunkRegistrationService.Permission(basisUrl,reason,true,true,true);
+        collect(pending.id(),pending.revision(),permission,Collection.REGISTER);
+        return pending.id();
     }
 
     private Row lock(UUID id,long revision) {
@@ -130,9 +141,12 @@ public class ManagedDocumentService {
         if (permission==null || !permission.storageAndExtractionApproved() || !permission.privacyReviewed() || !permission.thirdPartyReviewed())
             throw problem("SOURCE_TEXT_REVIEW_REQUIRED");
         rights.validateBasis(permission.basisUrl());
-        if (permission.reason()==null || permission.reason().isBlank() || permission.reason().length()>1000)
-            throw problem("SOURCE_USAGE_DECISION_INVALID");
-        collect(id,revision,permission,false);
+        validateReason(permission.reason());
+        collect(id,revision,permission,Collection.MANUAL);
+    }
+
+    private static void validateReason(String reason) {
+        if (reason==null || reason.isBlank() || reason.length()>1000) throw problem("SOURCE_USAGE_DECISION_INVALID");
     }
 
     @org.springframework.scheduling.annotation.Scheduled(cron="${app.managed-documents.check-cron:0 0 3 * * *}",zone="Asia/Seoul")
@@ -144,7 +158,7 @@ public class ManagedDocumentService {
                  order by r.id
                 """);
         for (var row:due) {
-            try { collect(row.id(),row.revision(),null,true); }
+            try { collect(row.id(),row.revision(),null,Collection.SCHEDULED); }
             catch (RuntimeException failure) {
                 org.slf4j.LoggerFactory.getLogger(getClass()).warn("Managed document refresh deferred for {}",row.id());
             }
@@ -163,10 +177,13 @@ public class ManagedDocumentService {
         return users.getFirst();
     }
 
-    private void collect(UUID id,long revision,DocumentChunkRegistrationService.Permission submitted,boolean scheduled) {
+    private void collect(UUID id,long revision,DocumentChunkRegistrationService.Permission submitted,Collection mode) {
+        boolean scheduled=mode==Collection.SCHEDULED;
+        boolean initial=mode==Collection.REGISTER;
         var row=begin(id,revision,"COLLECT",scheduled);
         long lease=revision+1;
         try {
+            if (initial && row.documentId()!=null) throw problem("DOCUMENT_ALREADY_MANAGED");
             var scopes=row.scopes()==null ? List.<String>of() : List.of(row.scopes().split(","));
             if (row.documentId()!=null && (!"ALLOWED".equals(row.decision()) || !scopes.containsAll(List.of("STORE","EXTRACT","REVIEW"))))
                 throw problem("SOURCE_USAGE_REVIEW_REQUIRED");
@@ -178,17 +195,20 @@ public class ManagedDocumentService {
             boolean carry=row.standing() && row.basisUrl().equals(permission.basisUrl());
             Runnable check=() -> {
                 var current=guard(id,lease,"COLLECT");
+                if (initial && current.documentId()!=null) throw problem("DOCUMENT_STATE_CHANGED");
                 if (row.reviewId()!=null && !java.util.Objects.equals(row.reviewId(),current.reviewId()))
                     throw problem("SOURCE_USAGE_STALE_DECISION");
             };
+            var approvedScopes=initial ? List.of("STORE","EXTRACT","REVIEW","SEARCH","EXCERPT","EXTERNAL_AI")
+                    : carry ? scopes : List.of("STORE","EXTRACT","REVIEW");
             var verified=registration.registerManaged(fetched,permission,row.documentId(),check,actor,
-                    carry ? scopes : List.of("STORE","EXTRACT","REVIEW"),() -> {
+                    approvedScopes,() -> {
                         tx.executeWithoutResult(t -> {
                             check.run();
                             db.update("update managed_official_document set blocked_version=? where registry_id=?",row.documentId(),id);
                         });
                         if (scheduled && !carry) throw problem("DOCUMENT_CHANGED_RIGHTS_REQUIRED");
-                    },newReview -> db.update("update managed_official_document set standing_review=? where registry_id=?",carry?newReview:null,id));
+                    },newReview -> db.update("update managed_official_document set standing_review=?, wants_publication=wants_publication or ? where registry_id=?",carry?newReview:null,initial,id));
             var current=tx.execute(t -> {
                 var guarded=guard(id,lease,"COLLECT");
                 if (!verified.documentId().equals(guarded.documentId())) throw problem("DOCUMENT_STATE_CHANGED");
