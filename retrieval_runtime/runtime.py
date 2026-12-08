@@ -208,10 +208,10 @@ class RuntimeEngine:
         index = None
         try:
             ownership = staging / "document-build.json"
-            if payload["chunkConfigVersion"] == "document-html-v1":
+            if payload["chunkConfigVersion"] in ("document-html-v1", "document-text-v2"):
                 # Identify an interrupted staging directory before PLAID writes its first file.
                 ownership.write_text(json.dumps({
-                    "generationId": str(generation_id), "chunkConfigVersion": "document-html-v1",
+                    "generationId": str(generation_id), "chunkConfigVersion": payload["chunkConfigVersion"],
                     "corpusSnapshotSha256": payload["corpusSnapshotSha256"],
                 }), encoding="utf-8")
             from pylate import indexes
@@ -231,7 +231,7 @@ class RuntimeEngine:
             for start in range(0, len(texts), self.batch_size):
                 batch = texts[start:start + self.batch_size]
                 with self._encode_lock:
-                    if payload["chunkConfigVersion"] == "document-html-v1":
+                    if payload["chunkConfigVersion"] in ("document-html-v1", "document-text-v2"):
                         actual = self._model.tokenize(batch, is_query=False)["attention_mask"].sum(dim=1).tolist()
                         if actual != counts[start:start + len(batch)]:
                             raise ContractError("document encoder token count mismatch")
@@ -263,13 +263,13 @@ class RuntimeEngine:
                 "queryExpansion": QUERY_EXPANSION,
                 "instructionPrefixes": INSTRUCTION_PREFIXES,
             }
-            if payload["chunkConfigVersion"] == "document-html-v1":
+            if payload["chunkConfigVersion"] in ("document-html-v1", "document-text-v2"):
                 metadata["idMapHashes"] = _document_id_maps(staging, metadata["documentIds"])
             (staging / "manifest.json").write_text(
                 json.dumps(metadata, ensure_ascii=False, sort_keys=True),
                 encoding="utf-8",
             )
-            if payload["chunkConfigVersion"] == "document-html-v1":
+            if payload["chunkConfigVersion"] in ("document-html-v1", "document-text-v2"):
                 ownership.unlink()
             # Windows에서는 메모리 매핑을 닫아야 디렉터리를 교체할 수 있다.
             close = getattr(getattr(index, "_index", None), "close", None)
@@ -318,7 +318,7 @@ class RuntimeEngine:
             return False
         if num_chunks < 1 or document_count != int(manifest.get("documentCount", -1)):
             return False
-        if manifest.get("chunkConfigVersion") == "document-html-v1":
+        if manifest.get("chunkConfigVersion") in ("document-html-v1", "document-text-v2"):
             if _document_id_maps(final_dir, manifest["documentIds"]) != manifest.get("idMapHashes"):
                 return False
         return all((index_path / f"doclens.{chunk}.json").is_file() for chunk in range(num_chunks))
@@ -393,7 +393,7 @@ class RuntimeEngine:
         with self._encode_lock:
             query_embeddings = self._model.encode([query.strip()], is_query=True, batch_size=1,
                                                   show_progress_bar=False)
-        document_index = manifest.get("chunkConfigVersion") == "document-html-v1"
+        document_index = manifest.get("chunkConfigVersion") in ("document-html-v1", "document-text-v2")
         with self._search_lock if document_index else nullcontext():
             cached = self._document_searcher if document_index else None
             if document_index:

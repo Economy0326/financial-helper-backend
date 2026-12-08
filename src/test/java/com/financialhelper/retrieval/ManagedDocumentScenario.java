@@ -38,6 +38,9 @@ public class ManagedDocumentScenario {
     private final DocumentHybridSearch search;
     private static final AtomicInteger revision=new AtomicInteger();
     private static boolean offline;
+    private static final String PDF_PAGE="https://www.fsc.go.kr/po040200/900001";
+    private static final String PDF_FILE="https://www.fsc.go.kr/comm/getFile?srvcId=BBSTY1&upperNo=900001&fileTy=ATTACH&fileNo=1";
+    private static boolean changedPdf;
     private final Map<String,Object> permission=Map.of("storageAndExtractionApproved",true,"privacyReviewed",true,
             "thirdPartyReviewed",true,"basisUrl",BASIS,"reason","합성 이용 범위 검토");
 
@@ -49,12 +52,21 @@ public class ManagedDocumentScenario {
         try(var stream=ManagedDocumentScenario.class.getResourceAsStream("/document-chunks/01-bridge.html")) {
             fixture=Objects.requireNonNull(stream).readAllBytes();
         }
+        byte[] pdf=samplePdf();
         application.addInitializers(ctx -> ctx.addBeanFactoryPostProcessor(factory -> {
             var beans=(DefaultListableBeanFactory)factory;
             beans.removeBeanDefinition("pinnedOfficialSourceContentFetcher");
             beans.registerBeanDefinition("pinnedOfficialSourceContentFetcher",new RootBeanDefinition(SourceContentFetcher.class,
                     () -> (SourceContentFetcher) source -> {
-                        check(!TransactionSynchronizationManager.isActualTransactionActive() &&
+                        check(!TransactionSynchronizationManager.isActualTransactionActive(),"fetch outside transaction");
+                        if (PDF_PAGE.equals(source.canonicalUrl()) || PDF_FILE.equals(source.canonicalUrl())) {
+                            boolean attachment=PDF_FILE.equals(source.canonicalUrl());
+                            byte[] content=attachment ? (changedPdf?Arrays.copyOf(pdf,pdf.length+1):pdf)
+                                : (new String(fixture,StandardCharsets.UTF_8)+"<a href='"+PDF_FILE+"'>fixture.pdf</a>").getBytes(StandardCharsets.UTF_8);
+                            return new SourceIngestionData.Fetched(source.canonicalUrl(),attachment?"application/pdf":"text/html",
+                                    null,null,content,OffsetDateTime.now(),200);
+                        }
+                        check(
                                 (URL.equals(source.canonicalUrl()) || CONFLICT_URLS.contains(source.canonicalUrl())),"registered fetch outside transaction");
                         String extra="<p>이 문서는 화면과 검색 흐름을 확인하기 위한 안내문입니다. 세부 설명과 예외를 함께 검토합니다.</p>".repeat(5);
                         int attempt=fetched.incrementAndGet();
@@ -287,7 +299,56 @@ public class ManagedDocumentScenario {
             check(db.queryForObject("select count(*) from source_document_usage_review where source_document_id=? and reason=? and reviewer_account_id=?",Integer.class,
                     UUID.fromString(added.get("documentId").asString()),registration(URL).get("reason"),account)==1,"basis reason and reviewer recorded");
             System.out.println("VERIFIED one-step explicit service rights, publication and continued protection for limited versions");
+            verifyAttachmentEdition();
         }
+    }
+
+    private static byte[] samplePdf() throws java.io.IOException {
+        try(var document=new org.apache.pdfbox.pdmodel.PDDocument();var bytes=new java.io.ByteArrayOutputStream()) {
+            var page=new org.apache.pdfbox.pdmodel.PDPage();
+            document.addPage(page);
+            try(var stream=new org.apache.pdfbox.pdmodel.PDPageContentStream(document,page)) {
+                stream.beginText();
+                stream.setFont(new org.apache.pdfbox.pdmodel.font.PDType1Font(
+                        org.apache.pdfbox.pdmodel.font.Standard14Fonts.FontName.HELVETICA),12);
+                stream.newLineAtOffset(50,750);
+                stream.showText("Edition verification document. Same page text across binary revisions.");
+                stream.newLineAtOffset(0,-18);
+                stream.showText("The second line stays visible when only the file bytes change.");
+                stream.endText();
+            }
+            document.save(bytes);
+            return bytes.toByteArray();
+        }
+    }
+
+    private void verifyAttachmentEdition() throws Exception {
+        var inspection=Map.of("url",PDF_PAGE,"attachmentUrl",PDF_FILE,"inspectionConfirmed",true,"basisUrl",BASIS,"reason","테스트 파일 검토");
+        call(PATH+"/attachments/preview",Map.of("url",PDF_PAGE,"attachmentUrl",PDF_FILE),409);
+        var first=call(PATH+"/attachments/preview",inspection,200).get("selection");
+        var input=new HashMap<>(registration(PDF_PAGE));
+        input.put("attachment",first);
+        String id=call(PATH,input,200).asString();
+        var original=managed(id);
+        check(original.get("searchable").asBoolean() && PDF_FILE.equals(original.get("attachmentUrl").asString()),"PDF provenance");
+        call(PATH,registration(PDF_PAGE),409);
+        call(PATH,registration(PDF_PAGE+"/"),409);
+        changedPdf=true;
+        String path=PATH+"/"+id+"/";
+        call(path+"collect",Map.of("revision",original.get("revision").asLong(),"permission",permission),409);
+        var held=managed(id);
+        check(!held.get("searchable").asBoolean() && held.get("held").asBoolean(),"changed attachment suppressed before new review");
+        var second=call(PATH+"/attachments/preview",inspection,200).get("selection");
+        check(!first.equals(second),"binary digest changed");
+        call(path+"collect",Map.of("revision",held.get("revision").asLong(),"permission",permission,"attachment",second),204);
+        var updated=managed(id);
+        check(updated.get("version").asInt()==original.get("version").asInt()+1
+                && !updated.get("documentId").equals(original.get("documentId"))
+                && !updated.get("reviewId").equals(original.get("reviewId"))
+                && !updated.get("searchable").asBoolean()
+                && Set.of(updated.get("scopes").asString().split(",")).equals(Set.of("STORE","EXTRACT","REVIEW")),
+                "equal extracted text in changed PDF needs a new edition and fresh search, excerpt and external rights");
+        System.out.println("VERIFIED changed PDF bytes, new immutable edition, independent rights and no duplicate HTML registration");
     }
 
     private static final List<String> CONFLICT_URLS=List.of(

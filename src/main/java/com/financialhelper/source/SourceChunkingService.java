@@ -145,7 +145,9 @@ public class SourceChunkingService {
                 || !properties.tokenizerRevision().equals(tokenizer.revision()))
             throw new SourceChunkingException("Unexpected document tokenizer");
         var result = new ArrayList<SourceChunkData.Definition>();
-        String version = DocumentHtmlText.VERSION + "-" + properties.configVersion();
+        String kind=OfficialDocumentAttachments.POLICY.equals(article.extractionPolicy())
+                ? OfficialDocumentAttachments.POLICY : DocumentHtmlText.VERSION;
+        String version = kind + "-" + properties.configVersion();
         String configuration = configurationJson();
         List<DocumentHtmlText.Block> blocks = article.blocks();
         // The tokenizer and its encoding options are fixed for this registration.
@@ -194,7 +196,7 @@ public class SourceChunkingService {
                 var fields = new java.util.LinkedHashMap<String, Object>();
                 fields.put("inputTokens", tokenCount);
                 fields.put("tableContext", block.tableContext());
-                fields.put("kind", DocumentHtmlText.VERSION);
+                fields.put("kind", kind);
                 if (!DocumentHtmlText.VERSION.equals(article.extractionPolicy()))
                     fields.put("extractionPolicy", article.extractionPolicy());
                 String metadata = jsonMapper.writeValueAsString(fields);

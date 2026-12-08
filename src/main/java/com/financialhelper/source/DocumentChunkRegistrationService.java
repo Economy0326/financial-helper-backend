@@ -59,12 +59,13 @@ public class DocumentChunkRegistrationService {
     public Result register(TextOnlySourceRegistrationService.FetchedRegistration input, Permission permission,
                            UUID expectedCurrentDocument, Runnable guard) {
         return registerManaged(input, permission, expectedCurrentDocument, guard,
-                () -> SourceReviewerService.requireReviewer(jdbc), List.of("STORE","EXTRACT","REVIEW"), () -> {}, ignored -> {});
+                () -> SourceReviewerService.requireReviewer(jdbc), List.of("STORE","EXTRACT","REVIEW"), () -> {}, ignored -> {},null);
     }
 
     Result registerManaged(TextOnlySourceRegistrationService.FetchedRegistration input, Permission permission,
             UUID expectedCurrentDocument, Runnable guard, java.util.function.Supplier<UUID> authority,
-            List<String> approvedScopes, Runnable onChanged, java.util.function.Consumer<UUID> onDecision) {
+            List<String> approvedScopes, Runnable onChanged, java.util.function.Consumer<UUID> onDecision,
+            OfficialDocumentAttachments.Preview pdf) {
         authority.get();
         if (permission == null || !permission.storageAndExtractionApproved() || !permission.privacyReviewed()
                 || !permission.thirdPartyReviewed()) throw conflict("SOURCE_TEXT_REVIEW_REQUIRED");
@@ -80,10 +81,14 @@ public class DocumentChunkRegistrationService {
         transaction.executeWithoutResult(status -> {
             guard.run();
             checkRegistry(source);
-            current(source.sourceRegistryId());
+            var active=current(source.sourceRegistryId());
+            if (active!=null && !Boolean.TRUE.equals(jdbc.queryForObject("""
+                    select exists(select from source_text_registration where source_document_id=? and extraction_version=?)
+                    """,Boolean.class,active.getId(),pdf==null ? DocumentHtmlText.VERSION : OfficialDocumentAttachments.POLICY)))
+                throw conflict("DOCUMENT_ATTACHMENT_REVIEW_REQUIRED");
         });
         DocumentHtmlText article;
-        try { article = DocumentHtmlText.extract(input.html()); }
+        try { article = pdf==null ? DocumentHtmlText.extract(input.html()) : OfficialDocumentAttachments.blocks(pdf.text()); }
         catch (IllegalArgumentException unsupported) { throw new UnsupportedStructure(unsupported); }
         byte[] bytes = article.text().getBytes(StandardCharsets.UTF_8);
         String hash = SourceHashing.sha256(bytes);
@@ -97,7 +102,7 @@ public class DocumentChunkRegistrationService {
             if ((previous==null || !hash.equals(previous.getContentSha256()))
                     && !Objects.equals(expectedCurrentDocument, previous==null ? null : previous.getId()))
                 throw conflict("SOURCE_DOCUMENT_VERSION_CHANGED");
-            return previous!=null && hash.equals(previous.getContentSha256());
+            return previous!=null && hash.equals(previous.getContentSha256()) && sameAttachment(previous,pdf);
         });
         if (!unchanged && expectedCurrentDocument!=null) onChanged.run();
         var definitions = unchanged ? List.<SourceChunkData.Definition>of() : chunking.prepareHtml(title,article);
@@ -106,12 +111,20 @@ public class DocumentChunkRegistrationService {
             guard.run();
             checkRegistry(source);
             var previous = current(source.sourceRegistryId());
-            boolean same = previous != null && hash.equals(previous.getContentSha256());
+            boolean same = previous != null && hash.equals(previous.getContentSha256()) && sameAttachment(previous,pdf);
             if (!same && !Objects.equals(expectedCurrentDocument, previous == null ? null : previous.getId()))
                 throw conflict("SOURCE_DOCUMENT_VERSION_CHANGED");
             if (same && (!title.equals(previous.getTitle()) || !Objects.equals(input.publishedAt(), previous.getPublishedAt())))
                 throw conflict("SOURCE_TEXT_METADATA_REVIEW_REQUIRED");
-            var saved = writer.saveIfCurrent(source, parsed);
+            if (pdf!=null) {
+                String identity=pdf.selection().sha256();
+                jdbc.query("select pg_advisory_xact_lock(hashtextextended(?,0))",rs->{},identity);
+                if (Boolean.TRUE.equals(jdbc.queryForObject("""
+                        select exists(select from source_text_registration t join source_document d on d.id=t.source_document_id
+                        where t.attachment_sha256=? and d.status='ACTIVE' and d.source_registry_id<>?)
+                        """,Boolean.class,identity,source.sourceRegistryId()))) throw conflict("DOCUMENT_ATTACHMENT_ALREADY_REGISTERED");
+            }
+            var saved = writer.saveIfCurrent(source, parsed,previous!=null && !same && pdf!=null);
             documents.flush();
             var document = documents.findBySourceRegistry_IdAndStatus(source.sourceRegistryId(), SourceDocumentStatus.ACTIVE)
                     .orElseThrow();
@@ -120,10 +133,10 @@ public class DocumentChunkRegistrationService {
                         approvedScopes, true, true, "ALLOWED", permission.reason(), null);
                 jdbc.update("""
                         INSERT INTO source_text_registration(source_document_id, submitted_html_sha256, extraction_selector,
-                            extraction_version, usage_review_id, document_version, stored_text_sha256, registered_by)
-                        VALUES (?,?,?,?,?,?,?,?)
-                        """, document.getId(), submittedHash, article.selector(), DocumentHtmlText.VERSION, decision.id(),
-                        document.getDocumentVersion(), hash, reviewer);
+                            extraction_version, usage_review_id, document_version, stored_text_sha256, registered_by,attachment_url,attachment_sha256)
+                        VALUES (?,?,?,?,?,?,?,?,?,?)
+                        """, document.getId(), submittedHash, article.selector(), pdf==null ? DocumentHtmlText.VERSION : OfficialDocumentAttachments.POLICY, decision.id(),
+                        document.getDocumentVersion(), hash, reviewer,pdf==null?null:pdf.selection().url(),pdf==null?null:pdf.selection().sha256());
                 onDecision.accept(decision.id());
             }
             for (var definition : definitions) chunks.saveIfAbsent(document, definition);
@@ -131,6 +144,13 @@ public class DocumentChunkRegistrationService {
                     ? jdbc.queryForObject("select count(*) from source_chunk where source_document_id=?",Integer.class,document.getId())
                     : definitions.size());
         });
+    }
+
+    private boolean sameAttachment(SourceDocument previous,OfficialDocumentAttachments.Preview pdf) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                select exists(select from source_text_registration where source_document_id=?
+                and attachment_url is not distinct from ? and attachment_sha256 is not distinct from ?)
+                """,Boolean.class,previous.getId(),pdf==null?null:pdf.selection().url(),pdf==null?null:pdf.selection().sha256()));
     }
 
     private void checkRegistry(SourceIngestionData.Snapshot snapshot) {
@@ -144,8 +164,8 @@ public class DocumentChunkRegistrationService {
         if (active == null) return null;
         var document = documents.findForUpdateById(active.getId()).orElseThrow();
         if (!Boolean.TRUE.equals(jdbc.queryForObject("""
-                SELECT EXISTS (SELECT 1 FROM source_text_registration WHERE source_document_id=? AND extraction_version=?)
-                """, Boolean.class, document.getId(), DocumentHtmlText.VERSION))) throw conflict("SOURCE_TEXT_LEGACY_VERSION_REVIEW_REQUIRED");
+                SELECT EXISTS (SELECT 1 FROM source_text_registration WHERE source_document_id=? AND extraction_version in (?,?))
+                """, Boolean.class, document.getId(), DocumentHtmlText.VERSION,OfficialDocumentAttachments.POLICY))) throw conflict("SOURCE_TEXT_LEGACY_VERSION_REVIEW_REQUIRED");
         usage.checkDocument(document, document.getRawSha256());
         usage.requireUsage(document);
         return document;

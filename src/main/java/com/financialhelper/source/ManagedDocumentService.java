@@ -19,7 +19,7 @@ import java.util.UUID;
 public class ManagedDocumentService {
     record Row(UUID id, long revision, boolean enabled, String url, String title, UUID documentId, Integer version,
                OffsetDateTime checkedAt, OffsetDateTime changedAt, UUID reviewId, String decision, String scopes,
-               String basisUrl, boolean standing, boolean reactivating, boolean held, boolean retryPaused, boolean wantsPublication, boolean requiresReview, boolean searchable, String operation, String error) {}
+               String basisUrl, boolean standing, boolean reactivating, boolean held, boolean retryPaused, boolean wantsPublication, boolean requiresReview, boolean searchable, String operation, String error, String attachmentUrl) {}
     record Review(long revision, UUID documentId, UUID reviewId, String basisUrl, String reason,
                   List<String> scopes, boolean privacyReviewed, boolean thirdPartyReviewed, String decision, Boolean futureVersions) {}
     private final JdbcTemplate db;
@@ -29,10 +29,12 @@ public class ManagedDocumentService {
     private final DocumentHybridSearch search;
     private final TransactionTemplate tx;
     private final SourceChunkingProperties chunks;
+    private final OfficialDocumentAttachments attachments;
 
     ManagedDocumentService(JdbcTemplate db, TextOnlySourceRegistrationService fetcher,
             DocumentChunkRegistrationService registration, DocumentUsageReviewService rights,
-            DocumentHybridSearch search, PlatformTransactionManager manager, SourceChunkingProperties chunks) {
+            DocumentHybridSearch search, PlatformTransactionManager manager, SourceChunkingProperties chunks, OfficialDocumentAttachments attachments) {
+        this.attachments=attachments;
         this.db=db; this.fetcher=fetcher; this.registration=registration; this.rights=rights;
         this.search=search; this.tx=new TransactionTemplate(manager); this.chunks=chunks;
     }
@@ -48,9 +50,11 @@ public class ManagedDocumentService {
     private List<Row> rows(String tail,Object... args) {
         var params=new java.util.ArrayList<Object>();
         params.add(DocumentHtmlText.VERSION+"-"+chunks.configVersion());
+        params.add(OfficialDocumentAttachments.POLICY+"-"+chunks.configVersion());
         params.addAll(java.util.Arrays.asList(args));
         return db.query("""
             select r.id,m.revision,r.enabled,r.canonical_url,d.title,d.id as doc,d.document_version,
+                (select t.attachment_url from source_text_registration t where t.source_document_id=d.id) as attachment_url,
                 d.last_checked_at,case when d.document_version>1 then d.retrieved_at end as changed,
                 u.id as review,u.decision,u.allowed_scope,u.basis_url,m.standing_review=u.id as standing,
                 m.reactivating,m.refresh_failures>=3 as retry_paused,m.wants_publication,m.requires_review,
@@ -59,7 +63,7 @@ public class ManagedDocumentService {
                     join document_search_member mem on mem.chunk_id=e.id
                     join document_search_pointer ptr on ptr.active_id=mem.index_id
                     join public_document_version pub on pub.document_id=e.document_id
-                    where e.document_id=d.id and e.chunk_config_version=?) as searchable,
+                    where e.document_id=d.id and e.chunk_config_version in (?,?)) as searchable,
                 case when m.started_at<=clock_timestamp()-interval '10 minutes' then null else m.operation end as operation,
                 case when m.started_at<=clock_timestamp()-interval '10 minutes' then 'DOCUMENT_PROCESS_INTERRUPTED' else m.error_code end as error
             from managed_official_document m join source_registry r on r.id=m.registry_id
@@ -73,24 +77,35 @@ public class ManagedDocumentService {
                 rs.getObject("last_checked_at",OffsetDateTime.class),rs.getObject("changed",OffsetDateTime.class),
                 rs.getObject("review",UUID.class),rs.getString("decision"),rs.getString("allowed_scope"),rs.getString("basis_url"),
                 rs.getBoolean("standing"),rs.getBoolean("reactivating"),rs.getBoolean("held"),rs.getBoolean("retry_paused"),
-                rs.getBoolean("wants_publication"),rs.getBoolean("requires_review"),rs.getBoolean("searchable"),rs.getString("operation"),rs.getString("error")),params.toArray());
+                rs.getBoolean("wants_publication"),rs.getBoolean("requires_review"),rs.getBoolean("searchable"),rs.getString("operation"),rs.getString("error"),rs.getString("attachment_url")),params.toArray());
     }
 
     private enum Collection { REGISTER, MANUAL, SCHEDULED }
 
-    public UUID register(String url, boolean rightsConfirmed, String basisUrl, String reason) {
+    void checkRights(boolean rightsConfirmed,String basisUrl,String reason) {
         access();
         if (!rightsConfirmed) throw problem("DOCUMENT_SERVICE_RIGHTS_REQUIRED");
         rights.validateBasis(basisUrl);
         validateReason(reason);
+    }
+
+    public UUID register(String url, boolean rightsConfirmed, String basisUrl, String reason, OfficialDocumentAttachments.Selection attachment) {
+        checkRights(rightsConfirmed,basisUrl,reason);
         var pending=tx.execute(t -> {
             var candidate=fetcher.registerCandidate("fsc.go.kr",url);
             var uri=java.net.URI.create(candidate.officialUrl());
-            if (!uri.getRawPath().matches("/no010101/[0-9]+/?") || uri.getRawQuery()!=null)
+            if (!OfficialDocumentAttachments.board(uri))
                 throw problem("DOCUMENT_BOARD_URL_REQUIRED");
+            String articlePath=uri.getPath().replaceFirst("/$","");
+            db.query("select pg_advisory_xact_lock(hashtextextended(?,0))",rs->{},articlePath);
+            if (Boolean.TRUE.equals(db.queryForObject("""
+                    select exists(select from managed_official_document m join source_registry r on r.id=m.registry_id
+                        where r.id<>? and r.canonical_url ~ ?)
+                    """,Boolean.class,candidate.registryId(),"^https://(www[.])?fsc[.]go[.]kr(:443)?"+articlePath+"/?$")))
+                throw problem("DOCUMENT_ALREADY_MANAGED");
             if (candidate.documentId()!=null && !Boolean.TRUE.equals(db.queryForObject("""
-                    select exists(select from source_text_registration where source_document_id=? and extraction_version=?)
-                    """,Boolean.class,candidate.documentId(),DocumentHtmlText.VERSION)))
+                    select exists(select from source_text_registration where source_document_id=? and extraction_version in (?,?))
+                    """,Boolean.class,candidate.documentId(),DocumentHtmlText.VERSION,OfficialDocumentAttachments.POLICY)))
                 throw problem("SOURCE_TEXT_LEGACY_VERSION_REVIEW_REQUIRED");
             db.update("insert into managed_official_document(registry_id) values(?) on conflict do nothing",candidate.registryId());
             var row=rows(" where m.registry_id=? for update of m,r",candidate.registryId()).getFirst();
@@ -99,7 +114,7 @@ public class ManagedDocumentService {
             return row;
         });
         var permission=new DocumentChunkRegistrationService.Permission(basisUrl,reason,true,true,true);
-        collect(pending.id(),pending.revision(),permission,Collection.REGISTER);
+        collect(pending.id(),pending.revision(),permission,Collection.REGISTER,attachment);
         return pending.id();
     }
 
@@ -137,12 +152,16 @@ public class ManagedDocumentService {
     }
 
     public void collect(UUID id,long revision,DocumentChunkRegistrationService.Permission permission) {
+        collect(id,revision,permission,null);
+    }
+
+    public void collect(UUID id,long revision,DocumentChunkRegistrationService.Permission permission, OfficialDocumentAttachments.Selection attachment) {
         access();
         if (permission==null || !permission.storageAndExtractionApproved() || !permission.privacyReviewed() || !permission.thirdPartyReviewed())
             throw problem("SOURCE_TEXT_REVIEW_REQUIRED");
         rights.validateBasis(permission.basisUrl());
         validateReason(permission.reason());
-        collect(id,revision,permission,Collection.MANUAL);
+        collect(id,revision,permission,Collection.MANUAL,attachment);
     }
 
     private static void validateReason(String reason) {
@@ -158,7 +177,7 @@ public class ManagedDocumentService {
                  order by r.id
                 """);
         for (var row:due) {
-            try { collect(row.id(),row.revision(),null,Collection.SCHEDULED); }
+            try { collect(row.id(),row.revision(),null,Collection.SCHEDULED,null); }
             catch (RuntimeException failure) {
                 org.slf4j.LoggerFactory.getLogger(getClass()).warn("Managed document refresh deferred for {}",row.id());
             }
@@ -177,7 +196,7 @@ public class ManagedDocumentService {
         return users.getFirst();
     }
 
-    private void collect(UUID id,long revision,DocumentChunkRegistrationService.Permission submitted,Collection mode) {
+    private void collect(UUID id,long revision,DocumentChunkRegistrationService.Permission submitted,Collection mode, OfficialDocumentAttachments.Selection selected) {
         boolean scheduled=mode==Collection.SCHEDULED;
         boolean initial=mode==Collection.REGISTER;
         var row=begin(id,revision,"COLLECT",scheduled);
@@ -192,7 +211,13 @@ public class ManagedDocumentService {
             var permission=scheduled ? new DocumentChunkRegistrationService.Permission(row.basisUrl(),
                     "등록 URL의 후속 판본에 확인된 이용 범위 적용",true,true,true) : submitted;
             var fetched=fetcher.fetchCandidate(id);
-            boolean carry=row.standing() && row.basisUrl().equals(permission.basisUrl());
+            var prior=db.query("select attachment_url,attachment_sha256 from source_text_registration where source_document_id=? and attachment_url is not null",
+                    (rs,n)->new OfficialDocumentAttachments.Selection(rs.getString(1),rs.getString(2)),row.documentId());
+            if (selected!=null && (selected.sha256()==null || !selected.sha256().matches("[a-f0-9]{64}") ||
+                    (!initial && row.documentId()!=null && prior.isEmpty()))) throw OfficialDocumentAttachments.invalid();
+            var target=selected!=null ? selected : prior.stream().findFirst().orElse(null);
+            var pdf=target==null ? null : attachments.read(OfficialDocumentAttachments.links(java.net.URI.create(row.url()),fetched.html()),target.url(),target.sha256());
+            boolean carry=pdf==null && row.standing() && row.basisUrl().equals(permission.basisUrl());
             Runnable check=() -> {
                 var current=guard(id,lease,"COLLECT");
                 if (initial && current.documentId()!=null) throw problem("DOCUMENT_STATE_CHANGED");
@@ -208,7 +233,7 @@ public class ManagedDocumentService {
                             db.update("update managed_official_document set blocked_version=? where registry_id=?",row.documentId(),id);
                         });
                         if (scheduled && !carry) throw problem("DOCUMENT_CHANGED_RIGHTS_REQUIRED");
-                    },newReview -> db.update("update managed_official_document set standing_review=?, wants_publication=wants_publication or ? where registry_id=?",carry?newReview:null,initial,id));
+                    },newReview -> db.update("update managed_official_document set standing_review=?, wants_publication=wants_publication or ? where registry_id=?",carry?newReview:null,initial,id),pdf);
             var current=tx.execute(t -> {
                 var guarded=guard(id,lease,"COLLECT");
                 if (!verified.documentId().equals(guarded.documentId())) throw problem("DOCUMENT_STATE_CHANGED");
@@ -228,7 +253,7 @@ public class ManagedDocumentService {
                 if (row.documentId()!=null && !isTemporaryFetchFailure(failure,code))
                     db.update("update managed_official_document set blocked_version=? where registry_id=? and revision=?",row.documentId(),id,lease);
                 finish(id,lease,code);
-                if (code.equals("DOCUMENT_CHANGED_RIGHTS_REQUIRED") || code.equals("DOCUMENT_STRUCTURE_UNSUPPORTED"))
+                if (code.equals("DOCUMENT_CHANGED_RIGHTS_REQUIRED") || code.equals("DOCUMENT_STRUCTURE_UNSUPPORTED") || code.equals("DOCUMENT_ATTACHMENT_REVIEW_REQUIRED"))
                     db.update("update managed_official_document set refresh_failures=3 where registry_id=? and revision=?",id,lease);
             });
             throw problem(code);
@@ -259,7 +284,7 @@ public class ManagedDocumentService {
             db.update("""
                     update managed_official_document set revision=revision+1,operation=null,started_at=null,error_code=null,
                     refresh_failures=0,standing_review=?,requires_review=? where registry_id=?
-                    ""","ALLOWED".equals(input.decision()) && Boolean.TRUE.equals(input.futureVersions()) ? grant.id():null,
+                    """,row.attachmentUrl()==null && "ALLOWED".equals(input.decision()) && Boolean.TRUE.equals(input.futureVersions()) ? grant.id():null,
                     !"ALLOWED".equals(input.decision()),id);
         });
     }
@@ -289,9 +314,9 @@ public class ManagedDocumentService {
                     insert into public_document_version(document_id)
                     select distinct e.document_id from buildable_document_search_chunk e
                     join document_search_member m on m.chunk_id=e.id join document_search_pointer p on p.active_id=m.index_id
-                    where e.document_id=? and e.usage_id=? and e.chunk_config_version=?
+                    where e.document_id=? and e.usage_id=? and e.chunk_config_version in (?,?)
                     on conflict(document_id) do update set document_id=excluded.document_id
-                    """,row.documentId(),row.reviewId(),DocumentHtmlText.VERSION+"-"+chunks.configVersion());
+                    """,row.documentId(),row.reviewId(),DocumentHtmlText.VERSION+"-"+chunks.configVersion(),OfficialDocumentAttachments.POLICY+"-"+chunks.configVersion());
             if(count!=1) throw problem("DOCUMENT_STATE_CHANGED");
             db.update("update managed_official_document set reactivating=false where registry_id=?",row.id());
             finish(row.id(),lease,null);

@@ -45,7 +45,7 @@ public class DocumentIndexReadiness {
                 || !manifest.equals(json.readTree(artifact.indexMetadataJson()))
                 || !index.id().toString().equals(manifest.path("generationId").asString())
                 || !index.hash().equals(manifest.path("corpusSnapshotSha256").asString())
-                || !DocumentSearchCorpus.KIND.equals(manifest.path("chunkConfigVersion").asString())
+                || !java.util.Set.of(DocumentSearchCorpus.KIND,DocumentSearchCorpus.MIXED).contains(manifest.path("chunkConfigVersion").asText(""))
                 || !model.modelIdentifier().equals(manifest.path("modelIdentifier").asString())
                 || !model.modelRevision().equals(manifest.path("modelRevision").asString())
                 || !model.tokenizerIdentifier().equals(manifest.path("tokenizerIdentifier").asString())

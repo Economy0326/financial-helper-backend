@@ -72,8 +72,8 @@ public class DocumentHybridSearch {
                       where r.enabled and r.id=? and m.revision=? and m.operation in ('COLLECT','PUBLISH')
                       and m.started_at>clock_timestamp()-interval '10 minutes' and not m.requires_review
                       and exists(select from buildable_document_search_chunk e join source_document d on d.id=e.document_id
-                        where d.source_registry_id=r.id and e.document_id=? and e.usage_id=? and e.chunk_config_version=?))
-                    """,Boolean.class,registry,revision,document,usage,DocumentSearchCorpus.KIND+"-"+chunking.configVersion())))
+                        where d.source_registry_id=r.id and e.document_id=? and e.usage_id=? and e.chunk_config_version in (?,?)))
+                    """,Boolean.class,registry,revision,document,usage,DocumentSearchCorpus.KIND+"-"+chunking.configVersion(),DocumentSearchCorpus.PDF+"-"+chunking.configVersion())))
                 throw publicationStateChanged();
         };
         for (int attempt=0;attempt<2;attempt++) {
@@ -114,6 +114,7 @@ public class DocumentHybridSearch {
         UUID previous=active();
         var members=corpus.read(null);
         if (members.isEmpty()) throw new IllegalStateException("No eligible document chunks");
+        String indexKind=members.values().stream().anyMatch(m->DocumentSearchCorpus.PDF.equals(m.kind())) ? DocumentSearchCorpus.MIXED : DocumentSearchCorpus.KIND;
         var id=UUID.randomUUID();
         var documents=members.values().stream().map(m -> {
             String text=m.passage().searchText();
@@ -125,17 +126,17 @@ public class DocumentHybridSearch {
         String hash=SourceHashing.sha256(json.writeValueAsString(members.values().stream()
                 .map(m -> List.of(m.fingerprint(),m.usage().toString())).toList()));
         var request=new KureRuntimeClient.KureRuntimeBuildRequest(id,"document-"+id,model.modelIdentifier(),
-                model.modelRevision(),model.tokenizerIdentifier(),model.tokenizerRevision(),DocumentSearchCorpus.KIND,
+                model.modelRevision(),model.tokenizerIdentifier(),model.tokenizerRevision(),indexKind,
                 hash,ENCODING,PLAID,documents);
         builds.run(id,hash,() -> {
             var built=runtime.build(request);
             if (!id.equals(built.generationId()) || !sameIds(members.keySet(),built.readyDocumentIds()))
                 throw new KureRuntimeException("Unexpected PLAID membership");
-            verifyManifest(built.indexMetadataJson(),id,hash,members.keySet());
+            verifyManifest(built.indexMetadataJson(),id,hash,members.keySet(),indexKind);
             var ready=runtime.readiness(id);
             if (!id.equals(ready.generationId()) || !ready.ready() || ready.documentCount()!=members.size())
                 throw new KureRuntimeException("Document index is incomplete");
-            verifyManifest(ready.indexMetadataJson(),id,hash,members.keySet());
+            verifyManifest(ready.indexMetadataJson(),id,hash,members.keySet(),indexKind);
             write.executeWithoutResult(tx -> {
                 builds.lockForStage(id);
                 corpus.stage(id,members.values());
@@ -174,12 +175,12 @@ public class DocumentHybridSearch {
         return db.queryForObject("SELECT active_id FROM document_search_pointer WHERE singleton",UUID.class);
     }
 
-    private void verifyManifest(String payload, UUID id, String hash, Set<UUID> expected) {
+    private void verifyManifest(String payload, UUID id, String hash, Set<UUID> expected,String indexKind) {
         var m=json.readTree(payload);
         List<UUID> ids=new ArrayList<>();
         for (var item:m.path("documentIds")) ids.add(UUID.fromString(item.asString()));
         if (!id.toString().equals(m.path("generationId").asString()) || !hash.equals(m.path("corpusSnapshotSha256").asString())
-                || !DocumentSearchCorpus.KIND.equals(m.path("chunkConfigVersion").asString())
+                || !indexKind.equals(m.path("chunkConfigVersion").asString())
                 || !model.modelIdentifier().equals(m.path("modelIdentifier").asString())
                 || !model.modelRevision().equals(m.path("modelRevision").asString())
                 || !model.tokenizerIdentifier().equals(m.path("tokenizerIdentifier").asString())

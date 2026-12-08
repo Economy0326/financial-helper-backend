@@ -52,7 +52,7 @@ def _remove_artifact(folder, identifier, digest, proof):
         if evidence.resolve() != evidence:
             raise ValueError("invalid retirement proof path")
         identity = json.loads(evidence.read_text(encoding="utf-8"))
-        if (identity.get("generationId") != identifier or identity.get("chunkConfigVersion") != "document-html-v1"
+        if (identity.get("generationId") != identifier or identity.get("chunkConfigVersion") not in ("document-html-v1", "document-text-v2")
                 or identity.get("corpusSnapshotSha256") != digest):
             raise ValueError("retirement receipt does not match the artifact")
         # Persist validation before recursive deletion can remove the proof.

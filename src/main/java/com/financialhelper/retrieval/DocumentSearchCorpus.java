@@ -14,6 +14,8 @@ import java.util.regex.Pattern;
 @Component
 class DocumentSearchCorpus {
     static final String KIND = "document-html-v1";
+    static final String PDF = "document-pdf-v1";
+    static final String MIXED = "document-text-v2";
     private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}]+");
     private final JdbcTemplate db;
     private final JsonMapper json;
@@ -27,7 +29,7 @@ class DocumentSearchCorpus {
         this.chunking = chunking;
     }
 
-    record Member(DocumentHybridSearch.Passage passage, UUID usage, String fingerprint) {}
+    record Member(DocumentHybridSearch.Passage passage, UUID usage, String fingerprint, String kind) {}
 
     Map<UUID,Member> read(UUID index) {
         return read(index, null);
@@ -43,13 +45,14 @@ class DocumentSearchCorpus {
                 + (index == null ? " FROM buildable_document_search_chunk e " : " FROM eligible_document_search_chunk e ")
                 + (index == null ? "" : " JOIN document_search_member m ON m.chunk_id=e.id AND m.index_id=? ")
                 + (publishedOnly ? " JOIN public_document_version pub ON pub.document_id=e.document_id " : "")
-                + " WHERE e.chunk_config_version=?"
+                + " WHERE e.chunk_config_version in (?,?)"
                 + (ids == null ? "" : " AND e.id IN (" + String.join(",", Collections.nCopies(ids.size(), "?")) + ")")
                 + " ORDER BY e.id";
         String version = KIND + "-" + chunking.configVersion();
         var params = new ArrayList<Object>();
         if (index != null) params.add(index);
         params.add(version);
+        params.add(PDF+"-"+chunking.configVersion());
         if (ids != null) params.addAll(ids);
         return db.query(sql, rs -> {
             Map<UUID,Member> result = new LinkedHashMap<>();
@@ -58,7 +61,8 @@ class DocumentSearchCorpus {
                 int start = rs.getInt("source_start_offset"), end = rs.getInt("source_end_offset");
                 if (start < 0 || end <= start || end > text.length() || !body.equals(text.substring(start,end))) continue;
                 var metadata = json.readTree(rs.getString("representation_metadata_json"));
-                if (!KIND.equals(metadata.path("kind").asString()) || !metadata.path("tableContext").isArray()) continue;
+                String kind=metadata.path("kind").asString();
+                if (!rs.getString("chunk_config_version").equals(kind+"-"+chunking.configVersion()) || !metadata.path("tableContext").isArray()) continue;
                 String title = rs.getString("title"), section = rs.getString("parent_section");
                 var context = new LinkedHashSet<String>();
                 var present = new HashSet<String>();
@@ -80,7 +84,7 @@ class DocumentSearchCorpus {
                         rs.getString("content_sha256"),rs.getString("body_sha256"),body,searchText);
                 String fingerprint = SourceHashing.sha256(json.writeValueAsString(passage));
                 if (index == null || fingerprint.equals(rs.getString("fingerprint")))
-                    result.put(id,new Member(passage,rs.getObject("usage_id",UUID.class),fingerprint));
+                    result.put(id,new Member(passage,rs.getObject("usage_id",UUID.class),fingerprint,kind));
             }
             return Collections.unmodifiableMap(result);
         }, params.toArray());

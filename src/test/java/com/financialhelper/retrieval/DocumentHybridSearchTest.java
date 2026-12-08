@@ -27,7 +27,7 @@ class DocumentHybridSearchTest {
 
     private DocumentSearchCorpus.Member member(UUID id) {
         var passage=new DocumentHybridSearch.Passage(id,other,1,0,"https://example.test","title","section",0,4,"hash","hash","body","title\nbody");
-        return new DocumentSearchCorpus.Member(passage,usage,"fingerprint");
+        return new DocumentSearchCorpus.Member(passage,usage,"fingerprint",DocumentSearchCorpus.KIND);
     }
 
     private void active(UUID generation) {
