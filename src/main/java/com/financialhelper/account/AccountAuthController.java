@@ -140,8 +140,9 @@ public class AccountAuthController {
 
     @GetMapping("/me")
     public AccountResponse me() {
-        return sessionService.currentAccount().map(account ->
-                new AccountResponse(true, account.getId(), account.getProvider().name(), account.getDisplayName())
+        return sessionService.currentPrimaryIdentity().map(identity ->
+                new AccountResponse(true, identity.getAccount().getId(), identity.getProvider().name(),
+                        identity.getAccount().getDisplayName())
         ).orElseGet(() -> new AccountResponse(false, null, null, null));
     }
 

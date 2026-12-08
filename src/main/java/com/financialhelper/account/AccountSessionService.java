@@ -1,10 +1,9 @@
 package com.financialhelper.account;
 
 import com.financialhelper.guest.GuestSessionTokenService;
-import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,49 +19,47 @@ public class AccountSessionService {
     private final AccountSessionRepository sessionRepository;
     private final GuestSessionTokenService tokenService;
     private final AccountProperties properties;
+    private final JdbcTemplate jdbc;
 
     public AccountSessionService(AccountRepository accountRepository,
                                  AccountIdentityRepository identityRepository,
                                  AccountSessionRepository sessionRepository,
                                  GuestSessionTokenService tokenService,
-                                 AccountProperties properties) {
+                                 AccountProperties properties, JdbcTemplate jdbc) {
         this.accountRepository = accountRepository;
         this.identityRepository = identityRepository;
         this.sessionRepository = sessionRepository;
         this.tokenService = tokenService;
         this.properties = properties;
+        this.jdbc = jdbc;
     }
 
     @Transactional(readOnly = true)
-    public Optional<Account> resolve(String rawToken) {
+    public Optional<AccountPrincipal> resolve(String rawToken) {
         if (rawToken == null || rawToken.isBlank()) return Optional.empty();
-        return sessionRepository.findByTokenHashAndExpiresAtAfter(
-                        tokenService.hashToken(rawToken), now())
-                .map(AccountSession::getAccount)
-                .filter(account -> account.getStatus() == AccountStatus.ACTIVE);
+        return sessionRepository.findActivePrincipal(tokenService.hashToken(rawToken), now());
     }
 
     @Transactional
     public LoginSession createSession(AccountProvider provider, String subject, String displayName) {
+        if (provider == null || subject == null || subject.isBlank()) {
+            throw new IllegalArgumentException("provider identity is required");
+        }
+        // There is no row to lock on first login. Serialize creation for this provider key until commit.
+        jdbc.queryForObject("select 1 from pg_advisory_xact_lock(hashtextextended(?, 0))",
+                Integer.class, provider.name() + "/" + subject);
         OffsetDateTime current = now();
-        Account account = identityRepository.findByProviderAndProviderSubject(provider, subject)
-                .map(identity -> {
-                    identity.touch(current);
-                    Account existing = identity.getAccount();
-                    existing.refreshDisplayName(displayName, current);
-                    return existing;
-                })
-                .orElseGet(() -> accountRepository.findByProviderAndProviderSubject(provider, subject)
-                        .map(existing -> {
-                            existing.refreshDisplayName(displayName, current);
-                            identityRepository.save(new AccountIdentity(existing, provider, subject, current));
-                            return existing;
-                        })
-                        .orElseGet(() -> {
-                            Account created = accountRepository.save(new Account(provider, subject, displayName, current));
-                            identityRepository.save(new AccountIdentity(created, provider, subject, current));
-                            return created;
-                        }));
+        AccountIdentity identity = identityRepository.findByProviderAndProviderSubject(provider, subject)
+                .orElseGet(() -> {
+                    Account account = accountRepository.save(new Account(displayName, current));
+                    return identityRepository.save(new AccountIdentity(account, provider, subject, current));
+                });
+        Account account = identity.getAccount();
+        if (!identity.isPrimaryLogin() && !identityRepository.existsByAccountAndPrimaryLoginTrue(account)) {
+            throw AccountAuthenticationException.unavailable();
+        }
+        identity.touch(current);
+        account.refreshDisplayName(displayName, current);
         String raw = tokenService.generateRawToken();
         sessionRepository.save(new AccountSession(account, tokenService.hashToken(raw), current, current.plus(properties.sessionTtl())));
         return new LoginSession(raw, account);
@@ -75,14 +72,17 @@ public class AccountSessionService {
         }
     }
 
-    public Optional<Account> currentAccount() {
+    public Optional<AccountIdentity> currentPrimaryIdentity() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()
                 || !(authentication.getPrincipal() instanceof AccountPrincipal principal)) {
             return Optional.empty();
         }
-        return accountRepository.findById(principal.accountId())
-                .filter(account -> account.getStatus() == AccountStatus.ACTIVE);
+        return identityRepository.findActivePrimary(principal.accountId());
+    }
+
+    public Optional<Account> currentAccount() {
+        return currentPrimaryIdentity().map(AccountIdentity::getAccount);
     }
 
     public Optional<UUID> currentAccountId() {

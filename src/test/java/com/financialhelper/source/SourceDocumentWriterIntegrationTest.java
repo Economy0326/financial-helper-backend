@@ -1,8 +1,8 @@
 package com.financialhelper.source;
 
-import com.financialhelper.account.Account;
 import com.financialhelper.account.AccountProvider;
-import com.financialhelper.account.AccountRepository;
+import com.financialhelper.account.AccountSessionService;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -49,7 +49,8 @@ class SourceDocumentWriterIntegrationTest {
 
     @Autowired private TransactionTemplate transactions;
     @Autowired private DocumentUsageReviewService usage;
-    @Autowired private AccountRepository accounts;
+    @Autowired private AccountSessionService accounts;
+    @Autowired private EntityManager entityManager;
 
     @BeforeEach
     void createFixture() {
@@ -294,7 +295,8 @@ class SourceDocumentWriterIntegrationTest {
         // Rights decisions are append-only. Roll back the fixture, including its synthetic reviewer.
         transactions.executeWithoutResult(tx -> {
             tx.setRollbackOnly();
-            var reviewer = accounts.saveAndFlush(new Account(AccountProvider.NAVER, fixtureSourceKey, "fixture", firstTime));
+            var reviewer = accounts.createSession(AccountProvider.NAVER, fixtureSourceKey, "fixture").account();
+            entityManager.flush(); // The JDBC rights writer reads the reviewer in the same transaction.
             var decision = usage.recordDecision(reviewer.getId(), original.getId(), first.rawSha256(), 1,
                     source.getCanonicalUrl(), List.of("STORE", "EXTRACT", "REVIEW"), true, true,
                     "ALLOWED", "synthetic PDF fixture", null);

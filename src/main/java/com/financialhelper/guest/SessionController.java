@@ -44,8 +44,8 @@ public class SessionController {
                 .get();
         String csrfTokenValue = csrfToken.getToken();
 
-        SessionResponse response = accountSessionService.currentAccount()
-                .map(account -> new SessionResponse(true, true, account.getId(), account.getProvider().name()))
+        SessionResponse response = accountSessionService.currentPrimaryIdentity()
+                .map(identity -> new SessionResponse(true, true, identity.getAccount().getId(), identity.getProvider().name()))
                 .orElseGet(() -> new SessionResponse(true, false, null, null));
 
         servletResponse.addHeader(

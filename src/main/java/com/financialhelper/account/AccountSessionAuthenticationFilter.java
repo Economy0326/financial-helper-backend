@@ -29,9 +29,7 @@ public class AccountSessionAuthenticationFilter extends OncePerRequestFilter {
                                     FilterChain filterChain) throws ServletException, IOException {
         String token = cookie(request, properties.cookieName());
         if (token != null) {
-            sessionService.resolve(token).ifPresent(account -> {
-                AccountPrincipal principal = new AccountPrincipal(
-                        account.getId(), account.getProvider(), account.getProviderSubject());
+            sessionService.resolve(token).ifPresent(principal -> {
                 UsernamePasswordAuthenticationToken authentication =
                         UsernamePasswordAuthenticationToken.authenticated(principal, null, java.util.List.of());
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
