@@ -84,6 +84,24 @@ class FinancialGuidanceTest {
         peer.calls(2);
     }
 
+    @Test void repeatedCitationNeedsEnoughContinuousContextForOneUtf16Location() {
+        String text = "📄 안내 시작 / 참고 문장 / 안내 종료 / 참고 문장";
+        var span = new DocumentRagEvidence.Span(27,text);
+        var model = new DocumentRagEvidence.ModelPassage("E1",1,"안내",1,null,null,span,List.of());
+        var repeated = new DocumentHybridSearch.Passage(passage.chunkId(),passage.documentId(),1,0,
+                passage.url(),model.title(),null,span.start(),span.start()+text.length(),
+                passage.documentHash(),com.financialhelper.source.SourceHashing.sha256(text),text,text);
+        var entry = new DocumentRagEvidence.Evidence(model,repeated,source.usageReview());
+        for (String quote : List.of("안내","참고 문장","안내 시작 종료")) {
+            assertThatIllegalArgumentException().isThrownBy(() -> DocumentRagService.locate(entry,quote));
+        }
+        String unique = "안내 종료 / 참고 문장";
+        var citation = DocumentRagService.locate(entry,unique);
+        assertThat(citation.start()).isEqualTo(span.start()+text.indexOf(unique));
+        assertThat(citation.end()).isEqualTo(citation.start()+unique.length());
+        assertThat(citation.quote()).isEqualTo(unique);
+    }
+
     @ParameterizedTest @ValueSource(strings={"FULL","PARTIAL","INSUFFICIENT"})
     void reviewCanOnlyConfirmTheDraftWithItsQuestionsOrRejectIt(String status) throws Exception {
         var draft = full("기본 한도는 500만 원입니다.");

@@ -111,6 +111,7 @@ public final class DocumentHybridScenario {
             var api=new GuidanceApiScenario(app,peer);
             api.emptyAndQuota();
             for (String name:names) db.update("insert into public_document_version values(?)",activeDocument(inputs.get(name)));
+            verifyDisabledEvidence();
             api.published(() -> ragRights("01-bridge",false,false),() -> ragRights("01-bridge",true,true));
             api.deadlinesAndSearchFailure();
             GuidanceRestartProbe.test(app);
@@ -216,9 +217,32 @@ public final class DocumentHybridScenario {
         System.out.println("VERIFIED failed build / source disabled / replacement / withdrawal / restart");
     }
 
+    private void verifyDisabledEvidence() {
+        var reader=app.getBean(DocumentRagEvidence.class);
+        var entry=reader.read(search.searchPublic("접수 내역")).getFirst();
+        var basis=List.of(reader.reference(entry));
+        var catalog=app.getBean(PublicDocumentCatalog.class);
+        check(catalog.current(basis),"published evidence before disable");
+        var tx=new org.springframework.transaction.support.TransactionTemplate(
+                app.getBean(org.springframework.transaction.PlatformTransactionManager.class));
+        tx.executeWithoutResult(status -> {
+            check(db.update("update source_registry set enabled=false where id=(select source_registry_id from source_document where id=?)",
+                    entry.source().documentId())==1,"disable fixture source");
+            check(!catalog.current(basis),"prior guidance evidence after disable");
+            status.setRollbackOnly();
+        });
+        check(catalog.current(basis),"restored fixture");
+        System.out.println("VERIFIED disabled source cannot supply previously selected guidance evidence");
+    }
+
     private void register(String alias,String fixture,boolean permission) throws Exception {
         String html=resource(fixture+".html");
         var doc=Jsoup.parse(html);
+        // Private and pagination fixtures need distinct editions to reach the rights and catalog checks.
+        if (!alias.equals(fixture)) {
+            Objects.requireNonNull(doc.selectFirst(".body .cont")).appendElement("p").text("회귀 검증 자료 " + alias);
+            html=doc.outerHtml();
+        }
         var source=app.getBean(TextOnlySourceRegistrationService.class).registerCandidate("fsc.go.kr","https://fsc.go.kr/synthetic/"+alias);
         var registry=app.getBean(SourceRegistryRepository.class).findById(source.registryId()).orElseThrow();
         var input=new TextOnlySourceRegistrationService.FetchedRegistration(SourceIngestionData.Snapshot.from(registry),
