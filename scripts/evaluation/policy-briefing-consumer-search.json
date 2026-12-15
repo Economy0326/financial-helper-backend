@@ -1,0 +1,129 @@
+{
+  "offsetUnit": "UTF-16",
+  "topK": 5,
+  "documents": {
+    "156723438": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+      "sha256": "e4832abd8b3fe37367b968449fbdad4075cd0182e784225a3db71e6c53275a2c"
+    },
+    "156723554": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554",
+      "sha256": "d80539d3d87ca6abb0a019bc2656a2059a44d45d4777f36516b2b99650dd1199"
+    },
+    "156655160": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160",
+      "sha256": "1fc575a0221dd3d16dae1211a7b5922d6cada2231c729633a37d5c1a57e08b1a"
+    },
+    "156652103": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156652103",
+      "sha256": "300e59dea1a1e39b4d494935d17f8b337fea15ec47a9656f21aff1262a9c575d"
+    },
+    "156789173": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156789173",
+      "sha256": "1265d79a45c449ed574d79857b5b67b38464f89973abe3205f85befaf29409a1"
+    },
+    "156682253": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156682253",
+      "sha256": "1a35b344605a7fae7df1bf970e7627d4cf4af5668ffbe3ff4b0ee22a2acbe2d6"
+    }
+  },
+  "cases": [
+    {
+      "group": "regression",
+      "question": "퇴직연금이면 전부 예금보호 대상인가요?",
+      "required": [
+        {
+          "document": "156723438",
+          "start": 993,
+          "end": 1002
+        }
+      ]
+    },
+    {
+      "group": "holdout",
+      "question": "예금보호한도 인상이 예정대로 시작됐다는 근거와 퇴직연금 적립금 중 적용 범위를 함께 알려주세요.",
+      "required": [
+        {
+          "document": "156723554",
+          "start": 206,
+          "end": 212
+        },
+        {
+          "document": "156723438",
+          "start": 993,
+          "end": 1002
+        }
+      ]
+    },
+    {
+      "group": "holdout",
+      "question": "개인채무자보호법 시행 당시 채무조정을 요청하면 금융회사가 결정을 알려줄 기한은 언제였나요?",
+      "required": [
+        {
+          "document": "156655160",
+          "start": 1533,
+          "end": 1548
+        }
+      ]
+    },
+    {
+      "group": "holdout",
+      "question": "가족의 수술로 채권 추심 유예를 요청할 때 유예 기간과 거절될 수 있는 예외를 같이 알려주세요.",
+      "required": [
+        {
+          "document": "156655160",
+          "start": 4094,
+          "end": 4115
+        },
+        {
+          "document": "156655160",
+          "start": 4155,
+          "end": 4176
+        }
+      ]
+    },
+    {
+      "group": "holdout",
+      "question": "영업을 닫은 가상자산거래소의 고객이 출금할 수 있게 한 권고 기간은 얼마였나요?",
+      "required": [
+        {
+          "document": "156652103",
+          "start": 678,
+          "end": 696
+        }
+      ]
+    },
+    {
+      "group": "holdout",
+      "question": "카드포인트를 지역화폐로 바꾸는 방안의 개통 계획과 사용 가능 시점이 다른가요?",
+      "required": [
+        {
+          "document": "156789173",
+          "start": 364,
+          "end": 372
+        },
+        {
+          "document": "156789173",
+          "start": 492,
+          "end": 496
+        }
+      ]
+    },
+    {
+      "group": "holdout",
+      "question": "개인채무자보호법 시행 점검 자료에 인용된 채무조정 실적은 어느 때의 집계인가요?",
+      "required": [
+        {
+          "document": "156682253",
+          "start": 904,
+          "end": 913
+        }
+      ]
+    },
+    {
+      "group": "negative",
+      "question": "해외 병원 예약을 바꾸면 위약금이 얼마인가요?",
+      "required": []
+    }
+  ]
+}

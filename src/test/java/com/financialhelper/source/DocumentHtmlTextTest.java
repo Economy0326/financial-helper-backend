@@ -161,6 +161,28 @@ class DocumentHtmlTextTest {
                     .isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test void preservesPlainMultiwordLabelsWithoutAcceptingTagSyntax() {
+        String label = "<신청 시 유의 사항>";
+        var article = DocumentHtmlText.extract("<div class=body><div class=cont><p>원문에 쓰인 항목명입니다. &lt;신청 시 유의 사항&gt;</p></div></div>");
+        assertThat(article.extractionPolicy()).isEqualTo("document-html-v1.3");
+        assertThat(article.blocks().getFirst().body().slice(article.text())).endsWith(label);
+        for (String invalid : List.of("<abc def>", "<안내 a>", "<안내 속성=값>", "<안내 /끝>", "<안내\n끝>", "<안내  끝>", "<안내 >")) {
+            assertThat(DocumentHtmlText.containsMarkupDelimiter(invalid)).isTrue();
+        }
+    }
+
+    @Test void blankFormattingNextToVerifiedFootnotePreservesSpaceAndScope() {
+        String source="<div class=body><div class=cont><p>첫 조건<sup>*</sup>과<sup><span> </span></sup>다음 조건을 설명합니다.</p><p>* 첫 조건의 예외입니다.</p></div></div>";
+        var article=DocumentHtmlText.extract(source);
+        assertThat(article.blocks()).hasSize(1);
+        assertThat(article.blocks().getFirst().body().slice(article.text())).isEqualTo("첫 조건*과 다음 조건을 설명합니다.\n* 첫 조건의 예외입니다.");
+        assertThat(article.extractionPolicy()).isEqualTo("document-html-v1.3");
+        for (String changed : List.of(source.replace("<span> </span>","<span id=n> </span>"),
+                source.replace("<sup>*</sup>",""),source.replace("* 첫 조건의","연결되지 않은"))) {
+            assertThatThrownBy(() -> DocumentHtmlText.extract(changed)).isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
     @Test void onlyUnannotatedWhitespaceSpansCanSeparatePanelParagraphs() {
         String source = "<div class=body><div class=cont><table><tbody><tr><td>"
                 + "<p>😀 첫 문단과 금액 단위</p><p>다음 문단의 적용 범위와 예외</p></td></tr></tbody></table></div></div>";

@@ -43,20 +43,22 @@ record DocumentHtmlText(String text, List<Block> blocks, String selector, String
         ConsultationInputPrivacy.requireSafe(content);
         String policy = builder.usedPanel || content.contains("<") ? "document-html-v1.1" : VERSION;
         return new DocumentHtmlText(content, List.copyOf(builder.blocks), selector,
-                builder.usedNoteGroup || builder.usedIndentedClause ? "document-html-v1.2" : policy);
+                builder.usedEmptySuperscript || MULTIWORD_LABEL.matcher(content).find() ? "document-html-v1.3" :
+                        builder.usedNoteGroup || builder.usedIndentedClause ? "document-html-v1.2" : policy);
     }
 
-    // A literal bracketed non-ASCII word cannot open an HTML tag. Keep its exact source offsets.
-    // All other raw less-than delimiters still fail the text-only storage check.
+    private static final String LABEL_WORD = "[\\p{L}&&[^\\p{ASCII}]]++";
+    private static final java.util.regex.Pattern TEXT_LABEL = java.util.regex.Pattern.compile(
+            "<" + LABEL_WORD + "(?: " + LABEL_WORD + ")*+>");
+    private static final java.util.regex.Pattern MULTIWORD_LABEL = java.util.regex.Pattern.compile(
+            "<" + LABEL_WORD + "(?: " + LABEL_WORD + ")++>");
+
+    // An already decoded label made solely of non-ASCII words cannot start an HTML tag.
+    // Only a single plain space between words is allowed. Keep the original UTF-16 positions.
     static boolean containsMarkupDelimiter(String text) {
+        var label = TEXT_LABEL.matcher(text);
         for (int at = text.indexOf('<'); at >= 0; at = text.indexOf('<', at + 1)) {
-            int end = at + 1;
-            while (end < text.length()) {
-                int cp = text.codePointAt(end);
-                if (cp < 128 || !Character.isLetter(cp)) break;
-                end += Character.charCount(cp);
-            }
-            if (end == at + 1 || end >= text.length() || text.charAt(end) != '>') return true;
+            if (!label.region(at, text.length()).lookingAt()) return true;
         }
         return false;
     }
@@ -70,6 +72,7 @@ record DocumentHtmlText(String text, List<Block> blocks, String selector, String
         private boolean usedPanel;
         private boolean usedNoteGroup;
         private boolean usedIndentedClause;
+        private boolean usedEmptySuperscript;
         private static final java.util.regex.Pattern NOTE_MARK = java.util.regex.Pattern.compile("\\*+|†+|‡+");
         private final StringBuilder text = new StringBuilder();
         private final List<Block> blocks = new ArrayList<>();
@@ -133,6 +136,16 @@ record DocumentHtmlText(String text, List<Block> blocks, String selector, String
 
         private void paragraphWithNote(Element paragraph) {
             var superscripts = paragraph.select("sup");
+            if (superscripts.stream().anyMatch(sup -> NOTE_MARK.matcher(sup.text()).matches())) {
+                // Exported paragraphs may also contain a whitespace-only superscript next to
+                // a real note. Unwrap it without deleting the space or skipping the note check.
+                superscripts.removeIf(sup -> {
+                    if (sup.attributesSize() != 0 || !plainFormattingSpace(sup)) return false;
+                    sup.unwrap();
+                    usedEmptySuperscript = true;
+                    return true;
+                });
+            }
             if (superscripts.isEmpty()) {
                 String value = inline(paragraph);
                 if (!SourceChunkingService.startsCaptionedArticle(value) || !appendIndentedClause(paragraph, value)) {
@@ -171,6 +184,14 @@ record DocumentHtmlText(String text, List<Block> blocks, String selector, String
             }
             blocks.add(new Block(new Span(start.start(), text.length()), section(), List.of(), true));
             usedNoteGroup |= markers.size() > 1 || markers.getFirst().length() > 1;
+        }
+
+        private boolean plainFormattingSpace(Element sup) {
+            return sup.childNodes().stream().allMatch(node ->
+                    node instanceof TextNode text && text.getWholeText().isBlank()
+                    || node instanceof Element span && span.is("span") && span.attributesSize() == 0
+                       && span.childNodes().stream().allMatch(child ->
+                               child instanceof TextNode text && text.getWholeText().isBlank()));
         }
 
         // Only an uninterrupted run of visibly indented sibling paragraphs belongs to this group.
