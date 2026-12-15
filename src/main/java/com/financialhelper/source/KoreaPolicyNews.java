@@ -8,10 +8,59 @@ final class KoreaPolicyNews {
     static final String BODY = ".article_body .view_cont";
     static boolean allowed(URI uri) {
         return uri != null && "https".equalsIgnoreCase(uri.getScheme())
-                && "www.korea.kr".equalsIgnoreCase(uri.getHost())
-                && "/news/policyNewsView.do".equals(uri.getPath())
+                && (mobilePress(uri) || "www.korea.kr".equalsIgnoreCase(uri.getHost())
+                    && "/news/policyNewsView.do".equals(uri.getRawPath()))
                 && uri.getRawQuery() != null && uri.getRawQuery().matches("newsId=[0-9]{9}")
                 && uri.getFragment() == null && uri.getUserInfo() == null && (uri.getPort() == -1 || uri.getPort() == 443);
+    }
+
+    static boolean mobilePress(URI uri) {
+        return "m.korea.kr".equalsIgnoreCase(uri.getHost())
+                && "/briefing/pressReleaseView.do".equals(uri.getRawPath());
+    }
+
+    static final String ISSUER = "금융위원회";
+
+    static DocumentHtmlText reviewedText(Document doc, URI fetched) {
+        if (!allowed(fetched) || !mobilePress(fetched))
+            throw new IllegalArgumentException("Unsupported policy briefing URL");
+        var canonical = doc.select("link[rel=canonical]");
+        String expected = "https://www.korea.kr" + fetched.getRawPath() + "?" + fetched.getRawQuery();
+        var authors = doc.select(".article_head .info a");
+        var root = doc.select(select(doc)).first();
+        var license = doc.select(".law_copy_wrap .kogl .guide .type");
+        if (canonical.size() != 1 || !expected.equals(canonical.first().attr("href"))
+                || authors.size() != 1 || !ISSUER.equals(authors.first().text())
+                || !ISSUER.equals(root.attr("data-title")) || license.size() != 1
+                || license.first().select("img").size() != 1
+                || !"/images/common/open_type_01.png".equals(license.first().selectFirst("img").attr("src"))
+                || !"이 자료는 텍스트에 한하여 공공누리 제1유형(출처표시)의 조건에 따라 이용할 수 있습니다."
+                    .equals(license.first().select("span").text()))
+            throw reviewRequired();
+        var notes = root.select("p.remark_briefing");
+        if (notes.size() != 1 || !notes.text().equals("“이 자료는 " + ISSUER + "의 보도자료를 전재하여 제공함을 알려드립니다.”"))
+            throw reviewRequired();
+        notes.remove();
+        root.select(".law_copy_wrap,.area_page,.view_opt").remove();
+        // Both the accessible name and the declared role must identify a decoration.
+        // An illustration, figure caption or link can carry steps that the text omits.
+        for (var image : root.select("img[role=presentation][alt]")) {
+            if (image.attr("alt").isEmpty() && !image.hasAttr("title") && !image.hasAttr("longdesc")
+                    && image.attributes().asList().stream().noneMatch(a -> a.getKey().startsWith("aria-"))
+                    && image.closest("figure,table,a,picture")==null) image.remove();
+        }
+        var last=root.lastElementChild();
+        if (last!=null && last.is("p") && last.children().isEmpty()
+                && root.childNodes().stream().skip(last.siblingIndex()+1L)
+                        .allMatch(n -> n instanceof org.jsoup.nodes.TextNode t && t.isBlank())
+                && last.text().matches("문의\\s*[:：]\\s*[가-힣 ]{1,50}(?:과|팀|센터)\\s*\\(0[0-9]{1,2}-[0-9]{3,4}-[0-9]{4}\\)"))
+            last.remove();
+        return DocumentHtmlText.extractRoot(root, BODY);
+    }
+
+    private static SourceIngestionException reviewRequired() {
+        return new SourceIngestionException("DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+                "Syndicated edition, author or text licence could not be confirmed");
     }
     static String select(Document doc) {
         var info = doc.select(".article_head .info");

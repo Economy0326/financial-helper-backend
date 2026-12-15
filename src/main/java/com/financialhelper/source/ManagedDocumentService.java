@@ -92,13 +92,18 @@ public class ManagedDocumentService {
     public UUID register(String url, boolean rightsConfirmed, String basisUrl, String reason, OfficialDocumentAttachments.Selection attachment) {
         checkRights(rightsConfirmed,basisUrl,reason);
         var pending=tx.execute(t -> {
-            var candidate=fetcher.registerCandidate("fsc.go.kr",url);
+            java.net.URI submitted;
+            try { submitted=java.net.URI.create(url); }
+            catch (IllegalArgumentException | NullPointerException invalid) { throw problem("DOCUMENT_BOARD_URL_REQUIRED"); }
+            boolean syndicated=KoreaPolicyNews.allowed(submitted) && KoreaPolicyNews.mobilePress(submitted);
+            if (syndicated && attachment!=null) throw OfficialDocumentAttachments.invalid();
+            var candidate=fetcher.registerCandidate(syndicated ? "korea.kr" : "fsc.go.kr",url);
             var uri=java.net.URI.create(candidate.officialUrl());
-            if (!OfficialDocumentAttachments.board(uri))
+            if (!syndicated && !OfficialDocumentAttachments.board(uri))
                 throw problem("DOCUMENT_BOARD_URL_REQUIRED");
             String articlePath=uri.getPath().replaceFirst("/$","");
-            db.query("select pg_advisory_xact_lock(hashtextextended(?,0))",rs->{},articlePath);
-            if (Boolean.TRUE.equals(db.queryForObject("""
+            db.query("select pg_advisory_xact_lock(hashtextextended(?,0))",rs->{},syndicated ? candidate.officialUrl() : articlePath);
+            if (!syndicated && Boolean.TRUE.equals(db.queryForObject("""
                     select exists(select from managed_official_document m join source_registry r on r.id=m.registry_id
                         where r.id<>? and r.canonical_url ~ ?)
                     """,Boolean.class,candidate.registryId(),"^https://(www[.])?fsc[.]go[.]kr(:443)?"+articlePath+"/?$")))
@@ -253,7 +258,8 @@ public class ManagedDocumentService {
                 if (row.documentId()!=null && !isTemporaryFetchFailure(failure,code))
                     db.update("update managed_official_document set blocked_version=? where registry_id=? and revision=?",row.documentId(),id,lease);
                 finish(id,lease,code);
-                if (code.equals("DOCUMENT_CHANGED_RIGHTS_REQUIRED") || code.equals("DOCUMENT_STRUCTURE_UNSUPPORTED") || code.equals("DOCUMENT_ATTACHMENT_REVIEW_REQUIRED"))
+                if (code.equals("DOCUMENT_CHANGED_RIGHTS_REQUIRED") || code.equals("DOCUMENT_STRUCTURE_UNSUPPORTED")
+                        || code.equals("DOCUMENT_ATTACHMENT_REVIEW_REQUIRED") || code.equals("DOCUMENT_SYNDICATION_REVIEW_REQUIRED"))
                     db.update("update managed_official_document set refresh_failures=3 where registry_id=? and revision=?",id,lease);
             });
             throw problem(code);

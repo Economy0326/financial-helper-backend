@@ -70,7 +70,9 @@ public class DocumentChunkRegistrationService {
         if (permission == null || !permission.storageAndExtractionApproved() || !permission.privacyReviewed()
                 || !permission.thirdPartyReviewed()) throw conflict("SOURCE_TEXT_REVIEW_REQUIRED");
         var source = input.snapshot();
-        if (source.acquisitionType() != SourceAcquisitionType.HTML || !"fsc.go.kr".equalsIgnoreCase(source.officialDomain()))
+        boolean syndicated = "korea.kr".equalsIgnoreCase(source.officialDomain());
+        if (source.acquisitionType() != SourceAcquisitionType.HTML ||
+                (syndicated ? pdf != null : !"fsc.go.kr".equalsIgnoreCase(source.officialDomain())))
             throw conflict("SOURCE_TEXT_REGISTRY_INVALID");
         urls.validate(source.canonicalUrl(), source.officialDomain());
         if (input.title() == null || input.title().isBlank() || input.title().length() > 500)
@@ -88,7 +90,13 @@ public class DocumentChunkRegistrationService {
                 throw conflict("DOCUMENT_ATTACHMENT_REVIEW_REQUIRED");
         });
         DocumentHtmlText article;
-        try { article = pdf==null ? DocumentHtmlText.extract(input.html()) : OfficialDocumentAttachments.blocks(pdf.text()); }
+        try {
+            if (syndicated) {
+                if (input.publishedAt()==null || input.html().length()>2_000_000)
+                    throw new IllegalArgumentException("Incomplete syndicated edition");
+                article=KoreaPolicyNews.reviewedText(org.jsoup.Jsoup.parse(input.html()),java.net.URI.create(source.canonicalUrl()));
+            } else article = pdf==null ? DocumentHtmlText.extract(input.html()) : OfficialDocumentAttachments.blocks(pdf.text());
+        }
         catch (IllegalArgumentException unsupported) { throw new UnsupportedStructure(unsupported); }
         byte[] bytes = article.text().getBytes(StandardCharsets.UTF_8);
         String hash = SourceHashing.sha256(bytes);
@@ -116,6 +124,20 @@ public class DocumentChunkRegistrationService {
                 throw conflict("SOURCE_DOCUMENT_VERSION_CHANGED");
             if (same && (!title.equals(previous.getTitle()) || !Objects.equals(input.publishedAt(), previous.getPublishedAt())))
                 throw conflict("SOURCE_TEXT_METADATA_REVIEW_REQUIRED");
+            if (!same && pdf==null) {
+                // Serialize the cross-site duplicate check with the insertion, after tokenization.
+                jdbc.query("select pg_advisory_xact_lock(hashtextextended('managed HTML editions',0))", rs -> {});
+                String titleKey=editionTitle(title);
+                var matches=jdbc.query("""
+                        select d.title,d.content_sha256 from source_document d
+                        join source_text_registration t on t.source_document_id=d.id
+                        where d.status='ACTIVE' and d.official_domain<>? and t.extraction_version=?
+                        and (d.content_sha256=? or d.published_at=?)
+                        """,(rs,n)->hash.equals(rs.getString(2)) || titleKey.equals(editionTitle(rs.getString(1))),
+                        source.officialDomain(),DocumentHtmlText.VERSION,hash,input.publishedAt());
+                if (matches.contains(true))
+                    throw conflict("DOCUMENT_SYNDICATED_DUPLICATE");
+            }
             if (pdf!=null) {
                 String identity=pdf.selection().sha256();
                 jdbc.query("select pg_advisory_xact_lock(hashtextextended(?,0))",rs->{},identity);
@@ -129,14 +151,16 @@ public class DocumentChunkRegistrationService {
             var document = documents.findBySourceRegistry_IdAndStatus(source.sourceRegistryId(), SourceDocumentStatus.ACTIVE)
                     .orElseThrow();
             if (!same) {
+                if (syndicated) document.recordSyndicatedAuthor(KoreaPolicyNews.ISSUER);
                 var decision = usage.recordDecision(reviewer, document.getId(), hash, document.getDocumentVersion(), permission.basisUrl(),
                         approvedScopes, true, true, "ALLOWED", permission.reason(), null);
                 jdbc.update("""
                         INSERT INTO source_text_registration(source_document_id, submitted_html_sha256, extraction_selector,
-                            extraction_version, usage_review_id, document_version, stored_text_sha256, registered_by,attachment_url,attachment_sha256)
-                        VALUES (?,?,?,?,?,?,?,?,?,?)
+                            extraction_version, usage_review_id, document_version, stored_text_sha256, registered_by,attachment_url,attachment_sha256,syndicated_text_license)
+                        VALUES (?,?,?,?,?,?,?,?,?,?,?)
                         """, document.getId(), submittedHash, article.selector(), pdf==null ? DocumentHtmlText.VERSION : OfficialDocumentAttachments.POLICY, decision.id(),
-                        document.getDocumentVersion(), hash, reviewer,pdf==null?null:pdf.selection().url(),pdf==null?null:pdf.selection().sha256());
+                        document.getDocumentVersion(), hash, reviewer,pdf==null?null:pdf.selection().url(),pdf==null?null:pdf.selection().sha256(),
+                        syndicated ? "KOGL-1" : null);
                 onDecision.accept(decision.id());
             }
             for (var definition : definitions) chunks.saveIfAbsent(document, definition);
@@ -151,6 +175,11 @@ public class DocumentChunkRegistrationService {
                 select exists(select from source_text_registration where source_document_id=?
                 and attachment_url is not distinct from ? and attachment_sha256 is not distinct from ?)
                 """,Boolean.class,previous.getId(),pdf==null?null:pdf.selection().url(),pdf==null?null:pdf.selection().sha256()));
+    }
+
+    private static String editionTitle(String title) {
+        return java.text.Normalizer.normalize(title, java.text.Normalizer.Form.NFKC)
+                .replaceFirst("^\\[(?:보도자료|보도참고)\\]","").replaceAll("[\\p{P}\\p{Z}\\s]+","");
     }
 
     private void checkRegistry(SourceIngestionData.Snapshot snapshot) {

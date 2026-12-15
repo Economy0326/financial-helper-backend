@@ -27,7 +27,10 @@ record DocumentHtmlText(String text, List<Block> blocks, String selector, String
         if (html == null || html.isBlank() || html.length() > 2_000_000) throw unsupported();
         var dom = Jsoup.parse(html);
         String selector = FscHtmlBodySelector.select(dom);
-        var root = dom.selectFirst(selector);
+        return extractRoot(dom.selectFirst(selector), selector);
+    }
+
+    static DocumentHtmlText extractRoot(Element root, String selector) {
         root.select("nav,footer,script,style,[role=navigation],[role=contentinfo]").remove();
         if (!root.select("img,svg,canvas,figure,iframe,form,input,object,embed,video,audio,pre,noscript,"
                 + "[hidden],[aria-hidden=true],[style~=(?i)(display\\s*:\\s*none|visibility\\s*:\\s*hidden)],"

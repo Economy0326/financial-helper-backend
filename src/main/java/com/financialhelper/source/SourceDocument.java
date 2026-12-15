@@ -291,6 +291,10 @@ public class SourceDocument {
         return organizationName;
     }
 
+    void recordSyndicatedAuthor(String verifiedAuthor) {
+        this.organizationName = verifiedAuthor;
+    }
+
     public String getOfficialDomain() {
         return officialDomain;
     }
