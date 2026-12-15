@@ -43,7 +43,8 @@ record DocumentHtmlText(String text, List<Block> blocks, String selector, String
         ConsultationInputPrivacy.requireSafe(content);
         String policy = builder.usedPanel || content.contains("<") ? "document-html-v1.1" : VERSION;
         return new DocumentHtmlText(content, List.copyOf(builder.blocks), selector,
-                builder.usedEmptySuperscript || MULTIWORD_LABEL.matcher(content).find() ? "document-html-v1.3" :
+                builder.usedNeutralPanel ? "document-html-v1.4" :
+                        builder.usedEmptySuperscript || MULTIWORD_LABEL.matcher(content).find() ? "document-html-v1.3" :
                         builder.usedNoteGroup || builder.usedIndentedClause ? "document-html-v1.2" : policy);
     }
 
@@ -70,6 +71,7 @@ record DocumentHtmlText(String text, List<Block> blocks, String selector, String
     private static final class Builder {
         private final Element root;
         private boolean usedPanel;
+        private boolean usedNeutralPanel;
         private boolean usedNoteGroup;
         private boolean usedIndentedClause;
         private boolean usedEmptySuperscript;
@@ -261,7 +263,8 @@ record DocumentHtmlText(String text, List<Block> blocks, String selector, String
                 for (var p : cell.children()) {
                     if (p.is("span") && p.attributesSize() == 0 && p.childNodes().stream()
                             .allMatch(node -> node instanceof TextNode text && text.getWholeText().isBlank())) continue;
-                    if (!p.is("p")) throw unsupported();
+                    if (p.is("div") && p.attributesSize() == 0) usedNeutralPanel = true;
+                    else if (!p.is("p")) throw unsupported();
                     String value = inline(p);
                     if (!value.isBlank()) paragraphs.add(value);
                 }
@@ -272,7 +275,13 @@ record DocumentHtmlText(String text, List<Block> blocks, String selector, String
             // The ordinary note validator consumes a reference and its definition together.
             int start = line(String.join("\n\n", rows)).start();
             var next = followingContent(table);
-            if (next == null && table.parent() != root) throw unsupported();
+            if (next == null && table.parent() != root) {
+                for (Element wrapper = table.parent(); wrapper != root; wrapper = wrapper.parent()) {
+                    if (!wrapper.is("div") || wrapper.attributesSize() != 0 || followingContent(wrapper) != null)
+                        throw unsupported();
+                }
+                usedNeutralPanel = true;
+            }
             if (next != null && !next.is("h1,h2,h3,h4,h5,h6")) {
                 if (!next.is("p")) throw unsupported();
                 paragraphWithNote(next);

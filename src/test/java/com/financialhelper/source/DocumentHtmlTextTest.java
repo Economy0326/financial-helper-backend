@@ -161,6 +161,23 @@ class DocumentHtmlTextTest {
                     .isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test void neutralTerminalWrapperKeepsSingleCellParagraphsAndTheirOffsets() {
+        String cell = "<div>일반 본문 문단과 단위</div><div><br></div><div>별도로 명시된 적용 조건</div>";
+        String wrapped = "<div><table><tr><td>" + cell + "</td></tr></table></div>";
+        String source = "<div class=body><div class=cont>" + wrapped + "</div></div>";
+        var article = DocumentHtmlText.extract(source);
+        assertThat(article.extractionPolicy()).isEqualTo("document-html-v1.4");
+        assertThat(article.blocks()).hasSize(1);
+        assertThat(article.blocks().getFirst().body().slice(article.text()))
+                .isEqualTo("일반 본문 문단과 단위\n별도로 명시된 적용 조건");
+        for (String invalid : List.of(source.replace(wrapped, wrapped + "<p>밖에 있는 추가 조건</p>"),
+                source.replace("<div><table>", "<div role=note><table>"),
+                source.replace(cell, "<div><ul><li>중첩 목록</li></ul></div>"),
+                source.replace(cell, "<div title='추가 조건'>값</div>"))) {
+            assertThatThrownBy(() -> DocumentHtmlText.extract(invalid)).isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
     @Test void preservesPlainMultiwordLabelsWithoutAcceptingTagSyntax() {
         String label = "<신청 시 유의 사항>";
         var article = DocumentHtmlText.extract("<div class=body><div class=cont><p>원문에 쓰인 항목명입니다. &lt;신청 시 유의 사항&gt;</p></div></div>");
