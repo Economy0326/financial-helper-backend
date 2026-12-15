@@ -1,0 +1,143 @@
+{
+  "group": "initial-independent",
+  "offsetUnit": "UTF-16",
+  "settings": "Use unchanged Top-5, k=60. Compare fixed KURE, FTS, baseline, previously defined 1.5:1 and retainEach=1. No holdout tuning.",
+  "documents": {
+    "148975784": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+      "sha256": "bf383a7669c14a3380067720a617a5b615f4e98536c2ba1b1394dd869ed7144e",
+      "reviewedBodySha256": "73d4ca8670dce319b910bb7ea69c5e125708e22275d663d7e47c8928225e9e2a",
+      "review": "금융위 제공 정책브리핑 제1유형 본문의 저장·가공·검색·출처표시 발췌 및 학습 공유 없는 최소 본문 추론. 신청 화면은 본문과 대조하여 제외. 접수 후 지원과 향후 계획을 구분한다.",
+      "corroboration": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156789308"
+    },
+    "148938404": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148938404",
+      "sha256": "dd287ab450499fd9e4a9683a03e367e3b6049d40cd058aafed8ecb7b3aeb4e98",
+      "reviewedBodySha256": "f69b1ef7b01e1123ece4d647cdd483c6a2250d7d5e5d6306dd15b60e55060949",
+      "review": "금융위 제공 정책브리핑 제1유형 본문의 저장·가공·검색·출처표시 발췌 및 학습 공유 없는 최소 본문 추론. 독립된 ATM 사진과 문의처를 제외했다. 신규계약 적용과 발표 당시 수수료율 예시를 구분한다.",
+      "corroboration": "https://www.fsc.go.kr/no010101/85455"
+    }
+  },
+  "cases": [
+    {
+      "group": "initial-independent",
+      "kind": "procedure",
+      "question": "불법사금융 피해가 있어 센터까지 갈 수 없습니다. 어디에서 어떻게 접수하나요?",
+      "required": [
+        {
+          "document": "148975784",
+          "start": 238,
+          "end": 285
+        },
+        {
+          "document": "148975784",
+          "start": 304,
+          "end": 340
+        }
+      ]
+    },
+    {
+      "group": "initial-independent",
+      "kind": "multiple-sections",
+      "question": "불법추심 피해를 접수한 뒤 누가 연락하나요? 무효확인서를 받으면 어디에 쓸 수 있나요?",
+      "required": [
+        {
+          "document": "148975784",
+          "start": 448,
+          "end": 476
+        },
+        {
+          "document": "148975784",
+          "start": 1478,
+          "end": 1528
+        }
+      ]
+    },
+    {
+      "group": "initial-independent",
+      "kind": "condition",
+      "question": "대출을 조기에 갚을 때 수수료를 부과할 수 있는 예외와 인정하는 비용은 무엇인가요?",
+      "required": [
+        {
+          "document": "148938404",
+          "start": 314,
+          "end": 334
+        },
+        {
+          "document": "148938404",
+          "start": 424,
+          "end": 449
+        }
+      ]
+    },
+    {
+      "group": "initial-independent",
+      "kind": "partial",
+      "question": "2025년에 발표한 중도상환수수료가 오늘 제 대출에 그대로 적용되나요? 제 수수료도 계산해 주세요.",
+      "required": [
+        {
+          "document": "148938404",
+          "start": 1001,
+          "end": 1021
+        },
+        {
+          "document": "148938404",
+          "start": 1057,
+          "end": 1094
+        }
+      ]
+    },
+    {
+      "group": "initial-independent",
+      "kind": "multi-document",
+      "question": "불법사금융 피해자 원스톱 지원과 청년 미소금융 대출 상담을 각각 어디에 접수하나요?",
+      "required": [
+        {
+          "document": "148975784",
+          "start": 238,
+          "end": 285
+        },
+        {
+          "document": "148961691",
+          "start": 1441,
+          "end": 1462
+        }
+      ]
+    },
+    {
+      "group": "initial-independent",
+      "kind": "future",
+      "question": "온라인 불법사금융 피해지원 발표에서 이미 열린 창구와 경찰관 파견 계획은 어떻게 구별하나요?",
+      "required": [
+        {
+          "document": "148975784",
+          "start": 132,
+          "end": 149
+        },
+        {
+          "document": "148975784",
+          "start": 1630,
+          "end": 1651
+        }
+      ]
+    },
+    {
+      "group": "initial-independent",
+      "kind": "absent",
+      "question": "착오송금을 반환받으려면 송금 날짜별로 어느 금액까지 신청할 수 있나요?",
+      "required": []
+    },
+    {
+      "group": "initial-independent",
+      "kind": "rights-negative",
+      "question": "한국형 녹색채권 지침서에서 개정한 발행 절차와 외부 검토 요건을 설명해 주세요.",
+      "required": []
+    },
+    {
+      "group": "initial-independent",
+      "kind": "unrelated",
+      "question": "조리한 고구마를 얼릴 때 맛을 유지하는 방법은 무엇인가요?",
+      "required": []
+    }
+  ]
+}
