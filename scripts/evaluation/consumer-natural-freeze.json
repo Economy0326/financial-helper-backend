@@ -2,6 +2,17 @@
   "commit": "10a6b0a533ec0ee583fc786a4b83b93f1c1c3e91",
   "endpoint": "Chat Completions",
   "frontend": "80db9461e87677b42637bae9b7765f2704566bfa",
+  "gitProtocolSha256": {
+    "consumer-fusion-protocol.json": "1696042955f8b4c166b6c0cbb8e95d4e273274dfa9097d1e298410ce9fe74307",
+    "consumer-initial-editions.json": "dcf9b0f61a2c0238c37e6440d6f449f76b9eaca8e59a9ee90ade2fbce3b897d6",
+    "consumer-initial-holdout.json": "d9de913ea193c60d248735e1373f61aaae145442cf668628b23341226add1fec",
+    "consumer-initial-search-results.json": "79694a9427027504db1d15d1b7f531bc13f79528e96c8aab921dddcbdd4ae8d7",
+    "consumer-natural-protocol.json": "e0c88b567bff5d1b68a978b133c2a8ec070f482292866635f5ae12078e9e80a2",
+    "consumer-paid-quality-results.json": "a4c24edf3ff92c8c61e5612df3788cf92f65a79899e4107fd24a7a2f95910055",
+    "consumer-paid-rubric.json": "3ecb1d7207614139aff7bbc49fbe19b353a5df1a38c9c39d1714434322b84c50",
+    "consumer-quality-holdout.json": "f94823d43b6a8a6492b7e0f39afe34e9a868586bdfacf2b059d031b4e0481e85",
+    "policy-news-search.json": "18bacc0dc013b40ade323c97fdd8ba1d0e3bcd4a40d7e8f38c9da9828408e892"
+  },
   "hashEncoding": "SHA-256 of UTF-8 prompt, or compact JSON, sorted object keys, arrays kept in source order",
   "inputReservationCap": 18000,
   "k": 60,
@@ -1079,5 +1090,6 @@
       "type": "json_schema"
     }
   },
+  "sourceArtifactHashConvention": "protocolSha256 is the measured checkout file including its line endings. gitProtocolSha256 hashes the corresponding exact Git blob (normally LF).",
   "topK": 5
 }
