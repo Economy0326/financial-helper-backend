@@ -25,7 +25,7 @@ def port():
         return sock.getsockname()[1]
 
 
-def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_output=None):
+def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_output=None, natural_search=False):
     data = base / "pg"
     index = base / "indexes"
     user = "fixture_" + secrets.token_hex(8)
@@ -47,8 +47,10 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
                SPRING_DATASOURCE_URL=f"jdbc:postgresql://127.0.0.1:{dbport}/{name}")
     java_only = {}
     scenario = "com.financialhelper.retrieval.DocumentHybridScenario"
-    if consumer_preflight or paid_output:
+    if consumer_preflight or paid_output or natural_search:
         scenario = "com.financialhelper.retrieval.ConsumerRagPreflight"
+        if natural_search:
+            scenario = "com.financialhelper.retrieval.ConsumerNaturalSearch"
         if paid_output:
             # One campaign may use this previously empty directory after local setup was interrupted.
             # Both this entry claim and the Java dispatch claim survive a process or machine restart.
@@ -133,9 +135,11 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
         fixtures=base/"fixtures"
         shutil.copytree(ROOT/"src/test/resources/document-chunks",fixtures/"document-chunks")
         cp=os.pathsep.join(map(str,[base/"BOOT-INF/classes",base/"BOOT-INF/lib/*",ROOT/"build/classes/java/test",fixtures]))
-        if consumer_preflight or paid_output:
+        if consumer_preflight or paid_output or natural_search:
             cp=os.pathsep.join(map(str,[base/"BOOT-INF/classes",base/"BOOT-INF/lib/*",fixtures,ROOT/"build/classes/java/test"]))
             sources = ["ConsumerRagPreflight"]
+            if natural_search:
+                sources.append("ConsumerNaturalSearch")
             if paid_output:
                 sources += ["ConsumerPaidCampaign","ConsumerCampaignMeter","ConsumerMeterCheck"]
             sp.run(["javac", "-encoding", "UTF-8", "-cp", cp, "-d", str(fixtures),
@@ -157,8 +161,17 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
                    "--app.rag.endpoint=http://127.0.0.1:1","--app.rag.api-key=inert",
                    "--app.rag.model=gpt-5.4-mini-2026-03-17"] if paid_output else ["--app.rag.enabled=false"]),
                 "--logging.level.root=WARN"],env=env | java_only,stdout=jlog,stderr=jlog)
-            deadline=time.monotonic()+(7200 if consumer_preflight or paid_output else 1200)
+            deadline=time.monotonic()+(7200 if consumer_preflight or paid_output or natural_search else 1200)
+            if natural_search:
+                import psutil
+                peak = {"java": 0, "runtime": 0}
             while java.poll() is None:
+                if natural_search:
+                    for label, proc in (("java",java),("runtime",runtime)):
+                        try:
+                            peak[label] = max(peak[label], psutil.Process(proc.pid).memory_info().rss)
+                        except psutil.NoSuchProcess:
+                            pass
                 if time.monotonic()>deadline: raise TimeoutError("native search scenario")
                 if (base/"restart").exists() and not (base/"restarted").exists():
                     stop(runtime)
@@ -170,6 +183,8 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
                     runtime=launch(rtlog)
                     (base/"restarted").touch()
                 time.sleep(1)
+        if natural_search:
+            (output/"peak-process-rss-bytes.json").write_text(json.dumps(peak))
         for line in (base/"java.log").read_text("utf-8",errors="replace").splitlines():
             if line.startswith("VERIFIED") or (java.returncode and any(s in line for s in
                   ("Caused by:", "Exception in thread", "DocumentHybrid", "DocumentSearchCorpus","DocumentRag","AssertionError"))):
@@ -180,7 +195,7 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
             raise RuntimeError("isolated document search failed")
         if (output/"trace.json").is_file():
             print("Synthetic evaluation trace:",output/"trace.json",flush=True)
-        if consumer_preflight or paid_output:
+        if consumer_preflight or paid_output or natural_search:
             print("Real-document offline preflight:", output/"preflight.json", flush=True)
         if quality:
             from document_quality import report
@@ -203,4 +218,5 @@ if __name__=="__main__":
         quality = configure(sys.argv[1:])
     with tempfile.TemporaryDirectory(prefix="fh-native-search-") as tmp:
         paid = Path(os.environ["CONSUMER_CAMPAIGN_OUTPUT"]).resolve() if sys.argv[1:]==["--consumer-paid-18000"] else None
-        verify(Path(tmp).resolve(),quality,consumer_preflight=sys.argv[1:]==["--consumer-preflight"],paid_output=paid)
+        verify(Path(tmp).resolve(),quality,consumer_preflight=sys.argv[1:]==["--consumer-preflight"],paid_output=paid,
+               natural_search=sys.argv[1:]==["--consumer-natural-search"])
