@@ -25,7 +25,7 @@ def port():
         return sock.getsockname()[1]
 
 
-def verify(base, quality=None, guidance=None):
+def verify(base, quality=None, guidance=None, consumer_preflight=False):
     data = base / "pg"
     index = base / "indexes"
     user = "fixture_" + secrets.token_hex(8)
@@ -46,7 +46,11 @@ def verify(base, quality=None, guidance=None):
                SPRING_DATASOURCE_PASSWORD=password, SPRING_DATASOURCE_USERNAME=user,
                SPRING_DATASOURCE_URL=f"jdbc:postgresql://127.0.0.1:{dbport}/{name}")
     java_only = {}
-    if guidance:
+    scenario = "com.financialhelper.retrieval.DocumentHybridScenario"
+    if consumer_preflight:
+        scenario = "com.financialhelper.retrieval.ConsumerRagPreflight"
+        env["CONSUMER_EVALUATION_OUTPUT"] = str(output)
+    elif guidance:
         env["VERIFY_DOCUMENT_RAG"] = "1"
         java_only = guidance
         output = Path(guidance["GUIDANCE_OUTPUT"])
@@ -114,6 +118,9 @@ def verify(base, quality=None, guidance=None):
         fixtures=base/"fixtures"
         shutil.copytree(ROOT/"src/test/resources/document-chunks",fixtures/"document-chunks")
         cp=os.pathsep.join(map(str,[base/"BOOT-INF/classes",base/"BOOT-INF/lib/*",ROOT/"build/classes/java/test",fixtures]))
+        if consumer_preflight:
+            sp.run(["javac", "-encoding", "UTF-8", "-cp", cp, "-d", str(fixtures),
+                    str(ROOT/"scripts/evaluation/ConsumerRagPreflight.java")], check=True, env=env)
         with (base/"runtime.log").open("wb") as rtlog, (base/"java.log").open("wb") as jlog:
             runtime=launch(rtlog)
             if quality and quality.get("QUALITY_PROTOCOL")=="5-D" and quality["QUALITY_MODE"]=="approved-synthetic":
@@ -122,13 +129,13 @@ def verify(base, quality=None, guidance=None):
             if quality and quality.get("QUALITY_PARENT"):
                 from document_quality import claim_continuation
                 claim_continuation(output.parent,quality["QUALITY_PARENT_MANIFEST"])
-            java=sp.Popen(["java","-Dfile.encoding=UTF-8","-cp",cp,"com.financialhelper.retrieval.DocumentHybridScenario",
+            java=sp.Popen(["java","-Dfile.encoding=UTF-8","-cp",cp,scenario,
                 "--spring.profiles.active=document-index-verification","--server.address=127.0.0.1","--server.port=0",
                 "--spring.jpa.hibernate.ddl-auto=validate","--app.guest-session.cookie.secure=true",
                 "--app.source-change.initial-delay-ms=86400000","--app.retrieval.kure.enabled=true",
                 f"--app.retrieval.kure.endpoint=http://127.0.0.1:{kport}","--app.law-open-api.enabled=false",
                 "--app.rag.enabled=false","--logging.level.root=WARN"],env=env | java_only,stdout=jlog,stderr=jlog)
-            deadline=time.monotonic()+1200
+            deadline=time.monotonic()+(7200 if consumer_preflight else 1200)
             while java.poll() is None:
                 if time.monotonic()>deadline: raise TimeoutError("native search scenario")
                 if (base/"restart").exists() and not (base/"restarted").exists():
@@ -151,6 +158,8 @@ def verify(base, quality=None, guidance=None):
             raise RuntimeError("isolated document search failed")
         if (output/"trace.json").is_file():
             print("Synthetic evaluation trace:",output/"trace.json",flush=True)
+        if consumer_preflight:
+            print("Real-document offline preflight:", output/"preflight.json", flush=True)
         if quality:
             from document_quality import report
             report(output)
@@ -171,4 +180,4 @@ if __name__=="__main__":
         from document_quality import configure
         quality = configure(sys.argv[1:])
     with tempfile.TemporaryDirectory(prefix="fh-native-search-") as tmp:
-        verify(Path(tmp).resolve(),quality)
+        verify(Path(tmp).resolve(),quality,consumer_preflight=sys.argv[1:]==["--consumer-preflight"])
