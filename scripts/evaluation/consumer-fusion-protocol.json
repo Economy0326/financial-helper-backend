@@ -1,0 +1,461 @@
+{
+  "documents": {
+    "156723438": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+      "sha256": "e4832abd8b3fe37367b968449fbdad4075cd0182e784225a3db71e6c53275a2c"
+    },
+    "156723554": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554",
+      "sha256": "d80539d3d87ca6abb0a019bc2656a2059a44d45d4777f36516b2b99650dd1199"
+    },
+    "156655160": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160",
+      "sha256": "1fc575a0221dd3d16dae1211a7b5922d6cada2231c729633a37d5c1a57e08b1a"
+    },
+    "156652103": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156652103",
+      "sha256": "300e59dea1a1e39b4d494935d17f8b337fea15ec47a9656f21aff1262a9c575d"
+    },
+    "156789173": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156789173",
+      "sha256": "1265d79a45c449ed574d79857b5b67b38464f89973abe3205f85befaf29409a1"
+    },
+    "156682253": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156682253",
+      "sha256": "1a35b344605a7fae7df1bf970e7627d4cf4af5668ffbe3ff4b0ee22a2acbe2d6"
+    },
+    "156578771": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156578771",
+      "sha256": "a540c6b45c1de7eb715cc8f2fd86b5611daed5677f6c41b0ac18863d1837641a"
+    }
+  },
+  "offsetUnit": "UTF-16",
+  "regressionSource": "policy-briefing-consumer-search.json",
+  "cases": [
+    {
+      "group": "regression",
+      "question": "퇴직연금이면 전부 예금보호 대상인가요?",
+      "required": [
+        {
+          "document": "156723438",
+          "start": 993,
+          "end": 1002
+        }
+      ],
+      "kind": "original"
+    },
+    {
+      "group": "regression",
+      "question": "예금보호한도 인상이 예정대로 시작됐다는 근거와 퇴직연금 적립금 중 적용 범위를 함께 알려주세요.",
+      "required": [
+        {
+          "document": "156723554",
+          "start": 206,
+          "end": 212
+        },
+        {
+          "document": "156723438",
+          "start": 993,
+          "end": 1002
+        }
+      ],
+      "kind": "original"
+    },
+    {
+      "group": "regression",
+      "question": "개인채무자보호법 시행 당시 채무조정을 요청하면 금융회사가 결정을 알려줄 기한은 언제였나요?",
+      "required": [
+        {
+          "document": "156655160",
+          "start": 1533,
+          "end": 1548
+        }
+      ],
+      "kind": "original"
+    },
+    {
+      "group": "regression",
+      "question": "가족의 수술로 채권 추심 유예를 요청할 때 유예 기간과 거절될 수 있는 예외를 같이 알려주세요.",
+      "required": [
+        {
+          "document": "156655160",
+          "start": 4094,
+          "end": 4115
+        },
+        {
+          "document": "156655160",
+          "start": 4155,
+          "end": 4176
+        }
+      ],
+      "kind": "original"
+    },
+    {
+      "group": "regression",
+      "question": "영업을 닫은 가상자산거래소의 고객이 출금할 수 있게 한 권고 기간은 얼마였나요?",
+      "required": [
+        {
+          "document": "156652103",
+          "start": 678,
+          "end": 696
+        }
+      ],
+      "kind": "original"
+    },
+    {
+      "group": "regression",
+      "question": "카드포인트를 지역화폐로 바꾸는 방안의 개통 계획과 사용 가능 시점이 다른가요?",
+      "required": [
+        {
+          "document": "156789173",
+          "start": 364,
+          "end": 372
+        },
+        {
+          "document": "156789173",
+          "start": 492,
+          "end": 496
+        }
+      ],
+      "kind": "original"
+    },
+    {
+      "group": "regression",
+      "question": "개인채무자보호법 시행 점검 자료에 인용된 채무조정 실적은 어느 때의 집계인가요?",
+      "required": [
+        {
+          "document": "156682253",
+          "start": 904,
+          "end": 913
+        }
+      ],
+      "kind": "original"
+    },
+    {
+      "group": "regression",
+      "question": "해외 병원 예약을 바꾸면 위약금이 얼마인가요?",
+      "required": [],
+      "kind": "absent"
+    },
+    {
+      "group": "development",
+      "kind": "procedure",
+      "question": "스마트폰 없이 피싱이 의심되는 계좌 중 일부만 멈추려면 어디에 요청하나요?",
+      "required": [
+        {
+          "document": "156578771",
+          "start": 300,
+          "end": 335
+        },
+        {
+          "document": "156578771",
+          "start": 391,
+          "end": 421
+        }
+      ]
+    },
+    {
+      "group": "development",
+      "kind": "condition",
+      "question": "연체이자를 아직 상환일이 오지 않은 원금에도 붙일 수 있나요? 적용 대출 규모도 궁금합니다.",
+      "required": [
+        {
+          "document": "156655160",
+          "start": 1985,
+          "end": 2004
+        },
+        {
+          "document": "156655160",
+          "start": 2080,
+          "end": 2112
+        }
+      ]
+    },
+    {
+      "group": "development",
+      "kind": "condition",
+      "question": "채무조정 서류를 보완하지 않으면 금융회사가 언제 거절할 수 있나요?",
+      "required": [
+        {
+          "document": "156655160",
+          "start": 1652,
+          "end": 1674
+        }
+      ]
+    },
+    {
+      "group": "development",
+      "kind": "time",
+      "question": "예금보호 상향은 국무회의 의결만 있었나요? 시행한 날의 기록도 보여 주세요.",
+      "required": [
+        {
+          "document": "156723438",
+          "start": 272,
+          "end": 304
+        },
+        {
+          "document": "156723554",
+          "start": 195,
+          "end": 212
+        }
+      ]
+    },
+    {
+      "group": "development",
+      "kind": "condition",
+      "question": "폐업한 거래소의 원화 예치금과 코인은 각각 어디에 맡길 계획이었나요?",
+      "required": [
+        {
+          "document": "156652103",
+          "start": 1406,
+          "end": 1434
+        }
+      ]
+    },
+    {
+      "group": "development",
+      "kind": "planned",
+      "question": "발표에서 KTX 마일리지도 벌써 지역화폐로 쓸 수 있다고 했나요?",
+      "required": [
+        {
+          "document": "156789173",
+          "start": 600,
+          "end": 617
+        },
+        {
+          "document": "156789173",
+          "start": 658,
+          "end": 673
+        }
+      ]
+    },
+    {
+      "group": "development",
+      "kind": "condition",
+      "question": "연락을 원치 않는 수단으로 방문과 전화를 함께 지정할 수 있나요?",
+      "required": [
+        {
+          "document": "156655160",
+          "start": 4364,
+          "end": 4379
+        },
+        {
+          "document": "156655160",
+          "start": 4409,
+          "end": 4430
+        }
+      ]
+    },
+    {
+      "group": "development",
+      "kind": "time",
+      "question": "개인채무자보호법의 시행일과 계도기간의 최종 종료일은 같은 날인가요?",
+      "required": [
+        {
+          "document": "156682253",
+          "start": 622,
+          "end": 638
+        },
+        {
+          "document": "156682253",
+          "start": 1099,
+          "end": 1117
+        }
+      ]
+    },
+    {
+      "group": "development",
+      "kind": "partial",
+      "question": "신용카드 포인트를 바꾸는 데 쓰는 앱과 제 카드의 오늘 잔액을 알려주세요.",
+      "required": [
+        {
+          "document": "156789173",
+          "start": 408,
+          "end": 441
+        }
+      ]
+    },
+    {
+      "group": "development",
+      "kind": "absent",
+      "question": "제가 받을 수 있는 주택연금 월 지급금을 계산해 주세요.",
+      "required": []
+    },
+    {
+      "group": "development",
+      "kind": "absent",
+      "question": "화분의 잎이 갈색으로 변하면 어떻게 관리하나요?",
+      "required": []
+    },
+    {
+      "group": "final",
+      "kind": "procedure",
+      "question": "보이스피싱 우려가 사라진 뒤 본인계좌 지급정지를 풀려면 어떻게 하나요?",
+      "required": [
+        {
+          "document": "156578771",
+          "start": 460,
+          "end": 499
+        }
+      ]
+    },
+    {
+      "group": "final",
+      "kind": "condition",
+      "question": "은행이 추심 횟수를 셀 때, 제가 먼저 문의해서 받은 답변도 들어가나요?",
+      "required": [
+        {
+          "document": "156655160",
+          "start": 3827,
+          "end": 3840
+        },
+        {
+          "document": "156655160",
+          "start": 3978,
+          "end": 4025
+        }
+      ]
+    },
+    {
+      "group": "final",
+      "kind": "condition",
+      "question": "상호금융 조합 예금도 한도가 올랐나요? 실적에 따라 받는 펀드도 보호되나요?",
+      "required": [
+        {
+          "document": "156723438",
+          "start": 607,
+          "end": 631
+        },
+        {
+          "document": "156723438",
+          "start": 793,
+          "end": 826
+        }
+      ]
+    },
+    {
+      "group": "final",
+      "kind": "condition",
+      "question": "금융회사가 같은 채권을 반복 매각할 때 횟수에서 빠지는 경우는 무엇인가요?",
+      "required": [
+        {
+          "document": "156655160",
+          "start": 3158,
+          "end": 3171
+        },
+        {
+          "document": "156655160",
+          "start": 3371,
+          "end": 3408
+        }
+      ]
+    },
+    {
+      "group": "final",
+      "kind": "partial",
+      "question": "거래소 영업이 끝나면 재단이 자동으로 제 코인을 받나요? 제 거래소의 이전 완료일도 알고 싶습니다.",
+      "required": [
+        {
+          "document": "156652103",
+          "start": 1299,
+          "end": 1337
+        }
+      ]
+    },
+    {
+      "group": "final",
+      "kind": "time",
+      "question": "거래소 자산 반환 재단의 허가만으로 설립 절차와 자산 이전 협의가 모두 끝난 건가요?",
+      "required": [
+        {
+          "document": "156652103",
+          "start": 2011,
+          "end": 2034
+        },
+        {
+          "document": "156652103",
+          "start": 2060,
+          "end": 2096
+        }
+      ]
+    },
+    {
+      "group": "final",
+      "kind": "time",
+      "question": "2024년 최초 계도 계획과 이듬해 결정한 실제 계도기간은 각각 얼마였나요?",
+      "required": [
+        {
+          "document": "156655160",
+          "start": 201,
+          "end": 223
+        },
+        {
+          "document": "156682253",
+          "start": 1044,
+          "end": 1061
+        }
+      ]
+    },
+    {
+      "group": "final",
+      "kind": "procedure",
+      "question": "야간에 사기 피해가 걱정될 때의 신청 창구와 예금 한도 상향 시행 첫날은 각각 무엇인가요?",
+      "required": [
+        {
+          "document": "156578771",
+          "start": 633,
+          "end": 654
+        },
+        {
+          "document": "156723554",
+          "start": 195,
+          "end": 212
+        }
+      ]
+    },
+    {
+      "group": "final",
+      "kind": "condition",
+      "question": "채무조정을 금융회사에 직접 요구할 수 있는 연체 대출 금액의 기준이 무엇인가요?",
+      "required": [
+        {
+          "document": "156655160",
+          "start": 1142,
+          "end": 1165
+        }
+      ]
+    },
+    {
+      "group": "final",
+      "kind": "absent",
+      "question": "실손 보험 청구를 할 때 요구되는 진료비 서류 목록을 알려주세요.",
+      "required": []
+    },
+    {
+      "group": "final",
+      "kind": "absent",
+      "question": "서울의 내일 첫차가 몇 시인가요?",
+      "required": []
+    }
+  ],
+  "variants": {
+    "kure": {},
+    "fts": {},
+    "rrf": {},
+    "weighted": {
+      "semantic": 1.5,
+      "keyword": 1
+    },
+    "depth10": {
+      "perBranch": 10
+    },
+    "protect1": {
+      "retainEach": 1
+    },
+    "top7": {
+      "output": 7
+    }
+  },
+  "rrfK": 60,
+  "selection": "Development only. Prefer complete coverage, then recall, then fewer off-document hits. Switch only if final complete coverage and recall both improve without regression on previously complete final questions. Keep Top5 for serving unless extra context is justified."
+}
