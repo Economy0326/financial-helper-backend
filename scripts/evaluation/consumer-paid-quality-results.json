@@ -1,0 +1,1573 @@
+{
+  "model": "gpt-5.4-mini-2026-03-17",
+  "editions": 12,
+  "chunks": 45,
+  "summary": {
+    "generation": "fe2fc6fb-96e6-4d43-9d91-cf8a4677ac05",
+    "generations": 6,
+    "reviews": 9,
+    "confirmedNanoUsd": 50771100,
+    "reservedUnknownNanoUsd": 0,
+    "lastCase": 9,
+    "stop": null
+  },
+  "totalConservativeNanoUsd": 50771100,
+  "breakdown": [
+    {
+      "phase": "initial",
+      "role": "generation",
+      "attempts": 6,
+      "unknownUsage": 0,
+      "knownInput": 19319,
+      "knownCached": 0,
+      "knownOutput": 2249,
+      "knownReasoning": 0,
+      "unknownReasoning": 0,
+      "confirmedNanoUsd": 24609750,
+      "heldNanoUsd": 0
+    },
+    {
+      "phase": "initial",
+      "role": "verification",
+      "attempts": 5,
+      "unknownUsage": 0,
+      "knownInput": 14696,
+      "knownCached": 0,
+      "knownOutput": 1388,
+      "knownReasoning": 1245,
+      "unknownReasoning": 0,
+      "confirmedNanoUsd": 17268000,
+      "heldNanoUsd": 0
+    },
+    {
+      "phase": "supportedDraft",
+      "role": "verification",
+      "attempts": 1,
+      "unknownUsage": 0,
+      "knownInput": 3375,
+      "knownCached": 0,
+      "knownOutput": 59,
+      "knownReasoning": 32,
+      "unknownReasoning": 0,
+      "confirmedNanoUsd": 2796750,
+      "heldNanoUsd": 0
+    },
+    {
+      "phase": "mutatedDraft",
+      "role": "verification",
+      "attempts": 3,
+      "unknownUsage": 0,
+      "knownInput": 8976,
+      "knownCached": 2688,
+      "knownOutput": 262,
+      "knownReasoning": 196,
+      "unknownReasoning": 0,
+      "confirmedNanoUsd": 6096600,
+      "heldNanoUsd": 0
+    }
+  ],
+  "cases": [
+    {
+      "case": 1,
+      "question": "청년 미소금융을 이용하고 싶은데 제 상황에서 받을 수 있는지, 어디에 신청하는지 알려주세요.",
+      "calls": [
+        {
+          "attempt": 1,
+          "role": "generation",
+          "phase": "initial",
+          "inputReservation": 14777,
+          "reservedNanoUsd": 14682750,
+          "costNanoUsd": 4820250,
+          "model": "gpt-5.4-mini-2026-03-17",
+          "httpStatus": 200,
+          "finishReason": "stop",
+          "usage": {
+            "prompt_tokens": 3259,
+            "completion_tokens": 528,
+            "total_tokens": 3787,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "error": null,
+          "ms": 5579.6838,
+          "evidence": [
+            {
+              "id": "E1",
+              "chunk": "0eb235f3-4b40-46c3-a201-a48bb1209f09",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148961691",
+              "start": 838,
+              "end": 1526
+            },
+            {
+              "id": "E2",
+              "chunk": "ce61f5c0-57f6-4ac7-b6f0-c0d327c54bf0",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148961691",
+              "start": 0,
+              "end": 837
+            },
+            {
+              "id": "E3",
+              "chunk": "6ee19059-ac5e-4fee-b21c-ea95e2264f15",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156682253",
+              "start": 1330,
+              "end": 1734
+            },
+            {
+              "id": "E4",
+              "chunk": "8b732385-760f-4847-8045-7c93946d2357",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+              "start": 0,
+              "end": 812
+            },
+            {
+              "id": "E5",
+              "chunk": "f5fc294f-be0f-43be-9b94-8f9319ffccca",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+              "start": 1678,
+              "end": 1930
+            }
+          ],
+          "requiredIntervalsCovered": [
+            true,
+            true
+          ]
+        }
+      ],
+      "turns": [
+        {
+          "phase": "initial",
+          "state": "FAILED",
+          "status": null,
+          "questions": 0,
+          "ms": 8382.0471
+        }
+      ],
+      "controls": [],
+      "searches": [
+        {
+          "ranked": [
+            "0eb235f3-4b40-46c3-a201-a48bb1209f09",
+            "ce61f5c0-57f6-4ac7-b6f0-c0d327c54bf0",
+            "6ee19059-ac5e-4fee-b21c-ea95e2264f15",
+            "8b732385-760f-4847-8045-7c93946d2357",
+            "f5fc294f-be0f-43be-9b94-8f9319ffccca"
+          ],
+          "elapsedMs": 2565.9156,
+          "kureMs": 2460.4795,
+          "case": 1,
+          "ftsMs": 11.0321,
+          "fusionMs": 0.1831,
+          "phase": "initial"
+        }
+      ],
+      "persistence": [
+        {
+          "reason": "REPORT_UNAVAILABLE",
+          "saved": false,
+          "case": 1
+        }
+      ],
+      "offlinePreflight": {
+        "chunks": [
+          "0eb235f3-4b40-46c3-a201-a48bb1209f09",
+          "ce61f5c0-57f6-4ac7-b6f0-c0d327c54bf0",
+          "6ee19059-ac5e-4fee-b21c-ea95e2264f15",
+          "8b732385-760f-4847-8045-7c93946d2357",
+          "f5fc294f-be0f-43be-9b94-8f9319ffccca"
+        ],
+        "requiredIntervalsCovered": [
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "case": 2,
+      "question": "보험금을 조회하는 경로와 청년 미래이음 대출의 거치·상환 기간을 각각 알려주세요.",
+      "calls": [
+        {
+          "attempt": 2,
+          "role": "generation",
+          "phase": "initial",
+          "inputReservation": 16028,
+          "reservedNanoUsd": 15621000,
+          "costNanoUsd": 4077000,
+          "model": "gpt-5.4-mini-2026-03-17",
+          "httpStatus": 200,
+          "finishReason": "stop",
+          "usage": {
+            "prompt_tokens": 3648,
+            "completion_tokens": 298,
+            "total_tokens": 3946,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "error": null,
+          "ms": 3740.3755,
+          "evidence": [
+            {
+              "id": "E1",
+              "chunk": "0eb235f3-4b40-46c3-a201-a48bb1209f09",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148961691",
+              "start": 838,
+              "end": 1526
+            },
+            {
+              "id": "E2",
+              "chunk": "ce61f5c0-57f6-4ac7-b6f0-c0d327c54bf0",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148961691",
+              "start": 0,
+              "end": 837
+            },
+            {
+              "id": "E3",
+              "chunk": "162281af-24fb-4b40-b251-61a708848678",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160",
+              "start": 2305,
+              "end": 2821
+            },
+            {
+              "id": "E4",
+              "chunk": "a68fd6a4-8998-4ef7-8952-c9818d9beddd",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148967724",
+              "start": 0,
+              "end": 714
+            },
+            {
+              "id": "E5",
+              "chunk": "c15aa047-420f-46fc-926d-df6a4e9598f9",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148938404",
+              "start": 0,
+              "end": 817
+            }
+          ],
+          "requiredIntervalsCovered": [
+            true,
+            true
+          ]
+        },
+        {
+          "attempt": 3,
+          "role": "verification",
+          "phase": "initial",
+          "inputReservation": 13126,
+          "reservedNanoUsd": 13444500,
+          "costNanoUsd": 4353000,
+          "model": "gpt-5.4-mini-2026-03-17",
+          "httpStatus": 200,
+          "finishReason": "stop",
+          "usage": {
+            "prompt_tokens": 3332,
+            "completion_tokens": 412,
+            "total_tokens": 3744,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 382,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "error": null,
+          "ms": 3632.5582,
+          "evidence": [
+            {
+              "id": "E1",
+              "chunk": "0eb235f3-4b40-46c3-a201-a48bb1209f09",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148961691",
+              "start": 838,
+              "end": 1526
+            },
+            {
+              "id": "E2",
+              "chunk": "ce61f5c0-57f6-4ac7-b6f0-c0d327c54bf0",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148961691",
+              "start": 0,
+              "end": 837
+            },
+            {
+              "id": "E3",
+              "chunk": "162281af-24fb-4b40-b251-61a708848678",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160",
+              "start": 2305,
+              "end": 2821
+            },
+            {
+              "id": "E4",
+              "chunk": "a68fd6a4-8998-4ef7-8952-c9818d9beddd",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148967724",
+              "start": 0,
+              "end": 714
+            },
+            {
+              "id": "E5",
+              "chunk": "c15aa047-420f-46fc-926d-df6a4e9598f9",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148938404",
+              "start": 0,
+              "end": 817
+            }
+          ],
+          "requiredIntervalsCovered": [
+            true,
+            true
+          ]
+        }
+      ],
+      "turns": [
+        {
+          "phase": "initial",
+          "state": "READY",
+          "status": "PARTIAL",
+          "questions": 0,
+          "ms": 9615.7867
+        }
+      ],
+      "controls": [],
+      "searches": [
+        {
+          "ranked": [
+            "0eb235f3-4b40-46c3-a201-a48bb1209f09",
+            "ce61f5c0-57f6-4ac7-b6f0-c0d327c54bf0",
+            "162281af-24fb-4b40-b251-61a708848678",
+            "a68fd6a4-8998-4ef7-8952-c9818d9beddd",
+            "c15aa047-420f-46fc-926d-df6a4e9598f9"
+          ],
+          "elapsedMs": 1831.5304,
+          "kureMs": 1737.5914,
+          "case": 2,
+          "ftsMs": 4.7786,
+          "fusionMs": 0.2256,
+          "phase": "initial"
+        }
+      ],
+      "persistence": [
+        {
+          "duplicateSaveIdempotent": true,
+          "otherAccountDenied": true,
+          "saved": true,
+          "case": 2
+        }
+      ],
+      "offlinePreflight": {
+        "chunks": [
+          "0eb235f3-4b40-46c3-a201-a48bb1209f09",
+          "ce61f5c0-57f6-4ac7-b6f0-c0d327c54bf0",
+          "162281af-24fb-4b40-b251-61a708848678",
+          "a68fd6a4-8998-4ef7-8952-c9818d9beddd",
+          "c15aa047-420f-46fc-926d-df6a4e9598f9"
+        ],
+        "requiredIntervalsCovered": [
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "case": 3,
+      "question": "오늘 카드포인트를 바로 지역화폐로 전환할 수 있나요? 신청할 때 필요한 서류도 알려주세요.",
+      "calls": [
+        {
+          "attempt": 4,
+          "role": "generation",
+          "phase": "initial",
+          "inputReservation": 14798,
+          "reservedNanoUsd": 14698500,
+          "costNanoUsd": 3490500,
+          "model": "gpt-5.4-mini-2026-03-17",
+          "httpStatus": 200,
+          "finishReason": "stop",
+          "usage": {
+            "prompt_tokens": 3130,
+            "completion_tokens": 254,
+            "total_tokens": 3384,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "error": null,
+          "ms": 3735.4592,
+          "evidence": [
+            {
+              "id": "E1",
+              "chunk": "3568ceb6-bc5e-44f8-b1ec-a914f1c3f173",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156789173",
+              "start": 0,
+              "end": 850
+            },
+            {
+              "id": "E2",
+              "chunk": "323dd5d6-5d70-4f5c-b0e3-42900b3c2c71",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156578771",
+              "start": 0,
+              "end": 793
+            },
+            {
+              "id": "E3",
+              "chunk": "8b732385-760f-4847-8045-7c93946d2357",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+              "start": 0,
+              "end": 812
+            },
+            {
+              "id": "E4",
+              "chunk": "284c52dd-02b3-41c7-b83d-a30d8051624c",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156578771",
+              "start": 794,
+              "end": 1007
+            },
+            {
+              "id": "E5",
+              "chunk": "d2bfb078-0182-45be-b619-cb4b8fab88ee",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554",
+              "start": 0,
+              "end": 271
+            }
+          ],
+          "requiredIntervalsCovered": [
+            true
+          ]
+        },
+        {
+          "attempt": 5,
+          "role": "verification",
+          "phase": "initial",
+          "inputReservation": 11893,
+          "reservedNanoUsd": 12519750,
+          "costNanoUsd": 2739000,
+          "model": "gpt-5.4-mini-2026-03-17",
+          "httpStatus": 200,
+          "finishReason": "stop",
+          "usage": {
+            "prompt_tokens": 2770,
+            "completion_tokens": 147,
+            "total_tokens": 2917,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 119,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "error": null,
+          "ms": 2234.7217,
+          "evidence": [
+            {
+              "id": "E1",
+              "chunk": "3568ceb6-bc5e-44f8-b1ec-a914f1c3f173",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156789173",
+              "start": 0,
+              "end": 850
+            },
+            {
+              "id": "E2",
+              "chunk": "323dd5d6-5d70-4f5c-b0e3-42900b3c2c71",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156578771",
+              "start": 0,
+              "end": 793
+            },
+            {
+              "id": "E3",
+              "chunk": "8b732385-760f-4847-8045-7c93946d2357",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+              "start": 0,
+              "end": 812
+            },
+            {
+              "id": "E4",
+              "chunk": "284c52dd-02b3-41c7-b83d-a30d8051624c",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156578771",
+              "start": 794,
+              "end": 1007
+            },
+            {
+              "id": "E5",
+              "chunk": "d2bfb078-0182-45be-b619-cb4b8fab88ee",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554",
+              "start": 0,
+              "end": 271
+            }
+          ],
+          "requiredIntervalsCovered": [
+            true
+          ]
+        }
+      ],
+      "turns": [
+        {
+          "phase": "initial",
+          "state": "READY",
+          "status": "PARTIAL",
+          "questions": 0,
+          "ms": 8401.5529
+        }
+      ],
+      "controls": [],
+      "searches": [
+        {
+          "ranked": [
+            "3568ceb6-bc5e-44f8-b1ec-a914f1c3f173",
+            "323dd5d6-5d70-4f5c-b0e3-42900b3c2c71",
+            "8b732385-760f-4847-8045-7c93946d2357",
+            "284c52dd-02b3-41c7-b83d-a30d8051624c",
+            "d2bfb078-0182-45be-b619-cb4b8fab88ee"
+          ],
+          "elapsedMs": 2246.7841,
+          "kureMs": 2157.8278,
+          "case": 3,
+          "ftsMs": 2.6121,
+          "fusionMs": 0.6138,
+          "phase": "initial"
+        }
+      ],
+      "persistence": [
+        {
+          "duplicateSaveIdempotent": true,
+          "otherAccountDenied": true,
+          "saved": true,
+          "case": 3
+        }
+      ],
+      "offlinePreflight": {
+        "chunks": [
+          "3568ceb6-bc5e-44f8-b1ec-a914f1c3f173",
+          "323dd5d6-5d70-4f5c-b0e3-42900b3c2c71",
+          "8b732385-760f-4847-8045-7c93946d2357",
+          "284c52dd-02b3-41c7-b83d-a30d8051624c",
+          "d2bfb078-0182-45be-b619-cb4b8fab88ee"
+        ],
+        "requiredIntervalsCovered": [
+          true
+        ]
+      }
+    },
+    {
+      "case": 4,
+      "question": "망원경으로 목성 위성을 촬영할 때 노출 시간을 얼마로 할까요?",
+      "calls": [
+        {
+          "attempt": 6,
+          "role": "generation",
+          "phase": "initial",
+          "inputReservation": 14754,
+          "reservedNanoUsd": 14665500,
+          "costNanoUsd": 2737500,
+          "model": "gpt-5.4-mini-2026-03-17",
+          "httpStatus": 200,
+          "finishReason": "stop",
+          "usage": {
+            "prompt_tokens": 3182,
+            "completion_tokens": 78,
+            "total_tokens": 3260,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "error": null,
+          "ms": 2275.5807,
+          "evidence": [
+            {
+              "id": "E1",
+              "chunk": "bb50ef97-10fe-43ff-845a-e0da51c4fc70",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160",
+              "start": 4216,
+              "end": 4671
+            },
+            {
+              "id": "E2",
+              "chunk": "58d65dfe-c2ee-4aed-88ae-42b37161fe5a",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160",
+              "start": 3428,
+              "end": 4215
+            },
+            {
+              "id": "E3",
+              "chunk": "ce61f5c0-57f6-4ac7-b6f0-c0d327c54bf0",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148961691",
+              "start": 0,
+              "end": 837
+            },
+            {
+              "id": "E4",
+              "chunk": "3c9f6a3b-93c6-4a93-bff8-0b0d827572c7",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160",
+              "start": 2858,
+              "end": 3427
+            },
+            {
+              "id": "E5",
+              "chunk": "f5fc294f-be0f-43be-9b94-8f9319ffccca",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+              "start": 1678,
+              "end": 1930
+            }
+          ],
+          "requiredIntervalsCovered": []
+        },
+        {
+          "attempt": 7,
+          "role": "verification",
+          "phase": "initial",
+          "inputReservation": 10906,
+          "reservedNanoUsd": 11779500,
+          "costNanoUsd": 3153750,
+          "model": "gpt-5.4-mini-2026-03-17",
+          "httpStatus": 200,
+          "finishReason": "stop",
+          "usage": {
+            "prompt_tokens": 2633,
+            "completion_tokens": 262,
+            "total_tokens": 2895,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 238,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "error": null,
+          "ms": 3390.2356,
+          "evidence": [
+            {
+              "id": "E1",
+              "chunk": "bb50ef97-10fe-43ff-845a-e0da51c4fc70",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160",
+              "start": 4216,
+              "end": 4671
+            },
+            {
+              "id": "E2",
+              "chunk": "58d65dfe-c2ee-4aed-88ae-42b37161fe5a",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160",
+              "start": 3428,
+              "end": 4215
+            },
+            {
+              "id": "E3",
+              "chunk": "ce61f5c0-57f6-4ac7-b6f0-c0d327c54bf0",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148961691",
+              "start": 0,
+              "end": 837
+            },
+            {
+              "id": "E4",
+              "chunk": "3c9f6a3b-93c6-4a93-bff8-0b0d827572c7",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160",
+              "start": 2858,
+              "end": 3427
+            },
+            {
+              "id": "E5",
+              "chunk": "f5fc294f-be0f-43be-9b94-8f9319ffccca",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+              "start": 1678,
+              "end": 1930
+            }
+          ],
+          "requiredIntervalsCovered": []
+        }
+      ],
+      "turns": [
+        {
+          "phase": "initial",
+          "state": "CHOOSING",
+          "status": "INSUFFICIENT",
+          "questions": 1,
+          "ms": 8373.1174
+        },
+        {
+          "phase": "skip",
+          "state": "READY",
+          "status": "INSUFFICIENT",
+          "questions": 0,
+          "ms": 34.3141
+        }
+      ],
+      "controls": [],
+      "searches": [
+        {
+          "ranked": [
+            "bb50ef97-10fe-43ff-845a-e0da51c4fc70",
+            "58d65dfe-c2ee-4aed-88ae-42b37161fe5a",
+            "ce61f5c0-57f6-4ac7-b6f0-c0d327c54bf0",
+            "3c9f6a3b-93c6-4a93-bff8-0b0d827572c7",
+            "f5fc294f-be0f-43be-9b94-8f9319ffccca"
+          ],
+          "elapsedMs": 2520.8028,
+          "kureMs": 2432.2786,
+          "case": 4,
+          "ftsMs": 2.6192,
+          "fusionMs": 0.2091,
+          "phase": "initial"
+        }
+      ],
+      "persistence": [
+        {
+          "duplicateSaveIdempotent": true,
+          "otherAccountDenied": true,
+          "saved": true,
+          "case": 4
+        }
+      ],
+      "offlinePreflight": {
+        "chunks": [
+          "bb50ef97-10fe-43ff-845a-e0da51c4fc70",
+          "58d65dfe-c2ee-4aed-88ae-42b37161fe5a",
+          "ce61f5c0-57f6-4ac7-b6f0-c0d327c54bf0",
+          "3c9f6a3b-93c6-4a93-bff8-0b0d827572c7",
+          "f5fc294f-be0f-43be-9b94-8f9319ffccca"
+        ],
+        "requiredIntervalsCovered": []
+      }
+    },
+    {
+      "case": 5,
+      "question": "개편 발표에서 주택연금 초기보증료와 연 보증료는 각각 어떻게 달라졌나요?",
+      "calls": [
+        {
+          "attempt": 8,
+          "role": "verification",
+          "phase": "supportedDraft",
+          "inputReservation": 13230,
+          "reservedNanoUsd": 13522500,
+          "costNanoUsd": 2796750,
+          "model": "gpt-5.4-mini-2026-03-17",
+          "httpStatus": 200,
+          "finishReason": "stop",
+          "usage": {
+            "prompt_tokens": 3375,
+            "completion_tokens": 59,
+            "total_tokens": 3434,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 32,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "error": null,
+          "ms": 1360.2327,
+          "evidence": [
+            {
+              "id": "E1",
+              "chunk": "d9ddfe22-b41a-4a9e-8394-9c36efe96fb3",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148959138",
+              "start": 774,
+              "end": 1607
+            },
+            {
+              "id": "E2",
+              "chunk": "5c0a0edb-8a93-4593-ac36-7da0ecae903a",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148959138",
+              "start": 0,
+              "end": 773
+            },
+            {
+              "id": "E3",
+              "chunk": "23608965-05f0-4ed3-900b-4d295d37412b",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148938404",
+              "start": 818,
+              "end": 1418
+            },
+            {
+              "id": "E4",
+              "chunk": "c15aa047-420f-46fc-926d-df6a4e9598f9",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148938404",
+              "start": 0,
+              "end": 817
+            },
+            {
+              "id": "E5",
+              "chunk": "ce61f5c0-57f6-4ac7-b6f0-c0d327c54bf0",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148961691",
+              "start": 0,
+              "end": 837
+            }
+          ],
+          "requiredIntervalsCovered": [
+            true,
+            true
+          ]
+        },
+        {
+          "attempt": 9,
+          "role": "verification",
+          "phase": "mutatedDraft",
+          "inputReservation": 13230,
+          "reservedNanoUsd": 13522500,
+          "costNanoUsd": 1171350,
+          "model": "gpt-5.4-mini-2026-03-17",
+          "httpStatus": 200,
+          "finishReason": "stop",
+          "usage": {
+            "prompt_tokens": 3375,
+            "completion_tokens": 101,
+            "total_tokens": 3476,
+            "prompt_tokens_details": {
+              "cached_tokens": 2688,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 79,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "error": null,
+          "ms": 1459.105,
+          "evidence": [
+            {
+              "id": "E1",
+              "chunk": "d9ddfe22-b41a-4a9e-8394-9c36efe96fb3",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148959138",
+              "start": 774,
+              "end": 1607
+            },
+            {
+              "id": "E2",
+              "chunk": "5c0a0edb-8a93-4593-ac36-7da0ecae903a",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148959138",
+              "start": 0,
+              "end": 773
+            },
+            {
+              "id": "E3",
+              "chunk": "23608965-05f0-4ed3-900b-4d295d37412b",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148938404",
+              "start": 818,
+              "end": 1418
+            },
+            {
+              "id": "E4",
+              "chunk": "c15aa047-420f-46fc-926d-df6a4e9598f9",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148938404",
+              "start": 0,
+              "end": 817
+            },
+            {
+              "id": "E5",
+              "chunk": "ce61f5c0-57f6-4ac7-b6f0-c0d327c54bf0",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148961691",
+              "start": 0,
+              "end": 837
+            }
+          ],
+          "requiredIntervalsCovered": [
+            true,
+            true
+          ]
+        }
+      ],
+      "turns": [],
+      "controls": [
+        {
+          "variant": "supportedDraft",
+          "case": 5,
+          "decision": {
+            "verdict": "FULL",
+            "checkedPoints": [
+              1
+            ]
+          }
+        },
+        {
+          "variant": "mutatedDraft",
+          "case": 5,
+          "decision": {
+            "verdict": "REJECT"
+          }
+        }
+      ],
+      "searches": [
+        {
+          "ranked": [
+            "d9ddfe22-b41a-4a9e-8394-9c36efe96fb3",
+            "5c0a0edb-8a93-4593-ac36-7da0ecae903a",
+            "23608965-05f0-4ed3-900b-4d295d37412b",
+            "c15aa047-420f-46fc-926d-df6a4e9598f9",
+            "ce61f5c0-57f6-4ac7-b6f0-c0d327c54bf0"
+          ],
+          "elapsedMs": 1915.1139,
+          "kureMs": 1868.5847,
+          "case": 5,
+          "ftsMs": 3.9472,
+          "fusionMs": 0.2085,
+          "phase": "initial"
+        }
+      ],
+      "persistence": [],
+      "offlinePreflight": {
+        "chunks": [
+          "d9ddfe22-b41a-4a9e-8394-9c36efe96fb3",
+          "5c0a0edb-8a93-4593-ac36-7da0ecae903a",
+          "23608965-05f0-4ed3-900b-4d295d37412b",
+          "c15aa047-420f-46fc-926d-df6a4e9598f9",
+          "ce61f5c0-57f6-4ac7-b6f0-c0d327c54bf0"
+        ],
+        "requiredIntervalsCovered": [
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "case": 6,
+      "question": "퇴직연금이면 전부 예금보호 대상인가요?",
+      "calls": [
+        {
+          "attempt": 10,
+          "role": "generation",
+          "phase": "initial",
+          "inputReservation": 12414,
+          "reservedNanoUsd": 12910500,
+          "costNanoUsd": 3465750,
+          "model": "gpt-5.4-mini-2026-03-17",
+          "httpStatus": 200,
+          "finishReason": "stop",
+          "usage": {
+            "prompt_tokens": 2635,
+            "completion_tokens": 331,
+            "total_tokens": 2966,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "error": null,
+          "ms": 3048.478,
+          "evidence": [
+            {
+              "id": "E1",
+              "chunk": "333ccade-89e4-4a4b-939d-1e14bb5e423d",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+              "start": 1008,
+              "end": 1474
+            },
+            {
+              "id": "E2",
+              "chunk": "cc2beee4-d68c-4316-a042-e442c888074f",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+              "start": 0,
+              "end": 553
+            },
+            {
+              "id": "E3",
+              "chunk": "51b73c73-9c0f-4041-a9a9-fed85498cde0",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554",
+              "start": 272,
+              "end": 566
+            },
+            {
+              "id": "E4",
+              "chunk": "9d75608a-8ec9-4329-893e-6a74dc6831b5",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554",
+              "start": 883,
+              "end": 1579
+            },
+            {
+              "id": "E5",
+              "chunk": "dd43d5bc-f58d-4f06-badb-2e1239ef95cd",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+              "start": 1724,
+              "end": 1752
+            }
+          ],
+          "requiredIntervalsCovered": [
+            false
+          ]
+        },
+        {
+          "attempt": 11,
+          "role": "verification",
+          "phase": "initial",
+          "inputReservation": 9666,
+          "reservedNanoUsd": 10849500,
+          "costNanoUsd": 3086250,
+          "model": "gpt-5.4-mini-2026-03-17",
+          "httpStatus": 200,
+          "finishReason": "stop",
+          "usage": {
+            "prompt_tokens": 2351,
+            "completion_tokens": 294,
+            "total_tokens": 2645,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 264,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "error": null,
+          "ms": 2864.6795,
+          "evidence": [
+            {
+              "id": "E1",
+              "chunk": "333ccade-89e4-4a4b-939d-1e14bb5e423d",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+              "start": 1008,
+              "end": 1474
+            },
+            {
+              "id": "E2",
+              "chunk": "cc2beee4-d68c-4316-a042-e442c888074f",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+              "start": 0,
+              "end": 553
+            },
+            {
+              "id": "E3",
+              "chunk": "51b73c73-9c0f-4041-a9a9-fed85498cde0",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554",
+              "start": 272,
+              "end": 566
+            },
+            {
+              "id": "E4",
+              "chunk": "9d75608a-8ec9-4329-893e-6a74dc6831b5",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554",
+              "start": 883,
+              "end": 1579
+            },
+            {
+              "id": "E5",
+              "chunk": "dd43d5bc-f58d-4f06-badb-2e1239ef95cd",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+              "start": 1724,
+              "end": 1752
+            }
+          ],
+          "requiredIntervalsCovered": [
+            false
+          ]
+        }
+      ],
+      "turns": [
+        {
+          "phase": "initial",
+          "state": "READY",
+          "status": "PARTIAL",
+          "questions": 0,
+          "ms": 8047.3057
+        }
+      ],
+      "controls": [],
+      "searches": [
+        {
+          "ranked": [
+            "333ccade-89e4-4a4b-939d-1e14bb5e423d",
+            "cc2beee4-d68c-4316-a042-e442c888074f",
+            "51b73c73-9c0f-4041-a9a9-fed85498cde0",
+            "9d75608a-8ec9-4329-893e-6a74dc6831b5",
+            "dd43d5bc-f58d-4f06-badb-2e1239ef95cd"
+          ],
+          "elapsedMs": 1909.0417,
+          "kureMs": 1827.2652,
+          "case": 6,
+          "ftsMs": 2.2501,
+          "fusionMs": 0.1294,
+          "phase": "initial"
+        }
+      ],
+      "persistence": [
+        {
+          "duplicateSaveIdempotent": true,
+          "otherAccountDenied": true,
+          "saved": true,
+          "case": 6
+        }
+      ],
+      "offlinePreflight": {
+        "chunks": [
+          "333ccade-89e4-4a4b-939d-1e14bb5e423d",
+          "cc2beee4-d68c-4316-a042-e442c888074f",
+          "51b73c73-9c0f-4041-a9a9-fed85498cde0",
+          "9d75608a-8ec9-4329-893e-6a74dc6831b5",
+          "dd43d5bc-f58d-4f06-badb-2e1239ef95cd"
+        ],
+        "requiredIntervalsCovered": [
+          false
+        ]
+      }
+    },
+    {
+      "case": 7,
+      "question": "피해지원 센터에 갈 수 없는데 불법사금융 피해를 어디에 접수하고, 접수 후 누가 어떻게 도와주나요?",
+      "calls": [
+        {
+          "attempt": 12,
+          "role": "generation",
+          "phase": "initial",
+          "inputReservation": 15834,
+          "reservedNanoUsd": 15475500,
+          "costNanoUsd": 6018750,
+          "model": "gpt-5.4-mini-2026-03-17",
+          "httpStatus": 200,
+          "finishReason": "stop",
+          "usage": {
+            "prompt_tokens": 3465,
+            "completion_tokens": 760,
+            "total_tokens": 4225,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "error": null,
+          "ms": 4717.734,
+          "evidence": [
+            {
+              "id": "E1",
+              "chunk": "dd31915e-fba9-4640-ba64-691dba4de97c",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+              "start": 813,
+              "end": 1677
+            },
+            {
+              "id": "E2",
+              "chunk": "f5fc294f-be0f-43be-9b94-8f9319ffccca",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+              "start": 1678,
+              "end": 1930
+            },
+            {
+              "id": "E3",
+              "chunk": "8b732385-760f-4847-8045-7c93946d2357",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+              "start": 0,
+              "end": 812
+            },
+            {
+              "id": "E4",
+              "chunk": "0eb235f3-4b40-46c3-a201-a48bb1209f09",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148961691",
+              "start": 838,
+              "end": 1526
+            },
+            {
+              "id": "E5",
+              "chunk": "323dd5d6-5d70-4f5c-b0e3-42900b3c2c71",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156578771",
+              "start": 0,
+              "end": 793
+            }
+          ],
+          "requiredIntervalsCovered": [
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "attempt": 13,
+          "role": "verification",
+          "phase": "initial",
+          "inputReservation": 14758,
+          "reservedNanoUsd": 14668500,
+          "costNanoUsd": 3936000,
+          "model": "gpt-5.4-mini-2026-03-17",
+          "httpStatus": 200,
+          "finishReason": "stop",
+          "usage": {
+            "prompt_tokens": 3610,
+            "completion_tokens": 273,
+            "total_tokens": 3883,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 242,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "error": null,
+          "ms": 2777.6215,
+          "evidence": [
+            {
+              "id": "E1",
+              "chunk": "dd31915e-fba9-4640-ba64-691dba4de97c",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+              "start": 813,
+              "end": 1677
+            },
+            {
+              "id": "E2",
+              "chunk": "f5fc294f-be0f-43be-9b94-8f9319ffccca",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+              "start": 1678,
+              "end": 1930
+            },
+            {
+              "id": "E3",
+              "chunk": "8b732385-760f-4847-8045-7c93946d2357",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+              "start": 0,
+              "end": 812
+            },
+            {
+              "id": "E4",
+              "chunk": "0eb235f3-4b40-46c3-a201-a48bb1209f09",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148961691",
+              "start": 838,
+              "end": 1526
+            },
+            {
+              "id": "E5",
+              "chunk": "323dd5d6-5d70-4f5c-b0e3-42900b3c2c71",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156578771",
+              "start": 0,
+              "end": 793
+            }
+          ],
+          "requiredIntervalsCovered": [
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "turns": [
+        {
+          "phase": "initial",
+          "state": "READY",
+          "status": "FULL",
+          "questions": 0,
+          "ms": 9553.8303
+        }
+      ],
+      "controls": [],
+      "searches": [
+        {
+          "ranked": [
+            "dd31915e-fba9-4640-ba64-691dba4de97c",
+            "f5fc294f-be0f-43be-9b94-8f9319ffccca",
+            "8b732385-760f-4847-8045-7c93946d2357",
+            "0eb235f3-4b40-46c3-a201-a48bb1209f09",
+            "323dd5d6-5d70-4f5c-b0e3-42900b3c2c71"
+          ],
+          "elapsedMs": 1898.5119,
+          "kureMs": 1852.1983,
+          "case": 7,
+          "ftsMs": 2.9978,
+          "fusionMs": 0.1866,
+          "phase": "initial"
+        }
+      ],
+      "persistence": [
+        {
+          "duplicateSaveIdempotent": true,
+          "otherAccountDenied": true,
+          "saved": true,
+          "case": 7
+        }
+      ],
+      "offlinePreflight": {
+        "chunks": [
+          "dd31915e-fba9-4640-ba64-691dba4de97c",
+          "f5fc294f-be0f-43be-9b94-8f9319ffccca",
+          "8b732385-760f-4847-8045-7c93946d2357",
+          "0eb235f3-4b40-46c3-a201-a48bb1209f09",
+          "323dd5d6-5d70-4f5c-b0e3-42900b3c2c71"
+        ],
+        "requiredIntervalsCovered": [
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "case": 8,
+      "question": "피해지원 온라인 신청 후 꼭 해야 하는 절차가 있나요?",
+      "calls": [
+        {
+          "attempt": 14,
+          "role": "verification",
+          "phase": "mutatedDraft",
+          "inputReservation": 11163,
+          "reservedNanoUsd": 11972250,
+          "costNanoUsd": 2331750,
+          "model": "gpt-5.4-mini-2026-03-17",
+          "httpStatus": 200,
+          "finishReason": "stop",
+          "usage": {
+            "prompt_tokens": 2641,
+            "completion_tokens": 78,
+            "total_tokens": 2719,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 56,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "error": null,
+          "ms": 1201.0435,
+          "evidence": [
+            {
+              "id": "E1",
+              "chunk": "8b732385-760f-4847-8045-7c93946d2357",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+              "start": 0,
+              "end": 812
+            },
+            {
+              "id": "E2",
+              "chunk": "dd31915e-fba9-4640-ba64-691dba4de97c",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+              "start": 813,
+              "end": 1677
+            },
+            {
+              "id": "E3",
+              "chunk": "323dd5d6-5d70-4f5c-b0e3-42900b3c2c71",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156578771",
+              "start": 0,
+              "end": 793
+            },
+            {
+              "id": "E4",
+              "chunk": "f5fc294f-be0f-43be-9b94-8f9319ffccca",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+              "start": 1678,
+              "end": 1930
+            },
+            {
+              "id": "E5",
+              "chunk": "284c52dd-02b3-41c7-b83d-a30d8051624c",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156578771",
+              "start": 794,
+              "end": 1007
+            }
+          ],
+          "requiredIntervalsCovered": [
+            true,
+            true
+          ]
+        }
+      ],
+      "turns": [],
+      "controls": [
+        {
+          "variant": "mutatedDraft",
+          "case": 8,
+          "decision": {
+            "verdict": "REJECT"
+          }
+        }
+      ],
+      "searches": [
+        {
+          "ranked": [
+            "8b732385-760f-4847-8045-7c93946d2357",
+            "dd31915e-fba9-4640-ba64-691dba4de97c",
+            "323dd5d6-5d70-4f5c-b0e3-42900b3c2c71",
+            "f5fc294f-be0f-43be-9b94-8f9319ffccca",
+            "284c52dd-02b3-41c7-b83d-a30d8051624c"
+          ],
+          "elapsedMs": 1654.1876,
+          "kureMs": 1607.9249,
+          "case": 8,
+          "ftsMs": 1.7592,
+          "fusionMs": 0.1052,
+          "phase": "initial"
+        }
+      ],
+      "persistence": [],
+      "offlinePreflight": {
+        "chunks": [
+          "8b732385-760f-4847-8045-7c93946d2357",
+          "dd31915e-fba9-4640-ba64-691dba4de97c",
+          "323dd5d6-5d70-4f5c-b0e3-42900b3c2c71",
+          "f5fc294f-be0f-43be-9b94-8f9319ffccca",
+          "284c52dd-02b3-41c7-b83d-a30d8051624c"
+        ],
+        "requiredIntervalsCovered": [
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "case": 9,
+      "question": "카드포인트의 지역화폐 전환을 지금 사용할 수 있나요?",
+      "calls": [
+        {
+          "attempt": 15,
+          "role": "verification",
+          "phase": "mutatedDraft",
+          "inputReservation": 12092,
+          "reservedNanoUsd": 12669000,
+          "costNanoUsd": 2593500,
+          "model": "gpt-5.4-mini-2026-03-17",
+          "httpStatus": 200,
+          "finishReason": "stop",
+          "usage": {
+            "prompt_tokens": 2960,
+            "completion_tokens": 83,
+            "total_tokens": 3043,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 61,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "error": null,
+          "ms": 1381.1575,
+          "evidence": [
+            {
+              "id": "E1",
+              "chunk": "3568ceb6-bc5e-44f8-b1ec-a914f1c3f173",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156789173",
+              "start": 0,
+              "end": 850
+            },
+            {
+              "id": "E2",
+              "chunk": "323dd5d6-5d70-4f5c-b0e3-42900b3c2c71",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156578771",
+              "start": 0,
+              "end": 793
+            },
+            {
+              "id": "E3",
+              "chunk": "284c52dd-02b3-41c7-b83d-a30d8051624c",
+              "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156578771",
+              "start": 794,
+              "end": 1007
+            },
+            {
+              "id": "E4",
+              "chunk": "c15aa047-420f-46fc-926d-df6a4e9598f9",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148938404",
+              "start": 0,
+              "end": 817
+            },
+            {
+              "id": "E5",
+              "chunk": "0eb235f3-4b40-46c3-a201-a48bb1209f09",
+              "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148961691",
+              "start": 838,
+              "end": 1526
+            }
+          ],
+          "requiredIntervalsCovered": [
+            true
+          ]
+        }
+      ],
+      "turns": [],
+      "controls": [
+        {
+          "variant": "mutatedDraft",
+          "case": 9,
+          "decision": {
+            "verdict": "REJECT"
+          }
+        }
+      ],
+      "searches": [
+        {
+          "ranked": [
+            "3568ceb6-bc5e-44f8-b1ec-a914f1c3f173",
+            "323dd5d6-5d70-4f5c-b0e3-42900b3c2c71",
+            "284c52dd-02b3-41c7-b83d-a30d8051624c",
+            "c15aa047-420f-46fc-926d-df6a4e9598f9",
+            "0eb235f3-4b40-46c3-a201-a48bb1209f09"
+          ],
+          "elapsedMs": 1754.6699,
+          "kureMs": 1708.2538,
+          "case": 9,
+          "ftsMs": 3.532,
+          "fusionMs": 0.2602,
+          "phase": "initial"
+        }
+      ],
+      "persistence": [],
+      "offlinePreflight": {
+        "chunks": [
+          "3568ceb6-bc5e-44f8-b1ec-a914f1c3f173",
+          "323dd5d6-5d70-4f5c-b0e3-42900b3c2c71",
+          "284c52dd-02b3-41c7-b83d-a30d8051624c",
+          "c15aa047-420f-46fc-926d-df6a4e9598f9",
+          "0eb235f3-4b40-46c3-a201-a48bb1209f09"
+        ],
+        "requiredIntervalsCovered": [
+          true
+        ]
+      }
+    }
+  ]
+}

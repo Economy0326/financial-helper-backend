@@ -25,7 +25,7 @@ def port():
         return sock.getsockname()[1]
 
 
-def verify(base, quality=None, guidance=None, consumer_preflight=False):
+def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_output=None):
     data = base / "pg"
     index = base / "indexes"
     user = "fixture_" + secrets.token_hex(8)
@@ -47,8 +47,23 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False):
                SPRING_DATASOURCE_URL=f"jdbc:postgresql://127.0.0.1:{dbport}/{name}")
     java_only = {}
     scenario = "com.financialhelper.retrieval.DocumentHybridScenario"
-    if consumer_preflight:
+    if consumer_preflight or paid_output:
         scenario = "com.financialhelper.retrieval.ConsumerRagPreflight"
+        if paid_output:
+            # One campaign may use this previously empty directory after local setup was interrupted.
+            # Both this entry claim and the Java dispatch claim survive a process or machine restart.
+            if paid_output.name != "consumer-paid-18000-run2":
+                raise ValueError("Unexpected campaign directory")
+            paid_output.mkdir(parents=True, exist_ok=True)
+            if any(paid_output.iterdir()) or (paid_output.parent / "consumer-paid-18000-v1.claimed").exists():
+                raise RuntimeError("Campaign has existing state")
+            for previous in paid_output.parent.glob("consumer-paid-18000*"):
+                if previous.is_dir() and (previous / "reservations.jsonl").exists():
+                    raise RuntimeError("Existing campaign reservation journal")
+            (paid_output / "runner.claimed").touch(exist_ok=False)
+            output = paid_output
+            scenario = "com.financialhelper.retrieval.ConsumerPaidCampaign"
+            java_only = {"CONSUMER_PROVIDER_KEY": os.environ["RAG_API_KEY"]}
         env["CONSUMER_EVALUATION_OUTPUT"] = str(output)
     elif guidance:
         env["VERIFY_DOCUMENT_RAG"] = "1"
@@ -118,9 +133,13 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False):
         fixtures=base/"fixtures"
         shutil.copytree(ROOT/"src/test/resources/document-chunks",fixtures/"document-chunks")
         cp=os.pathsep.join(map(str,[base/"BOOT-INF/classes",base/"BOOT-INF/lib/*",ROOT/"build/classes/java/test",fixtures]))
-        if consumer_preflight:
+        if consumer_preflight or paid_output:
+            cp=os.pathsep.join(map(str,[base/"BOOT-INF/classes",base/"BOOT-INF/lib/*",fixtures,ROOT/"build/classes/java/test"]))
+            sources = ["ConsumerRagPreflight"]
+            if paid_output:
+                sources += ["ConsumerPaidCampaign","ConsumerCampaignMeter","ConsumerMeterCheck"]
             sp.run(["javac", "-encoding", "UTF-8", "-cp", cp, "-d", str(fixtures),
-                    str(ROOT/"scripts/evaluation/ConsumerRagPreflight.java")], check=True, env=env)
+                    *(str(ROOT/"scripts/evaluation"/(s+".java")) for s in sources)], check=True, env=env)
         with (base/"runtime.log").open("wb") as rtlog, (base/"java.log").open("wb") as jlog:
             runtime=launch(rtlog)
             if quality and quality.get("QUALITY_PROTOCOL")=="5-D" and quality["QUALITY_MODE"]=="approved-synthetic":
@@ -134,8 +153,11 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False):
                 "--spring.jpa.hibernate.ddl-auto=validate","--app.guest-session.cookie.secure=true",
                 "--app.source-change.initial-delay-ms=86400000","--app.retrieval.kure.enabled=true",
                 f"--app.retrieval.kure.endpoint=http://127.0.0.1:{kport}","--app.law-open-api.enabled=false",
-                "--app.rag.enabled=false","--logging.level.root=WARN"],env=env | java_only,stdout=jlog,stderr=jlog)
-            deadline=time.monotonic()+(7200 if consumer_preflight else 1200)
+                *(["--app.rag.enabled=true","--app.rag.public-consultations-enabled=false",
+                   "--app.rag.endpoint=http://127.0.0.1:1","--app.rag.api-key=inert",
+                   "--app.rag.model=gpt-5.4-mini-2026-03-17"] if paid_output else ["--app.rag.enabled=false"]),
+                "--logging.level.root=WARN"],env=env | java_only,stdout=jlog,stderr=jlog)
+            deadline=time.monotonic()+(7200 if consumer_preflight or paid_output else 1200)
             while java.poll() is None:
                 if time.monotonic()>deadline: raise TimeoutError("native search scenario")
                 if (base/"restart").exists() and not (base/"restarted").exists():
@@ -158,7 +180,7 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False):
             raise RuntimeError("isolated document search failed")
         if (output/"trace.json").is_file():
             print("Synthetic evaluation trace:",output/"trace.json",flush=True)
-        if consumer_preflight:
+        if consumer_preflight or paid_output:
             print("Real-document offline preflight:", output/"preflight.json", flush=True)
         if quality:
             from document_quality import report
@@ -180,4 +202,5 @@ if __name__=="__main__":
         from document_quality import configure
         quality = configure(sys.argv[1:])
     with tempfile.TemporaryDirectory(prefix="fh-native-search-") as tmp:
-        verify(Path(tmp).resolve(),quality,consumer_preflight=sys.argv[1:]==["--consumer-preflight"])
+        paid = Path(os.environ["CONSUMER_CAMPAIGN_OUTPUT"]).resolve() if sys.argv[1:]==["--consumer-paid-18000"] else None
+        verify(Path(tmp).resolve(),quality,consumer_preflight=sys.argv[1:]==["--consumer-preflight"],paid_output=paid)

@@ -1,0 +1,140 @@
+package com.financialhelper.retrieval;
+
+import okhttp3.Interceptor;
+import okhttp3.Response;
+import okio.Buffer;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.io.IOException;
+import java.nio.file.*;
+import java.util.*;
+
+/** Single-threaded, one-shot study. Persist an attempt before giving OkHttp permission to send. */
+final class ConsumerCampaignMeter implements Interceptor {
+    static final String MODEL = "gpt-5.4-mini-2026-03-17";
+    static final String ENDPOINT = "https://api.openai.com/v1/chat/completions";
+    static final JsonMapper JSON = new JsonMapper();
+    final Path out;
+    final Thread owner = Thread.currentThread();
+    int question, caseLimit, caseCalls, generations, reviews;
+    String phase, original, stopped;
+    long confirmed, held;
+    final java.util.function.Consumer<JsonNode> verifyPassages;
+
+    ConsumerCampaignMeter(Path out, java.util.function.Consumer<JsonNode> verifyPassages) {
+        this.out = out;
+        this.verifyPassages = verifyPassages;
+    }
+
+    void record(String name,Object event) throws IOException {
+        Files.writeString(out.resolve(name+".jsonl"), JSON.writeValueAsString(event)+"\n",
+                StandardOpenOption.CREATE, StandardOpenOption.APPEND, StandardOpenOption.SYNC);
+    }
+
+    void stop(String why) throws IOException {
+        if (stopped==null) {
+            stopped=why;
+            record("stops",Map.of("case",question,"phase",phase,"reason",why,"confirmedNanoUsd",confirmed,"heldNanoUsd",held));
+        }
+    }
+
+    private void gate(boolean ok,String reason) throws IOException {
+        if (!ok) { stop(reason); throw new IOException(reason); }
+    }
+
+    @Override public Response intercept(Chain chain) throws IOException {
+        if (Thread.currentThread()!=owner || stopped!=null) throw new IOException("Campaign closed");
+        var request=chain.request();
+        var buffer=new Buffer();
+        Objects.requireNonNull(request.body()).writeTo(buffer);
+        byte[] bytes=buffer.readByteArray();
+        var wire=JSON.readTree(bytes);
+        boolean review="document_review".equals(wire.at("/response_format/json_schema/name").asString());
+        gate(ENDPOINT.equals(request.url().toString()) && MODEL.equals(wire.path("model").asString())
+                && wire.path("max_completion_tokens").asInt()==800 && wire.path("n").asInt()==1
+                && wire.at("/response_format/json_schema/strict").asBoolean() && !wire.path("store").asBoolean(false)
+                && (review ? "low".equals(wire.path("reasoning_effort").asString("")) : !wire.has("reasoning_effort")), "WIRE_CONFIG");
+        var input=JSON.readTree(wire.at("/messages/1/content").asString());
+        gate(original.equals(input.path("question").asString()) && input.has("draft")==review, "CASE_MISMATCH");
+        try {
+            if(review) com.financialhelper.consultation.ConsultationInputPrivacy.requireSafe(input.path("draft").toString());
+            verifyPassages.accept(input.path("passages"));
+        } catch(RuntimeException invalid) {
+            stop("EDITION_RIGHTS_OR_PRIVACY");
+            throw new IOException(stopped);
+        }
+        int bound=Math.addExact(bytes.length,128);
+        long reserve=bound*750L+800L*4500;
+        gate(bound<=18_000 && reserve<=17_100_000L, "REQUEST_RESERVATION");
+        gate(held==0 && confirmed+held+reserve<=159_300_000L, "CAMPAIGN_BUDGET");
+        gate(caseCalls<caseLimit && generations+reviews<18 && (review ? reviews<11 : generations<7), "CALL_LIMIT");
+        int n=generations+reviews+1;
+        var attempt=new LinkedHashMap<String,Object>();
+        attempt.put("attempt",n); attempt.put("case",question); attempt.put("phase",phase);
+        attempt.put("role",review?"verification":"generation"); attempt.put("inputReservation",bound);
+        attempt.put("reservedNanoUsd",reserve); attempt.put("priorConfirmedNanoUsd",confirmed);
+        Files.write(out.resolve("request-"+n+".json"),bytes,StandardOpenOption.CREATE_NEW);
+        record("reservations",attempt);
+        held=reserve;
+        if(review) reviews++; else generations++;
+        caseCalls++;
+        long start=System.nanoTime();
+        Response response=null;
+        try {
+            response=chain.proceed(request);
+            var log=new LinkedHashMap<String,Object>(attempt);
+            log.put("httpStatus",response.code());
+            var raw=response.peekBody(32_769).bytes();
+            var envelope=raw.length<=32_768 ? JSON.readTree(raw) : JSON.createObjectNode();
+            var usage=envelope.path("usage");
+            var inputTokens=usage.path("prompt_tokens"); var outputTokens=usage.path("completion_tokens");
+            var cached=usage.at("/prompt_tokens_details/cached_tokens");
+            var reasoning=usage.at("/completion_tokens_details/reasoning_tokens");
+            String model=envelope.path("model").asString("");
+            String tier=envelope.path("service_tier").asString("default");
+            boolean known=inputTokens.isInt() && inputTokens.asInt()>=0 && outputTokens.isInt() && outputTokens.asInt()>=0
+                    && cached.isInt() && cached.asInt()>=0 && cached.asInt()<=inputTokens.asInt()
+                    && MODEL.equals(model) && "default".equals(tier);
+            if (known) {
+                long cost=(inputTokens.asInt()-cached.asInt())*750L + cached.asInt()*75L + outputTokens.asInt()*4500L;
+                confirmed+=cost; held=0;
+                log.put("costNanoUsd",cost); log.put("usage",usage);
+            }
+            var choice=envelope.at("/choices/0");
+            String finish=choice.path("finish_reason").asString("");
+            log.put("serviceTier",tier);
+            log.put("model",model); log.put("finish",finish); log.put("latencyMs",(System.nanoTime()-start)/1e6);
+            log.put("reasoningTokens",reasoning.isInt()?reasoning.asInt():null);
+            log.put("heldNanoUsd",held);
+            String content=choice.at("/message/content").asString("");
+            if (!content.isEmpty()) Files.writeString(out.resolve("completion-"+n+".json"),content,StandardOpenOption.CREATE_NEW);
+            String reason=null;
+            if(!response.isSuccessful()) reason="HTTP_"+response.code();
+            else if(!MODEL.equals(model)) reason="RESPONSE_MODEL";
+            else if(!"default".equals(tier)) reason="RESPONSE_PRICING_TIER";
+            else if(!known) reason="UNKNOWN_USAGE";
+            else if(inputTokens.asInt()>bound || outputTokens.asInt()>800) reason="OBSERVED_RESERVATION_EXCEEDED";
+            else if(!finish.equals("stop")) reason="FINISH_"+finish;
+            else {
+                try {
+                    if(!DocumentReasoningStudy.matches(wire.at("/response_format/json_schema/schema"),RagChatTransport.parseDecision(content)))
+                        reason="STRUCTURED_OUTPUT";
+                } catch(RuntimeException malformed) { reason="STRUCTURED_OUTPUT"; }
+            }
+            log.put("stopReason",reason);
+            record("responses",log);
+            if(reason!=null) {
+                stop(reason);
+                if(response.isSuccessful() && finish.equals("stop")) throw new IOException(reason);
+            }
+            return response;
+        } catch(IOException | RuntimeException ex) {
+            if(response!=null) response.close();
+            record("transport-errors",Map.of("attempt",n,"case",question,"errorClass",ex.getClass().getSimpleName(),
+                    "latencyMs",(System.nanoTime()-start)/1e6,"heldNanoUsd",held));
+            stop("TRANSPORT_OR_ENVELOPE");
+            throw ex;
+        }
+    }
+}

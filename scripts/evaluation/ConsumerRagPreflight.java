@@ -32,12 +32,24 @@ public class ConsumerRagPreflight {
                     .header("X-XSRF-TOKEN",csrf).header("Content-Type","application/json")
                     .POST(HttpRequest.BodyPublishers.ofByteArray(JSON.writeValueAsBytes(body))).build();
             var response = HttpClient.newHttpClient().send(request,HttpResponse.BodyHandlers.ofByteArray());
-            check(response.statusCode()==200,"Admin registration HTTP " + response.statusCode());
+            if (response.statusCode()!=200) {
+                String code=JSON.readTree(response.body()).path("code").asString("");
+                throw new IllegalStateException("Admin registration HTTP "+response.statusCode()+" "+
+                        (code.matches("[A-Z_0-9]{1,80}")?code:"UNKNOWN_CODE"));
+            }
             return JSON.readTree(response.body());
         }
     }
 
     public static void main(String[] args) throws Exception {
+        run(args,(ctx,out) -> {});
+    }
+
+    interface AfterPreflight {
+        void run(org.springframework.context.ApplicationContext ctx, Path out) throws Exception;
+    }
+
+    static void run(String[] args, AfterPreflight next) throws Exception {
         DocumentHybridScenario.verifyIsolation();
         var out = Path.of(System.getenv("CONSUMER_EVALUATION_OUTPUT"));
         var assembly = JSON.readTree(Files.readAllBytes(DATA.resolve("consumer-initial-editions.json")));
@@ -65,6 +77,7 @@ public class ConsumerRagPreflight {
                 }
                 admin.post("source-review/managed-documents",req);
                 docs.put(url,doc);
+                Files.writeString(out.resolve("registered-urls.txt"),url+"\n", StandardOpenOption.CREATE,StandardOpenOption.APPEND);
                 System.out.println("VERIFIED registered " + url);
             }
             var generation = db.queryForObject("select active_id from document_search_pointer where singleton",UUID.class);
@@ -137,6 +150,7 @@ public class ConsumerRagPreflight {
             }
             Files.writeString(out.resolve("preflight.json"),JSON.writeValueAsString(preflight));
             System.out.println("VERIFIED isolated corpus, current rights and all preflight requests. External completions 0.");
+            next.run(ctx,out);
         }
     }
 }
