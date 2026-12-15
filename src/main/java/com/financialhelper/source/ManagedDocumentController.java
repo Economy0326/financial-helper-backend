@@ -7,7 +7,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1/source-review/managed-documents")
 class ManagedDocumentController {
-    record Registration(String url, Boolean rightsConfirmed, String basisUrl, String reason, OfficialDocumentAttachments.Selection attachment) {}
+    record Registration(String url, Boolean rightsConfirmed, String basisUrl, String reason, OfficialDocumentAttachments.Selection attachment, String reviewedBodySha256) {}
     record Revision(long revision) {}
     record Collect(long revision, DocumentChunkRegistrationService.Permission permission, OfficialDocumentAttachments.Selection attachment) {}
     record Page(List<ManagedDocumentService.Row> items,boolean hasNext) {}
@@ -15,9 +15,17 @@ class ManagedDocumentController {
     record PreviewRequest(String url,String attachmentUrl,Boolean inspectionConfirmed,String basisUrl,String reason) {}
     private final ManagedDocumentService documents;
     private final OfficialDocumentAttachments attachments;
-    ManagedDocumentController(ManagedDocumentService documents,OfficialDocumentAttachments attachments) {
+    private final PolicyNewsReview news;
+    ManagedDocumentController(ManagedDocumentService documents,OfficialDocumentAttachments attachments, PolicyNewsReview news) {
+        this.news=news;
         this.documents=documents;
         this.attachments=attachments;
+    }
+
+    @PostMapping("/policy-news/preview")
+    PolicyNewsReview.Preview newsPreview(@RequestBody PreviewRequest input) {
+        documents.checkRights(Boolean.TRUE.equals(input.inspectionConfirmed()), input.basisUrl(), input.reason());
+        return inspect(() -> news.preview(input.url()));
     }
 
     @PostMapping("/attachments")
@@ -45,7 +53,7 @@ class ManagedDocumentController {
         return new Page(rows.subList(0,Math.min(rows.size(),20)),rows.size()>20);
     }
     @PostMapping UUID register(@RequestBody Registration body) {
-        return documents.register(body.url(), Boolean.TRUE.equals(body.rightsConfirmed()), body.basisUrl(), body.reason(),body.attachment());
+        return documents.register(body.url(), Boolean.TRUE.equals(body.rightsConfirmed()), body.basisUrl(), body.reason(),body.attachment(),body.reviewedBodySha256());
     }
     @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
     @PostMapping("/{id}/collect") void collect(@PathVariable UUID id,@RequestBody Collect body) {

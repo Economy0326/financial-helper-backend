@@ -46,7 +46,11 @@ public class DocumentChunkRegistrationService {
     }
 
     public record Permission(String basisUrl, String reason, boolean storageAndExtractionApproved,
-                             boolean privacyReviewed, boolean thirdPartyReviewed) {}
+                             boolean privacyReviewed, boolean thirdPartyReviewed, String reviewedBodySha256) {
+        public Permission(String basisUrl, String reason, boolean approved, boolean privacy, boolean thirdParty) {
+            this(basisUrl, reason, approved, privacy, thirdParty, null);
+        }
+    }
     public record Result(UUID documentId, int version, SourceIngestionResult.Outcome outcome, int chunks) {}
 
     @Transactional(propagation = Propagation.NEVER)
@@ -79,8 +83,10 @@ public class DocumentChunkRegistrationService {
             throw conflict("SOURCE_TEXT_METADATA_REVIEW_REQUIRED");
         String title = input.title().strip();
         ConsultationInputPrivacy.requireSafe(title);
+        var uri = java.net.URI.create(source.canonicalUrl());
+        boolean news = syndicated && !KoreaPolicyNews.mobilePress(uri);
         // Check the registry and latest rights before extraction, then recheck under the write locks.
-        transaction.executeWithoutResult(status -> {
+        String priorScope = transaction.execute(status -> {
             guard.run();
             checkRegistry(source);
             var active=current(source.sourceRegistryId());
@@ -88,16 +94,29 @@ public class DocumentChunkRegistrationService {
                     select exists(select from source_text_registration where source_document_id=? and extraction_version=?)
                     """,Boolean.class,active.getId(),pdf==null ? DocumentHtmlText.VERSION : OfficialDocumentAttachments.POLICY)))
                 throw conflict("DOCUMENT_ATTACHMENT_REVIEW_REQUIRED");
+            if (news && !Objects.equals(expectedCurrentDocument, active == null ? null : active.getId()))
+                throw conflict("SOURCE_DOCUMENT_VERSION_CHANGED");
+            return news && active != null ? jdbc.queryForObject(
+                    "select reviewed_body_sha256 from source_text_registration where source_document_id=?",
+                    String.class, active.getId()) : null;
         });
+        String scope = null;
         DocumentHtmlText article;
         try {
             if (syndicated) {
                 if (input.publishedAt()==null || input.html().length()>2_000_000)
                     throw new IllegalArgumentException("Incomplete syndicated edition");
-                article=KoreaPolicyNews.reviewedText(org.jsoup.Jsoup.parse(input.html()),java.net.URI.create(source.canonicalUrl()));
+                var dom = org.jsoup.Jsoup.parse(input.html());
+                if (news && !dom.select(KoreaPolicyNews.BODY + " > div.imageWrap").isEmpty()) {
+                    scope = permission.reviewedBodySha256() == null ? priorScope : permission.reviewedBodySha256();
+                }
+                String reviewedBody = permission.reviewedBodySha256() == null ? scope : permission.reviewedBodySha256();
+                article=KoreaPolicyNews.reviewedText(dom,uri,reviewedBody);
             } else article = pdf==null ? DocumentHtmlText.extract(input.html()) : OfficialDocumentAttachments.blocks(pdf.text());
         }
         catch (IllegalArgumentException unsupported) { throw new UnsupportedStructure(unsupported); }
+        final String reviewedScope = scope;
+        boolean scopeChanged = !Objects.equals(priorScope, reviewedScope);
         byte[] bytes = article.text().getBytes(StandardCharsets.UTF_8);
         String hash = SourceHashing.sha256(bytes);
         var parsed = new SourceIngestionData.Parsed(source.canonicalUrl(), title, input.publishedAt(),
@@ -107,10 +126,10 @@ public class DocumentChunkRegistrationService {
             guard.run();
             checkRegistry(source);
             var previous=current(source.sourceRegistryId());
-            if ((previous==null || !hash.equals(previous.getContentSha256()))
+            if ((news || previous==null || !hash.equals(previous.getContentSha256()))
                     && !Objects.equals(expectedCurrentDocument, previous==null ? null : previous.getId()))
                 throw conflict("SOURCE_DOCUMENT_VERSION_CHANGED");
-            return previous!=null && hash.equals(previous.getContentSha256()) && sameAttachment(previous,pdf);
+            return previous!=null && hash.equals(previous.getContentSha256()) && !scopeChanged && sameAttachment(previous,pdf);
         });
         if (!unchanged && expectedCurrentDocument!=null) onChanged.run();
         var definitions = unchanged ? List.<SourceChunkData.Definition>of() : chunking.prepareHtml(title,article);
@@ -119,8 +138,8 @@ public class DocumentChunkRegistrationService {
             guard.run();
             checkRegistry(source);
             var previous = current(source.sourceRegistryId());
-            boolean same = previous != null && hash.equals(previous.getContentSha256()) && sameAttachment(previous,pdf);
-            if (!same && !Objects.equals(expectedCurrentDocument, previous == null ? null : previous.getId()))
+            boolean same = previous != null && hash.equals(previous.getContentSha256()) && !scopeChanged && sameAttachment(previous,pdf);
+            if ((news || !same) && !Objects.equals(expectedCurrentDocument, previous == null ? null : previous.getId()))
                 throw conflict("SOURCE_DOCUMENT_VERSION_CHANGED");
             if (same && (!title.equals(previous.getTitle()) || !Objects.equals(input.publishedAt(), previous.getPublishedAt())))
                 throw conflict("SOURCE_TEXT_METADATA_REVIEW_REQUIRED");
@@ -131,10 +150,10 @@ public class DocumentChunkRegistrationService {
                 var matches=jdbc.query("""
                         select d.title,d.content_sha256 from source_document d
                         join source_text_registration t on t.source_document_id=d.id
-                        where d.status='ACTIVE' and d.official_domain<>? and t.extraction_version=?
-                        and (d.content_sha256=? or d.published_at=?)
+                        where d.status='ACTIVE' and d.source_registry_id<>? and t.extraction_version=?
+                        and (d.content_sha256=? or (d.official_domain<>? and d.published_at=?))
                         """,(rs,n)->hash.equals(rs.getString(2)) || titleKey.equals(editionTitle(rs.getString(1))),
-                        source.officialDomain(),DocumentHtmlText.VERSION,hash,input.publishedAt());
+                        source.sourceRegistryId(),DocumentHtmlText.VERSION,hash,source.officialDomain(),input.publishedAt());
                 if (matches.contains(true))
                     throw conflict("DOCUMENT_SYNDICATED_DUPLICATE");
             }
@@ -146,7 +165,7 @@ public class DocumentChunkRegistrationService {
                         where t.attachment_sha256=? and d.status='ACTIVE' and d.source_registry_id<>?)
                         """,Boolean.class,identity,source.sourceRegistryId()))) throw conflict("DOCUMENT_ATTACHMENT_ALREADY_REGISTERED");
             }
-            var saved = writer.saveIfCurrent(source, parsed,previous!=null && !same && pdf!=null);
+            var saved = writer.saveIfCurrent(source, parsed,previous!=null && !same && (pdf!=null || scopeChanged));
             documents.flush();
             var document = documents.findBySourceRegistry_IdAndStatus(source.sourceRegistryId(), SourceDocumentStatus.ACTIVE)
                     .orElseThrow();
@@ -156,11 +175,11 @@ public class DocumentChunkRegistrationService {
                         approvedScopes, true, true, "ALLOWED", permission.reason(), null);
                 jdbc.update("""
                         INSERT INTO source_text_registration(source_document_id, submitted_html_sha256, extraction_selector,
-                            extraction_version, usage_review_id, document_version, stored_text_sha256, registered_by,attachment_url,attachment_sha256,syndicated_text_license)
-                        VALUES (?,?,?,?,?,?,?,?,?,?,?)
+                            extraction_version, usage_review_id, document_version, stored_text_sha256, registered_by,attachment_url,attachment_sha256,syndicated_text_license,reviewed_body_sha256)
+                        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
                         """, document.getId(), submittedHash, article.selector(), pdf==null ? DocumentHtmlText.VERSION : OfficialDocumentAttachments.POLICY, decision.id(),
                         document.getDocumentVersion(), hash, reviewer,pdf==null?null:pdf.selection().url(),pdf==null?null:pdf.selection().sha256(),
-                        syndicated ? "KOGL-1" : null);
+                        syndicated ? "KOGL-1" : null, reviewedScope);
                 onDecision.accept(decision.id());
             }
             for (var definition : definitions) chunks.saveIfAbsent(document, definition);

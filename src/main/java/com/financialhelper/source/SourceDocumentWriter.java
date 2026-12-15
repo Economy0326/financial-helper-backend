@@ -42,7 +42,7 @@ public class SourceDocumentWriter {
 
     @Transactional
     SourceIngestionResult saveIfCurrent(SourceIngestionData.Snapshot snapshot,SourceIngestionData.Parsed parsed,
-                                         boolean newAttachmentEdition) {
+                                         boolean forceNewEdition) {
 
         // Existing records remain readable; every new HTML write must contain text only.
         if (snapshot.acquisitionType() == SourceAcquisitionType.HTML) {
@@ -100,7 +100,7 @@ public class SourceDocumentWriter {
                         .orElse(null);
 
         if (
-                activeDocument != null && !newAttachmentEdition
+                activeDocument != null && !forceNewEdition
 
                         && activeDocument
                         .getContentSha256()

@@ -31,6 +31,42 @@ class KoreaPolicyNewsTest {
             assertThatThrownBy(() -> KoreaPolicyNews.reviewedText(Jsoup.parse(changed), MOBILE))
                     .isInstanceOfAny(IllegalArgumentException.class,SourceIngestionException.class);
     }
+    @Test void desktopEditionRequiresMatchingReviewAndUnambiguousFigure() {
+        var url=URI.create("https://www.korea.kr/news/policyNewsView.do?newsId=123456789");
+        var figure="<div class=imageWrap><figure><span class=imageSpan><img src='/photo.jpg' alt='장면'></span>"
+                +"<figcaption class=captions><b>장면</b></figcaption></figure></div>";
+        var page=PAGE.replace("/briefing/pressReleaseView.do",url.getPath())
+                .replace("class=law_copy_wrap","class=article_footer")
+                .replace("<div class=kogl>","<div class=kogl_wrap><div class=kogl>")
+                .replace("/images/common/","/images/v5/common/")
+                .replace("금융위원회</a>","금융위원회<i>부처별 뉴스 이동</i></a>")
+                .replaceAll("<p class=remark_briefing>.*?</p>",figure);
+        var dom=Jsoup.parse(page);
+        var digest=KoreaPolicyNews.bodyFingerprint(dom.selectFirst(KoreaPolicyNews.BODY),url);
+        assertThat(KoreaPolicyNews.reviewedText(dom,url,digest).text())
+                .isEqualTo("원문 문단의 조건과 예외를 포함한 충분한 길이의 설명입니다.");
+        for (var changed: java.util.List.of(page.replace("photo.jpg","new.jpg"), page.replace("원문 문단","다른 문단"),
+                page.replace("제1유형","제4유형"),page.replace("금융위원회<i>","다른기관<i>"),
+                page.replace("123456789","987654321"))) {
+            assertThatThrownBy(()->KoreaPolicyNews.reviewedText(Jsoup.parse(changed),url,digest))
+                    .isInstanceOfAny(IllegalArgumentException.class,SourceIngestionException.class);
+        }
+        assertThatThrownBy(()->KoreaPolicyNews.reviewedText(Jsoup.parse(page),url))
+                .isInstanceOf(SourceIngestionException.class);
+        var ambiguous=Jsoup.parse(page.replace("<b>장면</b>","<b>도표에만 있는 절차</b>"));
+        var approved=KoreaPolicyNews.bodyFingerprint(ambiguous.selectFirst(KoreaPolicyNews.BODY),url);
+        assertThatThrownBy(()->KoreaPolicyNews.reviewedText(ambiguous,url,approved))
+                .isInstanceOf(SourceIngestionException.class);
+        assertThatThrownBy(()->KoreaPolicyNews.reviewedText(Jsoup.parse(page.replace(figure,"")),url,digest))
+                .isInstanceOf(SourceIngestionException.class);
+        var referenced=Jsoup.parse(page.replace("src='/photo.jpg'","usemap='#steps' src='/photo.jpg'"));
+        var mapDigest=KoreaPolicyNews.bodyFingerprint(referenced.selectFirst(KoreaPolicyNews.BODY),url);
+        assertThatThrownBy(()->KoreaPolicyNews.reviewedText(referenced,url,mapDigest))
+                .isInstanceOf(SourceIngestionException.class);
+        assertThat(KoreaPolicyNews.reviewedText(Jsoup.parse(page.replace(figure,"")),url).text())
+                .contains("조건과 예외");
+    }
+
     @Test void onlyExactPolicyNewsHostPathAndQueryAreAllowed() {
         assertThat(KoreaPolicyNews.allowed(URI.create("https://www.korea.kr/news/policyNewsView.do?newsId=148960978"))).isTrue();
         for (String url : new String[]{"https://other.korea.kr/news/policyNewsView.do?newsId=148960978",

@@ -90,12 +90,17 @@ public class ManagedDocumentService {
     }
 
     public UUID register(String url, boolean rightsConfirmed, String basisUrl, String reason, OfficialDocumentAttachments.Selection attachment) {
+        return register(url, rightsConfirmed, basisUrl, reason, attachment, null);
+    }
+
+    UUID register(String url, boolean rightsConfirmed, String basisUrl, String reason,
+                  OfficialDocumentAttachments.Selection attachment, String reviewedBodySha256) {
         checkRights(rightsConfirmed,basisUrl,reason);
         var pending=tx.execute(t -> {
             java.net.URI submitted;
             try { submitted=java.net.URI.create(url); }
             catch (IllegalArgumentException | NullPointerException invalid) { throw problem("DOCUMENT_BOARD_URL_REQUIRED"); }
-            boolean syndicated=KoreaPolicyNews.allowed(submitted) && KoreaPolicyNews.mobilePress(submitted);
+            boolean syndicated=KoreaPolicyNews.allowed(submitted);
             if (syndicated && attachment!=null) throw OfficialDocumentAttachments.invalid();
             var candidate=fetcher.registerCandidate(syndicated ? "korea.kr" : "fsc.go.kr",url);
             var uri=java.net.URI.create(candidate.officialUrl());
@@ -118,7 +123,7 @@ public class ManagedDocumentService {
                 throw problem("DOCUMENT_ALREADY_MANAGED");
             return row;
         });
-        var permission=new DocumentChunkRegistrationService.Permission(basisUrl,reason,true,true,true);
+        var permission=new DocumentChunkRegistrationService.Permission(basisUrl,reason,true,true,true,reviewedBodySha256);
         collect(pending.id(),pending.revision(),permission,Collection.REGISTER,attachment);
         return pending.id();
     }
