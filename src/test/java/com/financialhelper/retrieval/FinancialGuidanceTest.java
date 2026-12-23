@@ -84,6 +84,29 @@ class FinancialGuidanceTest {
         peer.calls(2);
     }
 
+    @Test void separatedSourceRangesAreResolvedIndividuallyAndCannotBeJoinedIntoOneQuote() {
+        String first = "기본 한도는";
+        String second = "절차 순서는 정하지 않습니다.";
+        var draft = full("안내된 한도와 절차를 확인합니다.");
+        var block = (ObjectNode) draft.at("/blocks/0");
+        block.set("citations", JSON.valueToTree(List.of(
+                Map.of("id", "E1", "quote", first), Map.of("id", "E1", "quote", second))));
+        var offered = Map.of("E1", source);
+        var citations = FinancialGuidance.parse(draft, offered, true, JSON)
+                .guide().blocks().getFirst().get("citations");
+        assertThat(citations.size()).isEqualTo(2);
+        for (int i = 0; i < citations.size(); i++) {
+            var citation = citations.get(i);
+            String quote = List.of(first, second).get(i);
+            assertThat(citation.get("chunkId").asString()).isEqualTo(passage.chunkId().toString());
+            assertThat(citation.get("quote").asString()).isEqualTo(quote);
+            assertThat(citation.get("start").asInt()).isEqualTo(SOURCE.indexOf(quote));
+            assertThat(citation.get("end").asInt()).isEqualTo(SOURCE.indexOf(quote) + quote.length());
+        }
+        block.set("citations", JSON.valueToTree(List.of(Map.of("id", "E1", "quote", first + " … " + second))));
+        assertThatIllegalArgumentException().isThrownBy(() -> FinancialGuidance.parse(draft, offered, true, JSON));
+    }
+
     @Test void repeatedCitationNeedsEnoughContinuousContextForOneUtf16Location() {
         String text = "📄 안내 시작 / 참고 문장 / 안내 종료 / 참고 문장";
         var span = new DocumentRagEvidence.Span(27,text);
