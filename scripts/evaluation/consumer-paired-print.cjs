@@ -33,6 +33,7 @@ async function main() {
           const target = new URL(req.url()).pathname.slice(7);
           calls.push(req.method()+" "+target);
           if (target==="/session") return route.fulfill({headers,json:{authenticated:true,provider:"NAVER",accountId:"00000000-0000-4000-8000-000000000001"}});
+          if (target==="/source-review/managed-documents/access" && req.method()==="GET") return route.fulfill({headers,json:false});
           if (target===endpoint && req.method()==="GET") return route.fulfill({headers,json:report});
           return route.fulfill({status:403,headers});
         });
@@ -45,7 +46,7 @@ async function main() {
         await page.waitForFunction(() => Boolean(window.__printBody));
         assert((await page.evaluate(() => window.__printBody)).includes(report.summary.question));
         assert.deepEqual(calls.slice(before),["GET "+endpoint]);
-        assert(calls.every(c => c==="GET /session" || c==="GET "+endpoint));
+        assert(calls.every(c => c==="GET /session" || c==="GET /source-review/managed-documents/access" || c==="GET "+endpoint));
         results.push({file,printInvocations:1,savedReportReadsOnPrint:1,modelRequests:0});
       } finally { await ctx.close(); }
     }

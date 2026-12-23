@@ -49,7 +49,8 @@ def run(frontend, frozen, results, queue=None, print_saved=False):
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
-    for name in ("frontend","frozen","results","queue"):
+    for name in ("frontend","frozen","results"):
         parser.add_argument(name,type=lambda v:Path(v).resolve())
+    parser.add_argument("queue",nargs="?",type=lambda v:Path(v).resolve())
     parser.add_argument("--print-saved", action="store_true")
     run(**vars(parser.parse_args()))

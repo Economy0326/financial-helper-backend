@@ -16,6 +16,10 @@ def load(path):
     return json.loads(path.read_bytes())
 
 
+def covered(member, span):
+    return member["url"].endswith("="+span[0]) and member["start"]<=span[1]<span[2]<=member["end"]
+
+
 def rows(folder, name):
     path = folder / (name + ".jsonl")
     return [json.loads(line) for line in path.read_bytes().splitlines()] if path.exists() else []
@@ -104,6 +108,8 @@ def summarize(folder):
     assert len(by_body) == len(by_chunk) == 45
     question = {c["id"]: c for c in cases()}
     protocol = read("consumer-natural-protocol")
+    editions = read("consumer-initial-editions")
+    by_url = {e["url"]:e for e in editions["editions"]}
     freeze = read("consumer-natural-freeze")
     planned = [dict(id=i, arm=a) for i in protocol["paidRepresentative"] + protocol["paidDiagnostic"]
                for a in ("KURE", "RRF")] + [dict(id="A2", arm="review-control")]
@@ -112,6 +118,8 @@ def summarize(folder):
     views = rows(folder, "turns")
     attempts = rows(folder, "reservations")
     responses = {r["attempt"]: r for r in rows(folder, "responses")}
+    preparation_ms = []
+    between_calls_ms = []
     tok = Counter()
     confirmed = held = gen = review = 0
     calls = []
@@ -150,6 +158,15 @@ def summarize(folder):
             if t is not None:
                 tok.update(reasoning=t)
         refs, coverage = identify_evidence(data, by_body, c["required"])
+        if "meterEnteredNs" in r and stage!="review":
+            search=next((s for s in searches if s["case"]==r["case"] and s["phase"]==r["phase"]),None)
+            if search and "finishedNs" in search:
+                preparation_ms.append((r["meterEnteredNs"]-search["finishedNs"])/1e6)
+        if stage=="review" and n>1 and "meterEnteredNs" in r:
+            previous=responses.get(n-1,{})
+            if (previous.get("role")=="generation" and previous.get("case")==r["case"]
+                    and previous.get("phase")==r["phase"] and "providerReturnedNs" in previous):
+                between_calls_ms.append((r["meterEnteredNs"]-previous["providerReturnedNs"])/1e6)
         calls.append(dict(attempt=n, **case, phase=r["phase"], role=r["role"], inputReservation=r["inputReservation"],
                           reservedNanoUsd=r["reservedNanoUsd"], confirmedNanoUsd=cost, usage=usage,
                           finish=resp.get("finish"), http=resp.get("httpStatus"), providerMs=resp.get("latencyMs"),
@@ -161,8 +178,6 @@ def summarize(folder):
     summary=[]
     for i,case in enumerate(planned,1):
         c=question[case["id"]]
-        def covered(m, span):
-            return m["url"].endswith("="+span[0]) and m["start"]<=span[1]<span[2]<=m["end"]
         exposed=[]
         for p in public:
             if p["case"]!=i:
@@ -170,6 +185,10 @@ def summarize(folder):
             assert p["id"]==case["id"] and p["arm"]==case["arm"] and p["before"]==p["after"]
             visible=[]
             for h in p["hits"]:
+                doc=h["document"]
+                edition=by_url[doc["url"]]
+                assert doc["title"]==edition["title"] and doc["published"]==edition["published"]
+                assert doc["organization"]==editions["provider"]
                 for e in h["excerpts"]:
                     digest=hashlib.sha256(e.encode()).hexdigest()
                     members=[m for m in by_chunk.values() if m["url"]==h["document"]["url"] and m["bodySha256"]==digest]
@@ -191,17 +210,57 @@ def summarize(folder):
         summary.append(dict(**case,group=c["group"],required=c["required"],public=exposed,search=search,turns=turns,
                             saved=(folder/f"saved-{i}.json").exists()))
     times={}
+    retrieval={}
     for arm in ("KURE","RRF"):
         subset=[s for s in summary if s["arm"]==arm]
+        grounded=[s for s in subset if s["required"] and s["search"]]
+        first=[]
+        recalls=[]
+        ranks=[]
+        for item in grounded:
+            positions=item["search"][0]["requiredRanks"]["ranked"]
+            first.append(min((rank for rank in positions if rank), default=0))
+            ranks.append(positions)
+            related={m["chunk"] for m in by_chunk.values() if any(covered(m,span) for span in item["required"])}
+            recalls.append(len(related.intersection(item["search"][0]["ranked"]))/len(related))
+        if grounded:
+            retrieval[arm]=dict(grounded=len(grounded),hitAt5=mean(bool(v) for v in first),
+                    macroChunkRecallAt5=mean(recalls),mrrAt5=mean(1/v if v else 0 for v in first),
+                    complete=sum(all(rr) for rr in ranks),required=sum(map(len,ranks)),
+                    recovered=sum(bool(rank) for rr in ranks for rank in rr))
         times[arm]={"publicApiMs":timing([p["apiMs"] for s in subset for p in s["public"]])}
         for phase in ("initial","followup"):
             times[arm][phase+"SearchMs"]=timing([p["elapsedMs"] for s in subset for p in s["search"] if p["phase"]==phase])
             times[arm][phase+"TurnMs"]=timing([p["elapsedMs"] for s in subset for p in s["turns"] if p["phase"]==phase])
     for role in ("generation","verification"):
         times[role]=timing([r["providerMs"] for r in calls if r["role"]==role and r["providerMs"] is not None])
+        times["initial/"+role]=timing([r["providerMs"] for r in calls if r["role"]==role
+                                       and r["phase"]=="initial" and r["providerMs"] is not None])
+    times["searchEndToGenerationReservationMs"]=timing(preparation_ms)
+    times["generationResponseToReviewReservationMs"]=timing(between_calls_ms)
+    costs=Counter()
+    for r in calls:
+        if r["confirmedNanoUsd"] is not None:
+            group="diagnostic" if r["arm"]=="review-control" else r["phase"]
+            costs[group+"/"+r["role"]] += r["confirmedNanoUsd"]
+    if (folder/"blind-scores.json").exists():
+        decoded=load(folder/"blind-attempt-map.json")
+        grades=load(folder/"blind-scores.json")
+        assert grades.keys()==decoded.keys()
+        for label,(grade,reason,note) in grades.items():
+            call=calls[decoded[label]-1]
+            assert call["role"]=="generation"
+            call["draftAssessment"]=dict(grade=grade,issues=reason.split(";"),note=note)
+    for call in calls:
+        output=folder/f"completion-{call['attempt']}.json"
+        if output.exists() and call["finish"]=="stop":
+            result=load(output)["result"]
+            call["decision"]=result.get("verdict",result.get("status"))
+    printed=load(folder/"browser-print.json") if (folder/"browser-print.json").exists() else []
     return dict(model=freeze["model"],generation=s["generation"],memberCount=len(by_chunk),summary=s,
                 tokens=dict(tok),conservativeNanoUsd=confirmed+held,blockedReservations=rows(folder,"blocked-reservations"),
-                times=times,controls=rows(folder,"controls"),cases=summary,calls=calls)
+                confirmedNanoUsdByPhaseAndRole=dict(costs),times=times,controls=rows(folder,"controls"),
+                retrieval=retrieval,browserPrint=printed,cases=summary,calls=calls)
 
 
 if __name__=="__main__":
