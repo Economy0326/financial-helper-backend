@@ -10,7 +10,11 @@ final class ConsumerResumeTimeout {
     }
 
     static boolean restored(java.nio.file.Path out) {
-        return out.getParent().getFileName().toString().equals("consumer-generation-final");
+        return closeout(out) || out.getParent().getFileName().toString().equals("consumer-generation-final");
+    }
+
+    static boolean closeout(java.nio.file.Path out) {
+        return out.getParent().getFileName().toString().equals("consumer-generation-closeout");
     }
 
     static boolean resumed(java.nio.file.Path out) {

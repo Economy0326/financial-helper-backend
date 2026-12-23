@@ -82,7 +82,7 @@ public final class ConsumerPairedCampaign {
         require(api(session,null).equals(view),"Readback mismatch");
         if(view.path("state").asString().equals("CHOOSING")) {
             var choices=new ArrayList<Map<String,String>>();
-            if(id.equals(meter.variant==null?"C1":"G05")) {
+            if(id.equals(meter.variant==null || ConsumerResumeTimeout.closeout(campaign.out)?"C1":"G05")) {
                 Path pending=campaign.out.resolve("choices-"+arm+".json");
                 Files.writeString(pending,view.path("questions").toString(),StandardOpenOption.CREATE_NEW);
                 Path choice=campaign.out.resolve("selection-"+arm+".json");

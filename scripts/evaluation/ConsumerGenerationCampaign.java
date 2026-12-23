@@ -71,6 +71,18 @@ public class ConsumerGenerationCampaign {
         try {
             for(var c:cases.entrySet()) {
                 m.item=c.getKey();
+                if (ConsumerResumeTimeout.closeout(out) && m.item.equals("C1")) {
+                    for (var source : List.of("actualError","actualNormal")) {
+                        m.arm=source.equals("actualError")?"A":"B";
+                        m.question++; m.caseCalls=0; m.caseLimit=1;
+                        m.original=read(out.resolve("control-"+source+".json")).path("question").asString();
+                        run.campaign.replayFrozenControls(List.of(source));
+                        if (m.stopped!=null) return;
+                    }
+                    m.item="A2"; m.arm="B"; run.controls();
+                    if (m.stopped!=null) return;
+                    m.item=c.getKey();
+                }
                 for(int j=0;j<3;j++) {
                     m.arm=List.of("A","B","C").get((ordinal+j)%3);
                     if(attempted.contains(m.item+"/"+m.arm)) continue;
@@ -92,7 +104,7 @@ public class ConsumerGenerationCampaign {
                 }
                 ordinal++;
             }
-            m.item="A2"; m.arm="B"; run.controls();
+            if (!ConsumerResumeTimeout.closeout(out)) { m.item="A2"; m.arm="B"; run.controls(); }
         } finally {
             Files.writeString(out.resolve("campaign-summary.json"),JSON.writeValueAsString(Map.of(
                     "generation",run.campaign.generation,"generations",m.generations,"reviews",m.reviews,

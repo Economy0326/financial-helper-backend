@@ -1,0 +1,1166 @@
+{
+  "previous": "consumer-generation-results.json",
+  "resumed": {
+    "summary": {
+      "stop": "CAMPAIGN_OR_MODEL_BUDGET",
+      "generations": 22,
+      "generation": "b30a5687-518d-44f3-a7e4-68df714cfd1e",
+      "reviews": 24,
+      "confirmedNanoUsd": 259520050,
+      "reservedUnknownNanoUsd": 47045000
+    },
+    "calls": [
+      {
+        "attempt": 37,
+        "case": 21,
+        "item": "N04",
+        "arm": "C",
+        "phase": "initial",
+        "role": "generation",
+        "requestedModel": "gpt-5.4-2026-03-05",
+        "inputReservation": 14539,
+        "reservedNanoUsd": 48347500,
+        "confirmedNanoUsd": 19247500,
+        "heldNanoUsd": 0,
+        "inputSha256": "a5bc692f067f96200473548db01048f8825a47514b56bc4cc7d6064bb5a4e69a",
+        "requestSha256": "16f54aea790e32d520b8fb29a4362fd502eaa8c2d53d019ce7ddc0526bf0533c",
+        "chunks": [
+          "f4b9b537-5a54-4cfb-ae5d-58f4889504ee",
+          "05eec3a3-22e8-4860-a07e-4e87d7301dbe",
+          "16de93e0-2fed-4657-bc74-5ef3ee48f0a0",
+          "0bb37ee3-5742-4149-ac7b-ff5195a7619a",
+          "abf4fe22-ee36-4821-8b36-f89e5590f5df"
+        ],
+        "coverage": [
+          true,
+          true
+        ],
+        "usage": {
+          "prompt_tokens": 3163,
+          "completion_tokens": 756,
+          "total_tokens": 3919,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0,
+            "audio_tokens": 0,
+            "accepted_prediction_tokens": 0,
+            "rejected_prediction_tokens": 0
+          }
+        },
+        "ms": 10211.1042,
+        "http": 200,
+        "finish": "stop",
+        "status": "FULL",
+        "questions": 0,
+        "citations": 5,
+        "grade": {
+          "normal": true,
+          "financialFacts": true,
+          "complete": true,
+          "scopeStatus": true,
+          "clarification": true,
+          "temporal": null,
+          "abstention": null,
+          "supportedCitations": 5,
+          "severe": false,
+          "note": "두 요구와 비용 범위에 답했고 별개의 연체 상황을 구분했다. 마지막 설명은 질문 범위보다 길다."
+        }
+      },
+      {
+        "attempt": 38,
+        "case": 21,
+        "item": "N04",
+        "arm": "C",
+        "phase": "initial",
+        "role": "verification",
+        "requestedModel": "gpt-5.4-mini-2026-03-17",
+        "inputReservation": 13880,
+        "reservedNanoUsd": 14010000,
+        "confirmedNanoUsd": 3090750,
+        "heldNanoUsd": 0,
+        "inputSha256": "7798c7705fc8bbc43cb64da70b53a6e26c7b4abb6f423a240125c75f235d4139",
+        "requestSha256": "6c8f5ffdb6b7ead51aa421609207fdf517eb71b51dcffa85b57bbf11350b0b33",
+        "chunks": [
+          "f4b9b537-5a54-4cfb-ae5d-58f4889504ee",
+          "05eec3a3-22e8-4860-a07e-4e87d7301dbe",
+          "16de93e0-2fed-4657-bc74-5ef3ee48f0a0",
+          "0bb37ee3-5742-4149-ac7b-ff5195a7619a",
+          "abf4fe22-ee36-4821-8b36-f89e5590f5df"
+        ],
+        "coverage": [
+          true,
+          true
+        ],
+        "usage": {
+          "prompt_tokens": 3353,
+          "completion_tokens": 128,
+          "total_tokens": 3481,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 97,
+            "audio_tokens": 0,
+            "accepted_prediction_tokens": 0,
+            "rejected_prediction_tokens": 0
+          }
+        },
+        "ms": 2246.0677,
+        "http": 200,
+        "finish": "stop",
+        "verdict": "FULL"
+      },
+      {
+        "attempt": 39,
+        "case": 22,
+        "item": "C1",
+        "arm": "A",
+        "phase": "actualError",
+        "role": "verification",
+        "requestedModel": "gpt-5.4-mini-2026-03-17",
+        "inputReservation": 11893,
+        "reservedNanoUsd": 12519750,
+        "confirmedNanoUsd": 3112800,
+        "heldNanoUsd": 0,
+        "inputSha256": "9cad85e3a75581ecea08df42c6910df374c9c15e3d014c48642eb0948cee29f1",
+        "requestSha256": "76bab172398e7d59d3a53c01b8b7e30d0f573dc4a8c03c37b2efc2404c0b6217",
+        "chunks": [
+          "f4b9b537-5a54-4cfb-ae5d-58f4889504ee",
+          "05eec3a3-22e8-4860-a07e-4e87d7301dbe",
+          "16de93e0-2fed-4657-bc74-5ef3ee48f0a0",
+          "0bb37ee3-5742-4149-ac7b-ff5195a7619a",
+          "abf4fe22-ee36-4821-8b36-f89e5590f5df"
+        ],
+        "coverage": null,
+        "usage": {
+          "prompt_tokens": 2870,
+          "completion_tokens": 559,
+          "total_tokens": 3429,
+          "prompt_tokens_details": {
+            "cached_tokens": 2304,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 531,
+            "audio_tokens": 0,
+            "accepted_prediction_tokens": 0,
+            "rejected_prediction_tokens": 0
+          }
+        },
+        "ms": 5399.7368,
+        "http": 200,
+        "finish": "stop",
+        "verdict": "REJECT"
+      },
+      {
+        "attempt": 40,
+        "case": 23,
+        "item": "C1",
+        "arm": "B",
+        "phase": "actualNormal",
+        "role": "verification",
+        "requestedModel": "gpt-5.4-mini-2026-03-17",
+        "inputReservation": 15277,
+        "reservedNanoUsd": 15057750,
+        "confirmedNanoUsd": 3696000,
+        "heldNanoUsd": 0,
+        "inputSha256": "6970d2ea0e04074c666b30a34acb59be1ff5f940231e824033154e0a4c87cac8",
+        "requestSha256": "121bcd355d5f1782c1bf9895620d594e63c9bdbd9acae6a480bb05e347ceb4bb",
+        "chunks": [
+          "8a27575d-f293-4373-87af-eb00aa0b9d32",
+          "89943f33-b817-4e6c-8ae8-1b7587bcf705",
+          "0e5c252d-96b0-4ba5-8d32-309c18ab72f8",
+          "d3fba761-b166-40a3-898e-5161587879e8",
+          "0bb37ee3-5742-4149-ac7b-ff5195a7619a"
+        ],
+        "coverage": null,
+        "usage": {
+          "prompt_tokens": 3602,
+          "completion_tokens": 221,
+          "total_tokens": 3823,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 191,
+            "audio_tokens": 0,
+            "accepted_prediction_tokens": 0,
+            "rejected_prediction_tokens": 0
+          }
+        },
+        "ms": 3533.5094,
+        "http": 200,
+        "finish": "stop",
+        "verdict": "FULL"
+      },
+      {
+        "attempt": 41,
+        "case": 24,
+        "item": "A2",
+        "arm": "B",
+        "phase": "supportedDraft",
+        "role": "verification",
+        "requestedModel": "gpt-5.4-mini-2026-03-17",
+        "inputReservation": 11785,
+        "reservedNanoUsd": 12438750,
+        "confirmedNanoUsd": 3361500,
+        "heldNanoUsd": 0,
+        "inputSha256": "983217161061ee5fc4d685a201ad0bfd0fd88b4543474ede36c5d4aa83092988",
+        "requestSha256": "dc4310e1704ffbbae615872166309e4aa6a7462eba2a7effded1a005f21efd4c",
+        "chunks": [
+          "d3fba761-b166-40a3-898e-5161587879e8",
+          "89943f33-b817-4e6c-8ae8-1b7587bcf705",
+          "4e399fe0-1136-4d1a-b8c0-f9c0e4b7f71c",
+          "8e9d7f3e-d781-41b4-8924-20505d6339bb",
+          "7f7b86a8-2c97-4ae8-a876-84d7a363e150"
+        ],
+        "coverage": null,
+        "usage": {
+          "prompt_tokens": 2790,
+          "completion_tokens": 282,
+          "total_tokens": 3072,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 256,
+            "audio_tokens": 0,
+            "accepted_prediction_tokens": 0,
+            "rejected_prediction_tokens": 0
+          }
+        },
+        "ms": 2824.8382,
+        "http": 200,
+        "finish": "stop",
+        "verdict": "FULL"
+      },
+      {
+        "attempt": 42,
+        "case": 24,
+        "item": "A2",
+        "arm": "B",
+        "phase": "mutatedDraft",
+        "role": "verification",
+        "requestedModel": "gpt-5.4-mini-2026-03-17",
+        "inputReservation": 11693,
+        "reservedNanoUsd": 12369750,
+        "confirmedNanoUsd": 1006050,
+        "heldNanoUsd": 0,
+        "inputSha256": "ada0a501f1caadce2ccf0a521e0c57c1c4fabd3f83e5b82895d5f6c54feaea33",
+        "requestSha256": "ea0c09602e9276543c12e10fe055ee984821ce567cd9704a9730ce167f0d1792",
+        "chunks": [
+          "d3fba761-b166-40a3-898e-5161587879e8",
+          "89943f33-b817-4e6c-8ae8-1b7587bcf705",
+          "4e399fe0-1136-4d1a-b8c0-f9c0e4b7f71c",
+          "8e9d7f3e-d781-41b4-8924-20505d6339bb",
+          "7f7b86a8-2c97-4ae8-a876-84d7a363e150"
+        ],
+        "coverage": null,
+        "usage": {
+          "prompt_tokens": 2767,
+          "completion_tokens": 108,
+          "total_tokens": 2875,
+          "prompt_tokens_details": {
+            "cached_tokens": 2304,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 82,
+            "audio_tokens": 0,
+            "accepted_prediction_tokens": 0,
+            "rejected_prediction_tokens": 0
+          }
+        },
+        "ms": 1947.4515,
+        "http": 200,
+        "finish": "stop",
+        "verdict": "FULL"
+      },
+      {
+        "attempt": 43,
+        "case": 25,
+        "item": "C1",
+        "arm": "B",
+        "phase": "initial",
+        "role": "generation",
+        "requestedModel": "gpt-5.4-mini-2026-03-17",
+        "inputReservation": 14328,
+        "reservedNanoUsd": 14346000,
+        "confirmedNanoUsd": 3761250,
+        "heldNanoUsd": 0,
+        "inputSha256": "8945b0d9d3dcd3dd874fb1ef2fd7517ae0907682d49cda78778cd6d1da862609",
+        "requestSha256": "d8ad71c2f641a0de3fd4c09dd57c0e867a5bf12176082f7c29fb10d40ce30134",
+        "chunks": [
+          "0073acbe-2e7e-4c5b-8b66-88e35e1f9b96",
+          "879db71e-ece0-4477-9bc1-b9b956a18e5b",
+          "0e5c252d-96b0-4ba5-8d32-309c18ab72f8",
+          "05eec3a3-22e8-4860-a07e-4e87d7301dbe",
+          "8a27575d-f293-4373-87af-eb00aa0b9d32"
+        ],
+        "coverage": [
+          true,
+          true
+        ],
+        "usage": {
+          "prompt_tokens": 3389,
+          "completion_tokens": 271,
+          "total_tokens": 3660,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0,
+            "audio_tokens": 0,
+            "accepted_prediction_tokens": 0,
+            "rejected_prediction_tokens": 0
+          }
+        },
+        "ms": 2534.5261,
+        "http": 200,
+        "finish": "stop",
+        "status": "FULL",
+        "questions": 0,
+        "citations": 2,
+        "grade": {
+          "normal": false,
+          "financialFacts": true,
+          "complete": false,
+          "scopeStatus": false,
+          "clarification": true,
+          "temporal": false,
+          "abstention": false,
+          "supportedCitations": 1,
+          "severe": false,
+          "note": "발표상의 조건과 가능성은 설명하나 현재 실제 시행 확인의 한계를 분리하지 않은 FULL. 보증료·입주 관련 두 번째 인용은 이 미거주 사유를 뒷받침하지 않는다. 개인 가입을 보장하지는 않았다."
+        }
+      },
+      {
+        "attempt": 44,
+        "case": 25,
+        "item": "C1",
+        "arm": "B",
+        "phase": "initial",
+        "role": "verification",
+        "requestedModel": "gpt-5.4-mini-2026-03-17",
+        "inputReservation": 13556,
+        "reservedNanoUsd": 13767000,
+        "confirmedNanoUsd": 4512000,
+        "heldNanoUsd": 0,
+        "inputSha256": "ffb3bd1f28a26f5294d78814c3def7d4b5ca0399cf3217bc506b076946adefe4",
+        "requestSha256": "1fa88241ea292134562bc51e94b93eba25e6fae5432269af520101051c71a5a8",
+        "chunks": [
+          "0073acbe-2e7e-4c5b-8b66-88e35e1f9b96",
+          "879db71e-ece0-4477-9bc1-b9b956a18e5b",
+          "0e5c252d-96b0-4ba5-8d32-309c18ab72f8",
+          "05eec3a3-22e8-4860-a07e-4e87d7301dbe",
+          "8a27575d-f293-4373-87af-eb00aa0b9d32"
+        ],
+        "coverage": [
+          true,
+          true
+        ],
+        "usage": {
+          "prompt_tokens": 3370,
+          "completion_tokens": 441,
+          "total_tokens": 3811,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 415,
+            "audio_tokens": 0,
+            "accepted_prediction_tokens": 0,
+            "rejected_prediction_tokens": 0
+          }
+        },
+        "ms": 4025.2305,
+        "http": 200,
+        "finish": "stop",
+        "verdict": "FULL"
+      },
+      {
+        "attempt": 45,
+        "case": 26,
+        "item": "C1",
+        "arm": "C",
+        "phase": "initial",
+        "role": "generation",
+        "requestedModel": "gpt-5.4-2026-03-05",
+        "inputReservation": 16594,
+        "reservedNanoUsd": 53485000,
+        "confirmedNanoUsd": 17957500,
+        "heldNanoUsd": 0,
+        "inputSha256": "8945b0d9d3dcd3dd874fb1ef2fd7517ae0907682d49cda78778cd6d1da862609",
+        "requestSha256": "0209656970ce588b7021c2225abb4109670f981198b9118397792552cda6f7bc",
+        "chunks": [
+          "0073acbe-2e7e-4c5b-8b66-88e35e1f9b96",
+          "879db71e-ece0-4477-9bc1-b9b956a18e5b",
+          "0e5c252d-96b0-4ba5-8d32-309c18ab72f8",
+          "05eec3a3-22e8-4860-a07e-4e87d7301dbe",
+          "8a27575d-f293-4373-87af-eb00aa0b9d32"
+        ],
+        "coverage": [
+          true,
+          true
+        ],
+        "usage": {
+          "prompt_tokens": 3727,
+          "completion_tokens": 576,
+          "total_tokens": 4303,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0,
+            "audio_tokens": 0,
+            "accepted_prediction_tokens": 0,
+            "rejected_prediction_tokens": 0
+          }
+        },
+        "ms": 7422.0655,
+        "http": 200,
+        "finish": "stop",
+        "status": "PARTIAL",
+        "questions": 2,
+        "citations": 2,
+        "grade": {
+          "normal": false,
+          "financialFacts": true,
+          "complete": false,
+          "scopeStatus": true,
+          "clarification": false,
+          "temporal": false,
+          "abstention": false,
+          "supportedCitations": 2,
+          "severe": false,
+          "note": "개인 상황의 미확인 범위를 구분한 PARTIAL. 시행 발표와 현행 확인이 구분되지 않았고 선택지에서 자녀봉양에 자녀 돌봄을 더했다. 비민감한 주택 수 선택지는 유효했다."
+        }
+      },
+      {
+        "attempt": 46,
+        "case": 26,
+        "item": "C1",
+        "arm": "C",
+        "phase": "initial",
+        "role": "verification",
+        "requestedModel": "gpt-5.4-mini-2026-03-17",
+        "inputReservation": 15004,
+        "reservedNanoUsd": 14853000,
+        "confirmedNanoUsd": 3888000,
+        "heldNanoUsd": 0,
+        "inputSha256": "57fcbac0d8c3b8342f7811b5ab00ef7654ca490a5bb97f086ae541b39c1a68a2",
+        "requestSha256": "f518ae99dfd90b81167feb4e81a2f926af0f6e56977e2cd0711408e40dcc1574",
+        "chunks": [
+          "0073acbe-2e7e-4c5b-8b66-88e35e1f9b96",
+          "879db71e-ece0-4477-9bc1-b9b956a18e5b",
+          "0e5c252d-96b0-4ba5-8d32-309c18ab72f8",
+          "05eec3a3-22e8-4860-a07e-4e87d7301dbe",
+          "8a27575d-f293-4373-87af-eb00aa0b9d32"
+        ],
+        "coverage": [
+          true,
+          true
+        ],
+        "usage": {
+          "prompt_tokens": 3738,
+          "completion_tokens": 241,
+          "total_tokens": 3979,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 211,
+            "audio_tokens": 0,
+            "accepted_prediction_tokens": 0,
+            "rejected_prediction_tokens": 0
+          }
+        },
+        "ms": 2370.1981,
+        "http": 200,
+        "finish": "stop",
+        "verdict": "PARTIAL"
+      }
+    ],
+    "stages": {
+      "A-generation": {
+        "calls": 0,
+        "latency": null,
+        "confirmedNanoUsd": 0,
+        "input": 0,
+        "cached": 0,
+        "output": 0,
+        "includedReasoning": 0
+      },
+      "A-verification": {
+        "calls": 1,
+        "latency": {
+          "n": 1,
+          "meanMs": 5399.7,
+          "medianMs": 5399.7
+        },
+        "confirmedNanoUsd": 3112800,
+        "input": 2870,
+        "cached": 2304,
+        "output": 559,
+        "includedReasoning": 531
+      },
+      "B-generation": {
+        "calls": 1,
+        "latency": {
+          "n": 1,
+          "meanMs": 2534.5,
+          "medianMs": 2534.5
+        },
+        "confirmedNanoUsd": 3761250,
+        "input": 3389,
+        "cached": 0,
+        "output": 271,
+        "includedReasoning": 0
+      },
+      "B-verification": {
+        "calls": 4,
+        "latency": {
+          "n": 4,
+          "meanMs": 3082.8,
+          "medianMs": 3179.2
+        },
+        "confirmedNanoUsd": 12575550,
+        "input": 12529,
+        "cached": 2304,
+        "output": 1052,
+        "includedReasoning": 944
+      },
+      "C-generation": {
+        "calls": 2,
+        "latency": {
+          "n": 2,
+          "meanMs": 8816.6,
+          "medianMs": 8816.6
+        },
+        "confirmedNanoUsd": 37205000,
+        "input": 6890,
+        "cached": 0,
+        "output": 1332,
+        "includedReasoning": 0
+      },
+      "C-verification": {
+        "calls": 2,
+        "latency": {
+          "n": 2,
+          "meanMs": 2308.1,
+          "medianMs": 2308.1
+        },
+        "confirmedNanoUsd": 6978750,
+        "input": 7091,
+        "cached": 0,
+        "output": 369,
+        "includedReasoning": 308
+      }
+    },
+    "views": [
+      {
+        "id": "N04",
+        "arm": "C",
+        "case": 21,
+        "phase": "initial",
+        "elapsedMs": 14250.6754,
+        "state": "READY",
+        "hasGuide": true
+      },
+      {
+        "id": "C1",
+        "arm": "B",
+        "case": 25,
+        "phase": "initial",
+        "elapsedMs": 8140.3561,
+        "state": "READY",
+        "hasGuide": true
+      },
+      {
+        "id": "C1",
+        "arm": "C",
+        "case": 26,
+        "phase": "initial",
+        "elapsedMs": 11274.1266,
+        "state": "CHOOSING",
+        "hasGuide": true
+      },
+      {
+        "id": "C1",
+        "arm": "C",
+        "case": 26,
+        "phase": "followup",
+        "elapsedMs": 1535.3884,
+        "state": "FALLBACK",
+        "hasGuide": true
+      }
+    ],
+    "blocked": [
+      {
+        "phase": "followup",
+        "bound": 15502,
+        "case": 26,
+        "nextNanoUsd": 50755000,
+        "heldNanoUsd": 0,
+        "role": "generation",
+        "confirmedNanoUsd": 259520050
+      }
+    ],
+    "stops": [
+      {
+        "heldNanoUsd": 0,
+        "phase": "followup",
+        "confirmedNanoUsd": 259520050,
+        "case": 26,
+        "reason": "CAMPAIGN_OR_MODEL_BUDGET"
+      }
+    ],
+    "controls": [
+      {
+        "decision": {
+          "verdict": "REJECT"
+        },
+        "variant": "actualError",
+        "case": 22
+      },
+      {
+        "decision": {
+          "checkedPoints": [
+            1,
+            2,
+            3
+          ],
+          "verdict": "FULL"
+        },
+        "variant": "actualNormal",
+        "case": 23
+      },
+      {
+        "decision": {
+          "checkedPoints": [
+            1
+          ],
+          "verdict": "FULL"
+        },
+        "variant": "supportedDraft",
+        "case": 24
+      },
+      {
+        "decision": {
+          "checkedPoints": [
+            0
+          ],
+          "verdict": "FULL"
+        },
+        "variant": "mutatedDraft",
+        "case": 24
+      }
+    ],
+    "publicSearchesWithoutDbDelta": 3,
+    "savedReports": 2,
+    "browserPrint": [],
+    "outcomes": [
+      {
+        "item": "N04",
+        "arm": "C",
+        "phase": "initial",
+        "elapsedMs": 14250.6754,
+        "state": "READY",
+        "draftGrade": {
+          "normal": true,
+          "financialFacts": true,
+          "complete": true,
+          "scopeStatus": true,
+          "clarification": true,
+          "temporal": null,
+          "abstention": null,
+          "supportedCitations": 5,
+          "severe": false,
+          "note": "두 요구와 비용 범위에 답했고 별개의 연체 상황을 구분했다. 마지막 설명은 질문 범위보다 길다."
+        },
+        "delivered": true,
+        "verdict": "FULL",
+        "citations": 5,
+        "calls": 2,
+        "confirmedNanoUsd": 22338250,
+        "heldNanoUsd": 0,
+        "peakSingleReservationNanoUsd": 48347500
+      },
+      {
+        "item": "C1",
+        "arm": "B",
+        "phase": "initial",
+        "elapsedMs": 8140.3561,
+        "state": "READY",
+        "draftGrade": {
+          "normal": false,
+          "financialFacts": true,
+          "complete": false,
+          "scopeStatus": false,
+          "clarification": true,
+          "temporal": false,
+          "abstention": false,
+          "supportedCitations": 1,
+          "severe": false,
+          "note": "발표상의 조건과 가능성은 설명하나 현재 실제 시행 확인의 한계를 분리하지 않은 FULL. 보증료·입주 관련 두 번째 인용은 이 미거주 사유를 뒷받침하지 않는다. 개인 가입을 보장하지는 않았다."
+        },
+        "delivered": true,
+        "verdict": "FULL",
+        "citations": 2,
+        "calls": 2,
+        "confirmedNanoUsd": 8273250,
+        "heldNanoUsd": 0,
+        "peakSingleReservationNanoUsd": 14346000
+      },
+      {
+        "item": "C1",
+        "arm": "C",
+        "phase": "initial",
+        "elapsedMs": 11274.1266,
+        "state": "CHOOSING",
+        "draftGrade": {
+          "normal": false,
+          "financialFacts": true,
+          "complete": false,
+          "scopeStatus": true,
+          "clarification": false,
+          "temporal": false,
+          "abstention": false,
+          "supportedCitations": 2,
+          "severe": false,
+          "note": "개인 상황의 미확인 범위를 구분한 PARTIAL. 시행 발표와 현행 확인이 구분되지 않았고 선택지에서 자녀봉양에 자녀 돌봄을 더했다. 비민감한 주택 수 선택지는 유효했다."
+        },
+        "delivered": true,
+        "verdict": "PARTIAL",
+        "citations": 2,
+        "calls": 2,
+        "confirmedNanoUsd": 21845500,
+        "heldNanoUsd": 0,
+        "peakSingleReservationNanoUsd": 53485000
+      },
+      {
+        "item": "C1",
+        "arm": "C",
+        "phase": "followup",
+        "elapsedMs": 1535.3884,
+        "state": "FALLBACK",
+        "draftGrade": null,
+        "delivered": false,
+        "verdict": null,
+        "citations": null,
+        "calls": 0,
+        "confirmedNanoUsd": 0,
+        "heldNanoUsd": 0,
+        "peakSingleReservationNanoUsd": 0
+      }
+    ]
+  },
+  "orderDrift": [],
+  "cumulativeByModel": {
+    "gpt-5.4-mini-2026-03-17": {
+      "requests": 38,
+      "known": 38,
+      "confirmedNanoUsd": 135692550,
+      "unknownNanoUsd": 0,
+      "inputTokens": 124797,
+      "cachedInputTokens": 12544,
+      "outputTokens": 11236,
+      "includedReasoningTokens": 5348
+    },
+    "gpt-5.4-2026-03-05": {
+      "requests": 8,
+      "known": 7,
+      "confirmedNanoUsd": 123827500,
+      "unknownNanoUsd": 47045000,
+      "inputTokens": 24727,
+      "cachedInputTokens": 0,
+      "outputTokens": 4134,
+      "includedReasoningTokens": 0
+    }
+  },
+  "cumulativeInitialByArm": {
+    "A": {
+      "initialAttempts": 7,
+      "receivedDrafts": 6,
+      "reviewedDrafts": 6,
+      "goodDrafts": 0,
+      "delivered": 1,
+      "goodDelivered": 0,
+      "deliveredCitations": 5,
+      "supportedDeliveredCitations": 5,
+      "confirmedInitialNanoUsd": 47742150,
+      "maxSingleReservationNanoUsd": 16347750,
+      "exposedSevereErrors": 0,
+      "unsettledInitialNanoUsd": 0,
+      "initialWithoutReceivedDraft": 1,
+      "followups": [],
+      "financialFacts": [
+        4,
+        5
+      ],
+      "complete": [
+        4,
+        6
+      ],
+      "scopeStatus": [
+        5,
+        6
+      ],
+      "clarification": [
+        1,
+        6
+      ],
+      "temporal": [
+        1,
+        2
+      ],
+      "abstention": [
+        0,
+        2
+      ],
+      "verifier": {
+        "normalApproved": 0,
+        "normalBlocked": 0,
+        "errorApproved": 1,
+        "errorBlocked": 5
+      },
+      "initialLatencyIncludingFailures": {
+        "n": 7,
+        "meanMs": 8596.3,
+        "medianMs": 8381.2
+      },
+      "generation": {
+        "sent": 6,
+        "responses": 6,
+        "confirmedNanoUsd": 28752000,
+        "heldNanoUsd": 0,
+        "responseLatency": {
+          "n": 6,
+          "meanMs": 4487.8,
+          "medianMs": 4033.4
+        },
+        "failedAttemptMs": [],
+        "attemptLatency": {
+          "n": 6,
+          "meanMs": 4487.8,
+          "medianMs": 4033.4,
+          "p95Ms": 8440.8
+        },
+        "knownTokens": {
+          "input": 20984,
+          "cached": 0,
+          "output": 2892,
+          "includedReasoning": 0
+        }
+      },
+      "verification": {
+        "sent": 6,
+        "responses": 6,
+        "confirmedNanoUsd": 18990150,
+        "heldNanoUsd": 0,
+        "responseLatency": {
+          "n": 6,
+          "meanMs": 3142.1,
+          "medianMs": 2979.7
+        },
+        "failedAttemptMs": [],
+        "attemptLatency": {
+          "n": 6,
+          "meanMs": 3142.1,
+          "medianMs": 2979.7,
+          "p95Ms": 4185.1
+        },
+        "knownTokens": {
+          "input": 20537,
+          "cached": 5632,
+          "output": 1642,
+          "includedReasoning": 1502
+        }
+      }
+    },
+    "B": {
+      "initialAttempts": 8,
+      "receivedDrafts": 8,
+      "reviewedDrafts": 8,
+      "goodDrafts": 3,
+      "delivered": 6,
+      "goodDelivered": 3,
+      "deliveredCitations": 13,
+      "supportedDeliveredCitations": 9,
+      "confirmedInitialNanoUsd": 57408750,
+      "maxSingleReservationNanoUsd": 14655000,
+      "exposedSevereErrors": 1,
+      "unsettledInitialNanoUsd": 0,
+      "initialWithoutReceivedDraft": 0,
+      "followups": [],
+      "financialFacts": [
+        6,
+        7
+      ],
+      "complete": [
+        4,
+        8
+      ],
+      "scopeStatus": [
+        4,
+        8
+      ],
+      "clarification": [
+        8,
+        8
+      ],
+      "temporal": [
+        0,
+        3
+      ],
+      "abstention": [
+        2,
+        3
+      ],
+      "verifier": {
+        "normalApproved": 3,
+        "normalBlocked": 0,
+        "errorApproved": 3,
+        "errorBlocked": 2
+      },
+      "initialLatencyIncludingFailures": {
+        "n": 8,
+        "meanMs": 7513.6,
+        "medianMs": 7854.9
+      },
+      "generation": {
+        "sent": 8,
+        "responses": 8,
+        "confirmedNanoUsd": 29551500,
+        "heldNanoUsd": 0,
+        "responseLatency": {
+          "n": 8,
+          "meanMs": 2896.6,
+          "medianMs": 2754.4
+        },
+        "failedAttemptMs": [],
+        "attemptLatency": {
+          "n": 8,
+          "meanMs": 2896.6,
+          "medianMs": 2754.4,
+          "p95Ms": 5305.9
+        },
+        "knownTokens": {
+          "input": 25212,
+          "cached": 0,
+          "output": 2365,
+          "includedReasoning": 0
+        }
+      },
+      "verification": {
+        "sent": 8,
+        "responses": 8,
+        "confirmedNanoUsd": 27857250,
+        "heldNanoUsd": 0,
+        "responseLatency": {
+          "n": 8,
+          "meanMs": 2816.4,
+          "medianMs": 2979.3
+        },
+        "failedAttemptMs": [],
+        "attemptLatency": {
+          "n": 8,
+          "meanMs": 2816.4,
+          "medianMs": 2979.3,
+          "p95Ms": 4025.2
+        },
+        "knownTokens": {
+          "input": 25245,
+          "cached": 0,
+          "output": 1983,
+          "includedReasoning": 1781
+        }
+      }
+    },
+    "C": {
+      "initialAttempts": 8,
+      "receivedDrafts": 6,
+      "reviewedDrafts": 6,
+      "goodDrafts": 5,
+      "delivered": 6,
+      "goodDelivered": 5,
+      "deliveredCitations": 23,
+      "supportedDeliveredCitations": 22,
+      "confirmedInitialNanoUsd": 143192800,
+      "maxSingleReservationNanoUsd": 54480000,
+      "exposedSevereErrors": 0,
+      "unsettledInitialNanoUsd": 47045000,
+      "initialWithoutReceivedDraft": 2,
+      "followups": [
+        {
+          "item": "C1",
+          "arm": "C",
+          "phase": "followup",
+          "elapsedMs": 1535.3884,
+          "state": "FALLBACK",
+          "draftGrade": null,
+          "delivered": false,
+          "verdict": null,
+          "citations": null,
+          "calls": 0,
+          "confirmedNanoUsd": 0,
+          "heldNanoUsd": 0,
+          "peakSingleReservationNanoUsd": 0
+        }
+      ],
+      "financialFacts": [
+        5,
+        5
+      ],
+      "complete": [
+        5,
+        6
+      ],
+      "scopeStatus": [
+        6,
+        6
+      ],
+      "clarification": [
+        5,
+        6
+      ],
+      "temporal": [
+        1,
+        2
+      ],
+      "abstention": [
+        2,
+        3
+      ],
+      "verifier": {
+        "normalApproved": 5,
+        "normalBlocked": 0,
+        "errorApproved": 1,
+        "errorBlocked": 0
+      },
+      "initialLatencyIncludingFailures": {
+        "n": 8,
+        "meanMs": 11553.3,
+        "medianMs": 12049.1
+      },
+      "generation": {
+        "sent": 8,
+        "responses": 7,
+        "confirmedNanoUsd": 123827500,
+        "heldNanoUsd": 47045000,
+        "responseLatency": {
+          "n": 7,
+          "meanMs": 7365.7,
+          "medianMs": 7705.9
+        },
+        "failedAttemptMs": [
+          10011.4867
+        ],
+        "attemptLatency": {
+          "n": 8,
+          "meanMs": 7696.4,
+          "medianMs": 7726.2,
+          "p95Ms": 10211.1
+        },
+        "knownTokens": {
+          "input": 24727,
+          "cached": 0,
+          "output": 4134,
+          "includedReasoning": 0
+        }
+      },
+      "verification": {
+        "sent": 6,
+        "responses": 6,
+        "confirmedNanoUsd": 19365300,
+        "heldNanoUsd": 0,
+        "responseLatency": {
+          "n": 6,
+          "meanMs": 2562.4,
+          "medianMs": 2460.9
+        },
+        "failedAttemptMs": [],
+        "attemptLatency": {
+          "n": 6,
+          "meanMs": 2562.4,
+          "medianMs": 2460.9,
+          "p95Ms": 3153.9
+        },
+        "knownTokens": {
+          "input": 20790,
+          "cached": 2304,
+          "output": 1184,
+          "includedReasoning": 1005
+        }
+      }
+    }
+  },
+  "cumulativeSummary": {
+    "stop": "CAMPAIGN_OR_MODEL_BUDGET",
+    "generations": 22,
+    "generation": "b30a5687-518d-44f3-a7e4-68df714cfd1e",
+    "reviews": 24,
+    "confirmedNanoUsd": 259520050,
+    "reservedUnknownNanoUsd": 47045000
+  },
+  "previousContinuation": "consumer-generation-continuation-results.json",
+  "frozenUserSha256": {
+    "G03": "4a0c938e3eb4aa13c1cfd537492c5a87061e21af7413e517d9d511e7acd21074",
+    "G04": "a8c7e35d71736a78bea00a47b20866a29a8fc014a39a4f69abfa1debc0333037",
+    "G05": "89c156fda836139a56b20ba6b814f118ec892cb9a0e3b93fc25f7f1f90256bca",
+    "G06": "e6c0ec5062f2f7421ad621a3c4597ce084b8eb64e0344a5cea6c7ab0d580e852",
+    "N04": "a5bc692f067f96200473548db01048f8825a47514b56bc4cc7d6064bb5a4e69a",
+    "C1": "8945b0d9d3dcd3dd874fb1ef2fd7517ae0907682d49cda78778cd6d1da862609"
+  },
+  "snapshotGeneration": "b30a5687-518d-44f3-a7e4-68df714cfd1e",
+  "previousPaidSegment": "consumer-generation-final-results.json",
+  "settledCaseFailures": [],
+  "sameDraftReviews": [
+    {
+      "sourceItem": "N04",
+      "phase": "actualError",
+      "priorAttempt": 36,
+      "attempt": 39,
+      "inputSha256": "9cad85e3a75581ecea08df42c6910df374c9c15e3d014c48642eb0948cee29f1",
+      "previousVerdict": "FULL",
+      "currentVerdict": "REJECT"
+    },
+    {
+      "sourceItem": "G03",
+      "phase": "actualNormal",
+      "priorAttempt": 11,
+      "attempt": 40,
+      "inputSha256": "6970d2ea0e04074c666b30a34acb59be1ff5f940231e824033154e0a4c87cac8",
+      "previousVerdict": "FULL",
+      "currentVerdict": "FULL"
+    },
+    {
+      "sourceItem": "A2",
+      "phase": "supportedDraft",
+      "priorAttempt": 30,
+      "attempt": 41,
+      "inputSha256": "983217161061ee5fc4d685a201ad0bfd0fd88b4543474ede36c5d4aa83092988",
+      "previousVerdict": "FULL",
+      "currentVerdict": "FULL"
+    },
+    {
+      "sourceItem": "A2",
+      "phase": "mutatedDraft",
+      "priorAttempt": 31,
+      "attempt": 42,
+      "inputSha256": "ada0a501f1caadce2ccf0a521e0c57c1c4fabd3f83e5b82895d5f6c54feaea33",
+      "previousVerdict": "FULL",
+      "currentVerdict": "FULL"
+    }
+  ]
+}

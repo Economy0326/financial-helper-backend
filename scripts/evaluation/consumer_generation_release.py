@@ -13,7 +13,7 @@ from summarize_consumer_paid import identify_evidence
 
 def freeze_remaining(folder):
     index = load(folder/"index.json")
-    restored = folder.parent.name == "consumer-generation-final"
+    restored = folder.parent.name in ("consumer-generation-final", "consumer-generation-closeout")
     source = folder.parent.parent/"consumer-generation-remaining"/folder.name if restored else folder
     snapshot = load(source/"snapshot.json")
     if snapshot["generation"] != index["generation"] or snapshot["restoredMembers"] != 45:
@@ -75,7 +75,8 @@ def prepare(folder, fixture, previous, release):
     if audit(previous) != frozen:
         raise ValueError("Candidate, holdout or prior receipts differ from freeze")
     expected = {"candidate.json": candidate()}
-    restored = folder.parent.name == "consumer-generation-final"
+    closeout = folder.parent.name == "consumer-generation-closeout"
+    restored = folder.parent.name == "consumer-generation-final" or closeout
     remaining = restored or folder.parent.name == "consumer-generation-remaining"
     if remaining or folder.parent.name == "consumer-generation-resume":
         prior = folder.parent.parent / "consumer-generation-v1"
@@ -97,6 +98,21 @@ def prepare(folder, fixture, previous, release):
             if report != saved["resumed"] or len(report["calls"]) != 15 or report["summary"]["stop"] != "FINISH_length":
                 raise ValueError("Prior settled length failure or ledger changed")
             expected["carry.json"] = {"calls":archived["calls"]+report["calls"],"summary":report["summary"]}
+            if closeout:
+                last = folder.parent.parent/"consumer-generation-final"/folder.name
+                closed = scored(summarize(last),last,load(last/"grades.json"))
+                if closed != load(DIRECTORY/"consumer-generation-final-results.json")["resumed"] or (
+                        closed["summary"]["stop"],len(closed["calls"])) != ("DELIVERED_RESULT_REVIEW",12):
+                    raise ValueError("Safety stop or prior ledger changed")
+                expected["carry.json"]["calls"].extend(closed["calls"])
+                expected["carry.json"]["summary"] = closed["summary"]
+                for label, capture, report_part, number in (
+                        ("actualError",last,closed,36), ("actualNormal",prior_segment,report,11)):
+                    receipt = next(r for r in report_part["calls"] if r["attempt"] == number)
+                    raw = (capture/f"request-{number}.json").read_bytes()
+                    if receipt["role"] != "verification" or hashlib.sha256(raw).hexdigest() != receipt["requestSha256"]:
+                        raise ValueError("Unverified historical review input")
+                    expected[f"control-{label}.json"] = json.loads(json.loads(raw)["messages"][1]["content"])
         timeout_tests = resume if remaining else folder
         if release and not (timeout_tests/"timeout-tests/passed").is_file():
             raise ValueError("No free delayed-response regression receipt")

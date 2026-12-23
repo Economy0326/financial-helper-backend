@@ -147,7 +147,7 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
         if Path(identity[0]).resolve()!=data.resolve() or identity[1:]!=[user,name,dbport]:
             raise RuntimeError("isolation mismatch before Flyway")
         print("Verified fresh PostgreSQL target",flush=True)
-        if generation_study and output.parent.name == "consumer-generation-final":
+        if generation_study and output.parent.name in ("consumer-generation-final", "consumer-generation-closeout"):
             source = output.parent.parent/"consumer-generation-remaining"/output.name
             receipt = json.loads((source/"snapshot.json").read_bytes())
             active = str(uuid.UUID(receipt["generation"]))
@@ -188,6 +188,13 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
                 sources += ["ConsumerPaidCampaign","ConsumerCampaignMeter","ConsumerMeterCheck","ConsumerModelBudget","ConsumerResumeTimeout"]
             sp.run(["javac", "-encoding", "UTF-8", "-cp", cp, "-d", str(fixtures),
                     *(str(ROOT/"scripts/evaluation"/(s+".java")) for s in sources)], check=True, env=env)
+            if generation_study and output.parent.name == "consumer-generation-closeout":
+                archived = output.parent.parent/"consumer-generation-final"/output.name
+                tests = output/"meter-tests"
+                tests.mkdir()
+                sp.run(["java","-cp",cp,"com.financialhelper.retrieval.ConsumerGenerationMeterCheck",
+                        str(tests),str(archived/"wire-1.json"),str(ROOT/"scripts/evaluation/consumer-natural-freeze.json"),
+                        str(archived/"candidate.json")],check=True,env=env)
         with (base/"runtime.log").open("wb") as rtlog, (base/"java.log").open("wb") as jlog:
             runtime=launch(rtlog)
             if quality and quality.get("QUALITY_PROTOCOL")=="5-D" and quality["QUALITY_MODE"]=="approved-synthetic":

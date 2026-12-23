@@ -29,7 +29,8 @@ def rank_comparison(previous, resumed, previous_case, resumed_case):
 def combined(folder, grades):
     old = load(DIRECTORY / "consumer-generation-results.json")
     new = scored(summarize(folder), folder, grades)
-    restored = folder.parent.name == "consumer-generation-final"
+    closeout = folder.parent.name == "consumer-generation-closeout"
+    restored = folder.parent.name == "consumer-generation-final" or closeout
     previous_calls = old["calls"]
     previous_summary = old["summary"]
     remaining_cases = []
@@ -38,6 +39,11 @@ def combined(folder, grades):
         previous_calls = previous_calls + remaining["calls"]
         previous_summary = remaining["summary"]
         remaining_cases = remaining["outcomes"]
+        if closeout:
+            closed = load(DIRECTORY/"consumer-generation-final-results.json")["resumed"]
+            previous_calls = previous_calls + closed["calls"]
+            previous_summary = closed["summary"]
+            remaining_cases = remaining_cases + closed["outcomes"]
     assert load(folder/"carry.json") == {"summary":previous_summary, "calls":previous_calls}
     calls = previous_calls + new["calls"]
     assert [c["attempt"] for c in calls] == list(range(1,len(calls)+1))
@@ -136,8 +142,31 @@ def combined(folder, grades):
         snapshot = folder.parent.parent/"consumer-generation-remaining"/folder.name if restored else folder
         result["snapshotGeneration"] = load(snapshot/"snapshot.json")["generation"]
         if restored:
-            result["previousPaidSegment"] = "consumer-generation-remaining-results.json"
+            result["previousPaidSegment"] = ("consumer-generation-final-results.json" if closeout
+                                             else "consumer-generation-remaining-results.json")
             result["settledCaseFailures"] = rows(folder,"settled-case-failures")
+        if closeout:
+            previous = folder.parent.parent
+            controls = (
+                ("actualError",36,previous/"consumer-generation-final"/folder.name,"N04"),
+                ("actualNormal",11,previous/"consumer-generation-remaining"/folder.name,"G03"),
+                ("supportedDraft",30,previous/"consumer-paid-natural-v1"/"resumed-preflight","A2"),
+                ("mutatedDraft",31,previous/"consumer-paid-natural-v1"/"resumed-preflight","A2"),
+            )
+            result["sameDraftReviews"] = []
+            for phase, prior, source, item in controls:
+                for call in (v for v in new["calls"] if v["phase"] == phase):
+                    old_wire = load(source/f"request-{prior}.json")
+                    wire = load(folder/f"request-{call['attempt']}.json")
+                    assert old_wire["messages"][1] == wire["messages"][1]
+                    assert {k:v for k,v in old_wire.items() if k != "messages"} == {
+                        k:v for k,v in wire.items() if k != "messages"}
+                    result["sameDraftReviews"].append(dict(sourceItem=item,phase=phase,
+                        priorAttempt=prior,attempt=call["attempt"],inputSha256=call["inputSha256"],
+                        previousVerdict=load(source/f"completion-{prior}.json")["result"]["verdict"],
+                        currentVerdict=call.get("verdict")))
+                    # These are verifier-only replays, not retrieval for the scheduling slot.
+                    call["coverage"] = None
     return result
 
 

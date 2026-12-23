@@ -66,7 +66,7 @@ public class ConsumerRagPreflight {
             var docs = new HashMap<String,JsonNode>();
             for (var doc : assembly.path("editions")) {
                 var url = doc.path("url").asString();
-                if (out.getParent().getFileName().toString().equals("consumer-generation-final")) {
+                if (Set.of("consumer-generation-final","consumer-generation-closeout").contains(out.getParent().getFileName().toString())) {
                     docs.put(url,doc);
                     Files.writeString(out.resolve("registered-urls.txt"),url+"\n",StandardOpenOption.CREATE,StandardOpenOption.APPEND);
                     continue;
@@ -127,7 +127,7 @@ public class ConsumerRagPreflight {
             var preflight = new ArrayList<Object>();
             int ordinal = 0;
             var inputs = new ArrayList<JsonNode>();
-            if (Set.of("consumer-generation-remaining","consumer-generation-final").contains(out.getParent().getFileName().toString())) {
+            if (Set.of("consumer-generation-remaining","consumer-generation-final","consumer-generation-closeout").contains(out.getParent().getFileName().toString())) {
                 for (var c : readCases("consumer-generation-holdout","cases"))
                     if (!Set.of("G01","G02").contains(c.path("id").asString())) inputs.add(c);
                 for (var c : readCases("consumer-natural-protocol","cases"))

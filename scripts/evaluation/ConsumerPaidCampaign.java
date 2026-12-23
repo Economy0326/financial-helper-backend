@@ -219,7 +219,7 @@ public final class ConsumerPaidCampaign {
 
     void control(JsonNode c,JsonNode required) throws Exception {
         if (ConsumerResumeTimeout.restored(out)) {
-            replayFrozenControls();
+            replayFrozenControls(List.of("supportedDraft","mutatedDraft"));
             return;
         }
         var hits=search.searchPublic(meter.original);
@@ -258,10 +258,10 @@ public final class ConsumerPaidCampaign {
         }
     }
 
-    private void replayFrozenControls() throws Exception {
+    void replayFrozenControls(List<String> variants) throws Exception {
         var members=app.getBean(DocumentSearchCorpus.class).read(generation,null,true);
         String prompt=(String)GuidanceStudy.field(GuidanceTurn.class,"REVIEW").get(null);
-        for(String variant : List.of("supportedDraft","mutatedDraft")) {
+        for(String variant : variants) {
             var saved=read(out.resolve("control-"+variant+".json"));
             require(meter.original.equals(saved.path("question").asString()),"Different diagnostic question");
             checkPassages(saved.path("passages"));
