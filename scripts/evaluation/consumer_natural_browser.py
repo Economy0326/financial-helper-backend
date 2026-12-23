@@ -11,7 +11,7 @@ import time
 import urllib.request
 import zipfile
 
-def run(frontend, frozen, results, queue):
+def run(frontend, frozen, results, queue=None, print_saved=False):
     with socket.socket() as s:
         s.bind(("127.0.0.1",0))
         port=s.getsockname()[1]
@@ -35,8 +35,13 @@ def run(frontend, frozen, results, queue):
                     with urllib.request.urlopen(base+"/official-search",timeout=2) as r:
                         if r.status==200: break
                 except OSError: time.sleep(.3)
-            subprocess.run(["node",str(Path(__file__).with_name("consumer-natural-browser.cjs")),
-                        str(Path(temp)/"driver/package"),base,str(results),str(queue)],env=env,check=True,timeout=300)
+            script = "consumer-paired-print.cjs" if print_saved else "consumer-natural-browser.cjs"
+            args = [str(Path(temp)/"driver/package"), base, str(results)]
+            if not print_saved:
+                if not queue:
+                    raise ValueError("Public search replay needs a question queue")
+                args.append(str(queue))
+            subprocess.run(["node", str(Path(__file__).with_name(script)), *args],env=env,check=True,timeout=300)
         finally:
             if server.poll() is None:
                 server.terminate()
@@ -46,4 +51,5 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser()
     for name in ("frontend","frozen","results","queue"):
         parser.add_argument(name,type=lambda v:Path(v).resolve())
+    parser.add_argument("--print-saved", action="store_true")
     run(**vars(parser.parse_args()))

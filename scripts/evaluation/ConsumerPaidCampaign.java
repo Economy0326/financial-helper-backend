@@ -31,12 +31,17 @@ public final class ConsumerPaidCampaign {
     final ConsumerCampaignMeter meter;
     final RagChatTransport paid;
     final JsonNode plan, rubric;
+    volatile boolean semanticOnly;
 
     static void require(boolean ok,String why) { if(!ok) throw new IllegalStateException(why); }
     static JsonNode read(Path path) throws Exception { return JSON.readTree(Files.readAllBytes(path)); }
     static String digest(Path path) throws Exception { return SourceHashing.sha256(Files.readString(path).replace("\r\n","\n")); }
 
     private ConsumerPaidCampaign(ApplicationContext app,Path out) throws Exception {
+        this(app,out,null);
+    }
+
+    ConsumerPaidCampaign(ApplicationContext app,Path out,JsonNode pairedFreeze) throws Exception {
         this.app=app; this.out=out;
         db=app.getBean(JdbcTemplate.class); evidence=app.getBean(DocumentRagEvidence.class);
         catalog=app.getBean(PublicDocumentCatalog.class);
@@ -70,7 +75,7 @@ public final class ConsumerPaidCampaign {
             require(allowed.put(key(JSON.valueToTree(e.model())),evidence.reference(e))==null,"Ambiguous model passage");
         }
         require(expected.isEmpty() && catalog.current(List.copyOf(allowed.values())),"Rights mismatch");
-        meter=new ConsumerCampaignMeter(out,this::checkPassages);
+        meter=new ConsumerCampaignMeter(out,this::checkPassages,pairedFreeze);
         paid=new RagChatTransport(URI.create(ENDPOINT),MODEL,Objects.requireNonNull(System.getenv("CONSUMER_PROVIDER_KEY")));
         var http=GuidanceStudy.field(RagChatTransport.class,"http");
         http.set(paid,((OkHttpClient)http.get(paid)).newBuilder().proxy(Proxy.NO_PROXY).addInterceptor(meter).build());
@@ -84,11 +89,14 @@ public final class ConsumerPaidCampaign {
             if("searchPublic".equals(call.getMethod().getName())) {
                 var hits=(DocumentHybridSearch.Result)value;
                 require(generation.equals(hits.indexId()),"Generation drift during search");
+                if(semanticOnly) require(hits.keyword().isEmpty() && hits.passages().stream()
+                        .map(DocumentHybridSearch.Passage::chunkId).toList().equals(hits.semantic().stream().limit(5).toList()),
+                        "KURE comparison did not preserve semantic rank");
                 meter.record("searches",Map.of("case",meter.question,"phase",meter.phase,
                         "ranked",hits.passages().stream().map(DocumentHybridSearch.Passage::chunkId).toList(),
                         "semantic",hits.semantic(),"fts",hits.keyword(),"kureMs",hits.semanticNanos()/1e6,
                         "ftsMs",hits.keywordNanos()/1e6,"fusionMs",hits.fusionNanos()/1e6,
-                        "elapsedMs",(System.nanoTime()-start)/1e6));
+                        "finishedNs",System.nanoTime(),"elapsedMs",(System.nanoTime()-start)/1e6));
             }
             return value;
         });
@@ -202,13 +210,17 @@ public final class ConsumerPaidCampaign {
     }
 
     private void control(JsonNode c) throws Exception {
+        control(c,rubric.get(meter.question-1).path("required"));
+    }
+
+    void control(JsonNode c,JsonNode required) throws Exception {
         var hits=search.searchPublic(meter.original);
         require(generation.equals(hits.indexId()),"Control generation changed");
         var input=new LinkedHashMap<String,Object>();
         input.put("question",meter.original); input.put("selections",List.of());
         var offered=DocumentRagService.offer(input,evidence.read(hits),JSON);
         var citations=new LinkedHashSet<Map<String,String>>();
-        for(var span:rubric.get(meter.question-1).path("required")) {
+        for(var span:required) {
             boolean found=false;
             for(var e:offered.values()) {
                 var source=e.source();

@@ -13,22 +13,29 @@ final class ConsumerMeterCheck {
         var root=Path.of(args[0]);
         var wire=JSON.readTree(Files.readAllBytes(Path.of(args[1])));
         var type=MediaType.get("application/json");
-        for(String test:List.of("settle","oversize","campaign","generation","review","count","unknown","timeout","length","schema","rights")) {
+        var freeze=args.length==3?JSON.readTree(Files.readAllBytes(Path.of(args[2]))):null;
+        var tests=new ArrayList<>(List.of("settle","oversize","campaign","generation","review","count","unknown","timeout","length","schema","rights"));
+        if(freeze!=null) tests.addAll(List.of("prompt-drift","schema-drift"));
+        for(String test:tests) {
             var out=Files.createDirectory(root.resolve(test));
-            var m=new ConsumerCampaignMeter(out,p -> { if(test.equals("rights")) throw new IllegalStateException(); });
+            var m=new ConsumerCampaignMeter(out,p -> { if(test.equals("rights")) throw new IllegalStateException(); },freeze);
             m.phase="fixture"; m.question=1; m.caseLimit=4;
             var w=(tools.jackson.databind.node.ObjectNode)wire.deepCopy();
             var payload=JSON.readTree(w.at("/messages/1/content").asString());
             m.original=payload.path("question").asString();
             if(test.equals("oversize")) w.put("padding","x".repeat(18_000));
-            if(test.equals("generation")) m.generations=7;
+            if(test.equals("generation")) m.generations=freeze==null?7:18;
             if(test.equals("review") || test.equals("count")) {
-                if(test.equals("count")) { m.generations=7; m.reviews=11; } else m.reviews=11;
-                ((tools.jackson.databind.node.ObjectNode)payload).put("draft","fixture");
+                m.reviews=freeze==null?11:20;
+                if(test.equals("count")) m.generations=freeze==null?7:18;
+                ((tools.jackson.databind.node.ObjectNode)payload).set("draft",JSON.valueToTree(Map.of("status","FULL")));
                 ((tools.jackson.databind.node.ObjectNode)w.at("/messages/1")).put("content",payload.toString());
                 w.put("reasoning_effort","low"); w.set("response_format",JSON.valueToTree(DocumentResponseFormat.guidanceReview(DocumentRagService.Status.FULL)));
+                if(freeze!=null) ((tools.jackson.databind.node.ObjectNode)w.at("/messages/0")).set("content",freeze.at("/prompts/review"));
             }
-            if(test.equals("campaign")) m.confirmed=159_299_999;
+            if(test.equals("prompt-drift")) ((tools.jackson.databind.node.ObjectNode)w.at("/messages/0")).put("content","fixture");
+            if(test.equals("schema-drift")) ((tools.jackson.databind.node.ObjectNode)w.at("/response_format/json_schema")).put("name","fixture");
+            if(test.equals("campaign")) m.confirmed=freeze==null?159_299_999:199_999_999;
             AtomicInteger sent=new AtomicInteger();
             var http=new OkHttpClient.Builder().addInterceptor(m).addInterceptor(chain -> {
                 sent.incrementAndGet();
@@ -57,6 +64,6 @@ final class ConsumerMeterCheck {
                 if(sent.get()!=old) throw new AssertionError(test+" repeated");
             }
         }
-        System.out.println("VERIFIED 11 local reservation, settlement and stop cases; no sockets.");
+        System.out.println("VERIFIED "+tests.size()+" local reservation, settlement and stop cases; no sockets.");
     }
 }

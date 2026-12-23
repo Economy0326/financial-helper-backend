@@ -21,10 +21,16 @@ final class ConsumerCampaignMeter implements Interceptor {
     String phase, original, stopped;
     long confirmed, held;
     final java.util.function.Consumer<JsonNode> verifyPassages;
+    final JsonNode frozen;
 
     ConsumerCampaignMeter(Path out, java.util.function.Consumer<JsonNode> verifyPassages) {
+        this(out,verifyPassages,null);
+    }
+
+    ConsumerCampaignMeter(Path out, java.util.function.Consumer<JsonNode> verifyPassages, JsonNode frozen) {
         this.out = out;
         this.verifyPassages = verifyPassages;
+        this.frozen = frozen;
     }
 
     void record(String name,Object event) throws IOException {
@@ -43,8 +49,8 @@ final class ConsumerCampaignMeter implements Interceptor {
         if (!ok) { stop(reason); throw new IOException(reason); }
     }
 
-    @Override public Response intercept(Chain chain) throws IOException {
-        if (Thread.currentThread()!=owner || stopped!=null) throw new IOException("Campaign closed");
+    @Override public synchronized Response intercept(Chain chain) throws IOException {
+        if ((frozen==null && Thread.currentThread()!=owner) || original==null || stopped!=null) throw new IOException("Campaign closed");
         var request=chain.request();
         var buffer=new Buffer();
         Objects.requireNonNull(request.body()).writeTo(buffer);
@@ -57,6 +63,12 @@ final class ConsumerCampaignMeter implements Interceptor {
                 && (review ? "low".equals(wire.path("reasoning_effort").asString("")) : !wire.has("reasoning_effort")), "WIRE_CONFIG");
         var input=JSON.readTree(wire.at("/messages/1/content").asString());
         gate(original.equals(input.path("question").asString()) && input.has("draft")==review, "CASE_MISMATCH");
+        if(frozen!=null) {
+            String stage=review?"review":input.path("selections").isEmpty()?"initial":"follow";
+            String schema=review?"review-"+input.at("/draft/status").asString():stage;
+            gate(frozen.path("prompts").path(stage).equals(wire.at("/messages/0/content"))
+                    && frozen.path("schemas").path(schema).equals(wire.path("response_format")), "FROZEN_CONTRACT");
+        }
         try {
             if(review) com.financialhelper.consultation.ConsultationInputPrivacy.requireSafe(input.path("draft").toString());
             verifyPassages.accept(input.path("passages"));
@@ -66,14 +78,20 @@ final class ConsumerCampaignMeter implements Interceptor {
         }
         int bound=Math.addExact(bytes.length,128);
         long reserve=bound*750L+800L*4500;
+        if(frozen!=null && (bound>18_000 || confirmed+held+reserve>200_000_000L)) {
+            record("blocked-reservations",Map.of("case",question,"phase",phase,"role",review?"verification":"generation",
+                    "bound",bound,"nextNanoUsd",reserve,"confirmedNanoUsd",confirmed,"heldNanoUsd",held));
+        }
         gate(bound<=18_000 && reserve<=17_100_000L, "REQUEST_RESERVATION");
-        gate(held==0 && confirmed+held+reserve<=159_300_000L, "CAMPAIGN_BUDGET");
-        gate(caseCalls<caseLimit && generations+reviews<18 && (review ? reviews<11 : generations<7), "CALL_LIMIT");
+        gate(held==0 && confirmed+held+reserve<=(frozen==null?159_300_000L:200_000_000L), "CAMPAIGN_BUDGET");
+        gate(caseCalls<caseLimit && generations+reviews<(frozen==null?18:38)
+                && (review ? reviews<(frozen==null?11:20) : generations<(frozen==null?7:18)), "CALL_LIMIT");
         int n=generations+reviews+1;
         var attempt=new LinkedHashMap<String,Object>();
         attempt.put("attempt",n); attempt.put("case",question); attempt.put("phase",phase);
         attempt.put("role",review?"verification":"generation"); attempt.put("inputReservation",bound);
         attempt.put("reservedNanoUsd",reserve); attempt.put("priorConfirmedNanoUsd",confirmed);
+        if(frozen!=null) attempt.put("meterEnteredNs",System.nanoTime());
         Files.write(out.resolve("request-"+n+".json"),bytes,StandardOpenOption.CREATE_NEW);
         record("reservations",attempt);
         held=reserve;
@@ -104,6 +122,7 @@ final class ConsumerCampaignMeter implements Interceptor {
             var choice=envelope.at("/choices/0");
             String finish=choice.path("finish_reason").asString("");
             log.put("serviceTier",tier);
+            if(frozen!=null) log.put("providerReturnedNs",System.nanoTime());
             log.put("model",model); log.put("finish",finish); log.put("latencyMs",(System.nanoTime()-start)/1e6);
             log.put("reasoningTokens",reasoning.isInt()?reasoning.asInt():null);
             log.put("heldNanoUsd",held);

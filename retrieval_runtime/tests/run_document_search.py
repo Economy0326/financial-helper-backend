@@ -47,11 +47,27 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
                SPRING_DATASOURCE_URL=f"jdbc:postgresql://127.0.0.1:{dbport}/{name}")
     java_only = {}
     scenario = "com.financialhelper.retrieval.DocumentHybridScenario"
+    paired = sys.argv[1:] == ["--consumer-paid-pairs"]
+    if paired:
+        paid_output = Path(os.environ["CONSUMER_CAMPAIGN_OUTPUT"]).resolve()
+        if paid_output.name != "consumer-paid-natural-v1":
+            raise ValueError("Unexpected paired campaign directory")
     if consumer_preflight or paid_output or natural_search:
         scenario = "com.financialhelper.retrieval.ConsumerRagPreflight"
         if natural_search:
             scenario = "com.financialhelper.retrieval.ConsumerNaturalSearch"
-        if paid_output:
+        if paired:
+            if paid_output.is_dir():
+                # A terminated registration-only run cannot have reached the preflight callback.
+                if {p.name for p in paid_output.iterdir()} != {"registered-urls.txt"}:
+                    raise RuntimeError("Previous campaign reached dispatch or has unrecognized state")
+                output = paid_output / "resumed-preflight"
+            else:
+                output = paid_output
+            output.mkdir(parents=True, exist_ok=False)
+            scenario = "com.financialhelper.retrieval.ConsumerPairEntry"
+            java_only = {"CONSUMER_PROVIDER_KEY": os.environ["RAG_API_KEY"]}
+        elif paid_output:
             # One campaign may use this previously empty directory after local setup was interrupted.
             # Both this entry claim and the Java dispatch claim survive a process or machine restart.
             if paid_output.name != "consumer-paid-18000-run2":
@@ -138,6 +154,8 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
         if consumer_preflight or paid_output or natural_search:
             cp=os.pathsep.join(map(str,[base/"BOOT-INF/classes",base/"BOOT-INF/lib/*",fixtures,ROOT/"build/classes/java/test"]))
             sources = ["ConsumerRagPreflight"]
+            if paired:
+                sources += ["ConsumerPairEntry","ConsumerNaturalSearch","ConsumerPairedCampaign"]
             if natural_search:
                 sources.append("ConsumerNaturalSearch")
             if paid_output:
@@ -157,7 +175,7 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
                 "--spring.jpa.hibernate.ddl-auto=validate","--app.guest-session.cookie.secure=true",
                 "--app.source-change.initial-delay-ms=86400000","--app.retrieval.kure.enabled=true",
                 f"--app.retrieval.kure.endpoint=http://127.0.0.1:{kport}","--app.law-open-api.enabled=false",
-                *(["--app.rag.enabled=true","--app.rag.public-consultations-enabled=false",
+                *(["--app.rag.enabled=true","--app.rag.public-consultations-enabled="+("true" if paired else "false"),
                    "--app.rag.endpoint=http://127.0.0.1:1","--app.rag.api-key=inert",
                    "--app.rag.model=gpt-5.4-mini-2026-03-17"] if paid_output else ["--app.rag.enabled=false"]),
                 "--logging.level.root=WARN"],env=env | java_only,stdout=jlog,stderr=jlog)
