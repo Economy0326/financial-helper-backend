@@ -1,0 +1,231 @@
+{
+  "schemaBytesAB": {
+    "follow": [
+      3569,
+      2209
+    ],
+    "initial": [
+      4396,
+      2633
+    ],
+    "review-FULL": [
+      553,
+      553
+    ],
+    "review-INSUFFICIENT": [
+      459,
+      459
+    ],
+    "review-PARTIAL": [
+      556,
+      556
+    ]
+  },
+  "replayReservationMaxAB": {
+    "initial": [
+      17682,
+      15411
+    ],
+    "review": [
+      15162,
+      14849
+    ]
+  },
+  "issueLabels": {
+    "status": 6,
+    "clarification": 14,
+    "scope": 2,
+    "material-financial-scope": 1,
+    "temporal": 4,
+    "citation": 3,
+    "none": 1
+  },
+  "literalCitationReplay": [
+    {
+      "case": "N02",
+      "arm": "KURE",
+      "status": "PARTIAL",
+      "questionCount": 1,
+      "citations": 1,
+      "missingContiguous": 0
+    },
+    {
+      "case": "N02",
+      "arm": "RRF",
+      "status": "PARTIAL",
+      "questionCount": 1,
+      "citations": 2,
+      "missingContiguous": 0
+    },
+    {
+      "case": "N04",
+      "arm": "KURE",
+      "status": "FULL",
+      "questionCount": 1,
+      "citations": 5,
+      "missingContiguous": 0
+    },
+    {
+      "case": "N04",
+      "arm": "RRF",
+      "status": "PARTIAL",
+      "questionCount": 2,
+      "citations": 2,
+      "missingContiguous": 0
+    },
+    {
+      "case": "N05",
+      "arm": "KURE",
+      "status": "PARTIAL",
+      "questionCount": 1,
+      "citations": 3,
+      "missingContiguous": 0
+    },
+    {
+      "case": "N05",
+      "arm": "RRF",
+      "status": "FULL",
+      "questionCount": 1,
+      "citations": 3,
+      "missingContiguous": 0
+    },
+    {
+      "case": "N08",
+      "arm": "KURE",
+      "status": "PARTIAL",
+      "questionCount": 1,
+      "citations": 1,
+      "missingContiguous": 0
+    },
+    {
+      "case": "N08",
+      "arm": "RRF",
+      "status": "INSUFFICIENT",
+      "questionCount": 1,
+      "citations": 0,
+      "missingContiguous": 0
+    },
+    {
+      "case": "N09",
+      "arm": "KURE",
+      "status": "INSUFFICIENT",
+      "questionCount": 1,
+      "citations": 0,
+      "missingContiguous": 0
+    },
+    {
+      "case": "N09",
+      "arm": "RRF",
+      "status": "INSUFFICIENT",
+      "questionCount": 1,
+      "citations": 0,
+      "missingContiguous": 0
+    },
+    {
+      "case": "C1",
+      "arm": "KURE",
+      "status": "FULL",
+      "questionCount": 3,
+      "citations": 2,
+      "missingContiguous": 1
+    },
+    {
+      "case": "C1",
+      "arm": "RRF",
+      "status": "FULL",
+      "questionCount": 1,
+      "citations": 2,
+      "missingContiguous": 0
+    },
+    {
+      "case": "H01",
+      "arm": "KURE",
+      "status": "PARTIAL",
+      "questionCount": 1,
+      "citations": 2,
+      "missingContiguous": 0
+    },
+    {
+      "case": "H01",
+      "arm": "RRF",
+      "status": "PARTIAL",
+      "questionCount": 1,
+      "citations": 4,
+      "missingContiguous": 1
+    },
+    {
+      "case": "H12",
+      "arm": "KURE",
+      "status": "FULL",
+      "questionCount": 0,
+      "citations": 7,
+      "missingContiguous": 2
+    },
+    {
+      "case": "H12",
+      "arm": "RRF",
+      "status": "FULL",
+      "questionCount": 0,
+      "citations": 6,
+      "missingContiguous": 0
+    }
+  ],
+  "requiredUtf16RangesAndChunkHashes": {
+    "G01": [
+      [
+        "148967724",
+        308,
+        363,
+        "a525ebaaf2a3bd5000105bb3e54681a31e4b97111f93d146e5cbd777ef181be0"
+      ],
+      [
+        "148967724",
+        565,
+        577,
+        "a525ebaaf2a3bd5000105bb3e54681a31e4b97111f93d146e5cbd777ef181be0"
+      ],
+      [
+        "156789173",
+        82,
+        102,
+        "1265d79a45c449ed574d79857b5b67b38464f89973abe3205f85befaf29409a1"
+      ]
+    ],
+    "G02": [
+      [
+        "148975784",
+        1050,
+        1168,
+        "32cd0bc5cc7990caea9a2bb284f33dffab228f8b2a3ed269b1d9a78c5b09e663"
+      ]
+    ],
+    "G03": [
+      [
+        "156578771",
+        15,
+        62,
+        "d01741471cfbf1ac4b5b8d7fd4ae1b8e81385a86dbb4f67881e6c1b27d9efd9b"
+      ]
+    ],
+    "G04": [
+      [
+        "148975784",
+        515,
+        580,
+        "9502598e23b9165ce0ad2a48656fe99db2604fd7ff736550cb8279de9d23a65f"
+      ]
+    ],
+    "G05": [
+      [
+        "148959138",
+        499,
+        530,
+        "fc35a7fbc43bd592fd07cf08a0de44b1bff1c131d974d3fa500135e6499b16fc"
+      ]
+    ],
+    "G06": []
+  },
+  "candidateSha256": "208ffc142a8757065f6ff48b98e058a7e93d03d3ad3a8b3ec400568e6ff242f0",
+  "holdoutSha256": "891d57a4684920cfed74fb26f896ba6eab7c14e3ae9be6dc2be1402a15ae90bc",
+  "editionsSha256": "481b36002d657308c5c28b973330d5b5453d293fd9fa1f221d767b6d4d69493e"
+}
