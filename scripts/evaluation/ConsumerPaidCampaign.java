@@ -238,6 +238,10 @@ public final class ConsumerPaidCampaign {
                     "text",c.path(variant).asString(),"citations",citations)));
             FinancialGuidance.parse(JSON.valueToTree(draft),offered,true,JSON);
             input.put("draft",draft);
+            if(meter.variant!=null && !JSON.valueToTree(input).equals(read(out.resolve("control-"+variant+".json")))) {
+                meter.record("controls",Map.of("variant",variant,"status","PRIOR_INPUT_DIFFERENT"));
+                continue;
+            }
             String prompt=(String)GuidanceStudy.field(GuidanceTurn.class,"REVIEW").get(null);
             var raw=paid.exchange(prompt,input,new RagChatTransport.Observation(),DocumentResponseFormat.guidanceReview(DocumentRagService.Status.FULL));
             var decision=DocumentRagService.result(raw.content());

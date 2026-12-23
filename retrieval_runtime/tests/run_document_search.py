@@ -47,17 +47,18 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
                SPRING_DATASOURCE_URL=f"jdbc:postgresql://127.0.0.1:{dbport}/{name}")
     java_only = {}
     scenario = "com.financialhelper.retrieval.DocumentHybridScenario"
-    paired = sys.argv[1:] == ["--consumer-paid-pairs"]
+    generation_study = sys.argv[1:] == ["--consumer-generation-study"]
+    paired = generation_study or sys.argv[1:] == ["--consumer-paid-pairs"]
     if paired:
         paid_output = Path(os.environ["CONSUMER_CAMPAIGN_OUTPUT"]).resolve()
-        if paid_output.name != "consumer-paid-natural-v1":
+        if paid_output.name != ("consumer-generation-v1" if generation_study else "consumer-paid-natural-v1"):
             raise ValueError("Unexpected paired campaign directory")
     if consumer_preflight or paid_output or natural_search:
         scenario = "com.financialhelper.retrieval.ConsumerRagPreflight"
         if natural_search:
             scenario = "com.financialhelper.retrieval.ConsumerNaturalSearch"
         if paired:
-            if paid_output.is_dir():
+            if paid_output.is_dir() and not generation_study:
                 # A terminated registration-only run cannot have reached the preflight callback.
                 if {p.name for p in paid_output.iterdir()} != {"registered-urls.txt"}:
                     raise RuntimeError("Previous campaign reached dispatch or has unrecognized state")
@@ -66,6 +67,8 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
                 output = paid_output
             output.mkdir(parents=True, exist_ok=False)
             scenario = "com.financialhelper.retrieval.ConsumerPairEntry"
+            if generation_study:
+                scenario = "com.financialhelper.retrieval.ConsumerGenerationEntry"
             java_only = {"CONSUMER_PROVIDER_KEY": os.environ["RAG_API_KEY"]}
         elif paid_output:
             # One campaign may use this previously empty directory after local setup was interrupted.
@@ -156,10 +159,12 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
             sources = ["ConsumerRagPreflight"]
             if paired:
                 sources += ["ConsumerPairEntry","ConsumerNaturalSearch","ConsumerPairedCampaign"]
+            if generation_study:
+                sources += ["ConsumerGenerationEntry","ConsumerGenerationCampaign","ConsumerGenerationMeterCheck"]
             if natural_search:
                 sources.append("ConsumerNaturalSearch")
             if paid_output:
-                sources += ["ConsumerPaidCampaign","ConsumerCampaignMeter","ConsumerMeterCheck"]
+                sources += ["ConsumerPaidCampaign","ConsumerCampaignMeter","ConsumerMeterCheck","ConsumerModelBudget"]
             sp.run(["javac", "-encoding", "UTF-8", "-cp", cp, "-d", str(fixtures),
                     *(str(ROOT/"scripts/evaluation"/(s+".java")) for s in sources)], check=True, env=env)
         with (base/"runtime.log").open("wb") as rtlog, (base/"java.log").open("wb") as jlog:

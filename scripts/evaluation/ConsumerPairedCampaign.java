@@ -22,7 +22,7 @@ public final class ConsumerPairedCampaign {
     final String csrf;
     String cookie;
 
-    private ConsumerPairedCampaign(ApplicationContext ctx,Path out) throws Exception {
+    ConsumerPairedCampaign(ApplicationContext ctx,Path out) throws Exception {
         campaign=new ConsumerPaidCampaign(ctx,out,read(DATA.resolve("consumer-natural-freeze.json")));
         meter=campaign.meter;
         var search=((Advised)ctx.getBean(DocumentHybridSearch.class)).getTargetSource().getTarget();
@@ -32,8 +32,9 @@ public final class ConsumerPairedCampaign {
         base=URI.create("http://127.0.0.1:"+ctx.getEnvironment().getRequiredProperty("local.server.port")+"/api/v1/");
         csrf=client.send(HttpRequest.newBuilder(base.resolve("session")).GET().build(),
                 HttpResponse.BodyHandlers.discarding()).headers().firstValue("X-XSRF-TOKEN").orElseThrow();
+        int slots=out.getFileName().toString().equals("consumer-generation-v1")?56:40;
         require(campaign.db.update("update guidance_budget_policy set daily_nano_usd=?,monthly_nano_usd=?,concurrent_turns=1 where singleton and concurrent_turns=0",
-                40*GuidanceBudget.CALL_MAX,40*GuidanceBudget.CALL_MAX)==1,"Isolated admission policy mismatch");
+                slots*GuidanceBudget.CALL_MAX,slots*GuidanceBudget.CALL_MAX)==1,"Isolated admission policy mismatch");
     }
     void newAccount() {
         var account=campaign.app.getBean(AccountSessionService.class).createSession(AccountProvider.NAVER,UUID.randomUUID().toString(),"격리평가");
@@ -59,7 +60,7 @@ public final class ConsumerPairedCampaign {
         meter.original=question;
         meter.caseCalls=0;
         meter.caseLimit=2;
-        String arm=campaign.semanticOnly?"KURE":"RRF";
+        String arm=meter.variant==null?(campaign.semanticOnly?"KURE":"RRF"):meter.arm;
         var before=counts();
         int prior=meter.generations+meter.reviews;
         long start=System.nanoTime();
@@ -72,11 +73,16 @@ public final class ConsumerPairedCampaign {
         var view=api("guidance",Map.of("startKey",UUID.randomUUID(),"question",question,"consent",true));
         recordView(id,arm,view,start);
         if(meter.stopped!=null) return;
+        if(meter.variant!=null && view.path("state").asString().equals("CHOOSING") && id.equals("G05")) {
+            // Release the selected option only after inspecting the originally delivered result.
+            Files.writeString(campaign.out.resolve("initial-review-"+arm+".json"),view.path("guide").toString(),
+                    StandardOpenOption.CREATE_NEW);
+        }
         String session="guidance/"+UUID.fromString(view.path("id").asString());
         require(api(session,null).equals(view),"Readback mismatch");
         if(view.path("state").asString().equals("CHOOSING")) {
             var choices=new ArrayList<Map<String,String>>();
-            if(id.equals("C1")) {
+            if(id.equals(meter.variant==null?"C1":"G05")) {
                 Path pending=campaign.out.resolve("choices-"+arm+".json");
                 Files.writeString(pending,view.path("questions").toString(),StandardOpenOption.CREATE_NEW);
                 Path choice=campaign.out.resolve("selection-"+arm+".json");
@@ -84,6 +90,9 @@ public final class ConsumerPairedCampaign {
                 while(!Files.exists(choice) && System.nanoTime()<deadline) Thread.sleep(500);
                 require(Files.exists(choice),"Missing reviewed choice");
                 var selected=read(choice);
+                if(meter.variant!=null && selected.isString()) {
+                    meter.stop("DELIVERED_RESULT_REVIEW"); return;
+                }
                 if(!selected.isEmpty()) {
                     require(selected.size()==2 && selected.get(0).isInt() && selected.get(1).isInt(),"Invalid selection");
                     var q=view.path("questions").get(selected.get(0).asInt());
@@ -122,6 +131,9 @@ public final class ConsumerPairedCampaign {
                 if(meter.stopped!=null) return;
             }
         }
+        controls();
+    }
+    void controls() throws Exception {
         var control=read(DATA.resolve("consumer-quality-holdout.json")).path("pairedControls").get(1);
         require("A2".equals(control.path("id").asString()),"Control mismatch");
         var drafts=JSON.createObjectNode();
