@@ -162,7 +162,7 @@ class GuidanceSessions {
                 return new View(id,State.FAILED,null,List.of(),null);
             }
             var d=row.verified().draft();
-            return new View(id,row.state(),d.guide(),row.state()==State.CHOOSING?d.questions():List.of(),
+            return new View(id,row.state(),evidence.withPublicationDetails(d.guide()),row.state()==State.CHOOSING?d.questions():List.of(),
                     row.retainUntil());
         });
     }

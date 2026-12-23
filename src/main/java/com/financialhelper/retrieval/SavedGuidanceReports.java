@@ -66,6 +66,7 @@ class SavedGuidanceReports {
 
     // Use the historical version's publication and permissions. Active search generation and
     // document supersession only control new consultations. A missing or superseded grant fails closed.
+    @Transactional(readOnly=true, isolation=org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public Report read(UUID id) {
         var rows = db.query("""
                 select r.question, r.saved_at, case when not exists (
@@ -93,7 +94,8 @@ class SavedGuidanceReports {
             return new Report(new Summary(id, rs.getString("question"), rs.getObject("saved_at",OffsetDateTime.class)),
                     json.readValue(guide, FinancialGuidance.Guide.class));
         }, id, owner());
-        return rows.stream().findFirst().orElseThrow(SavedGuidanceReports::missing);
+        var report = rows.stream().findFirst().orElseThrow(SavedGuidanceReports::missing);
+        return new Report(report.summary(), catalog.withPublicationDetails(report.guide()));
     }
 
     public void delete(UUID id) {

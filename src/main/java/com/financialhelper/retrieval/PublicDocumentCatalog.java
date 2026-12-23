@@ -89,4 +89,35 @@ class PublicDocumentCatalog {
                 rs -> { rs.next(); return rs.getInt(1); });
         return published==ids.size() && evidence.current(basis);
     }
+
+    // Called only after the caller checks the live or historical guide's rights.
+    // Use the cited edition's UUID even when a newer edition has the same URL.
+    FinancialGuidance.Guide withPublicationDetails(FinancialGuidance.Guide guide) {
+        var ids = new LinkedHashSet<UUID>();
+        for (var block : guide.blocks()) {
+            for (var citation : block.path("citations")) ids.add(UUID.fromString(citation.get("documentId").asString()));
+        }
+        if (ids.isEmpty()) return guide;
+        record Edition(UUID id, int version) {}
+        record Details(String organization, LocalDate published) {}
+        var publications = new HashMap<Edition, Details>();
+        db.query("select id, document_version, organization_name, published_at from source_document where id=any(?)",
+                ps -> ps.setArray(1, ps.getConnection().createArrayOf("uuid", ids.toArray())),
+                (org.springframework.jdbc.core.RowCallbackHandler) rs -> publications.put(
+                        new Edition(rs.getObject(1, UUID.class), rs.getInt(2)),
+                        new Details(rs.getString(3), rs.getObject(4, LocalDate.class))));
+        var blocks = guide.blocks().stream().map(block -> {
+            var copy = block.deepCopy();
+            for (var citation : copy.path("citations")) {
+                var details = publications.get(new Edition(UUID.fromString(citation.get("documentId").asString()),
+                        citation.get("version").asInt()));
+                if (details == null) throw new IllegalStateException("Missing cited edition");
+                var fields = (tools.jackson.databind.node.ObjectNode) citation;
+                fields.put("organization", details.organization());
+                if (details.published() != null) fields.put("published", details.published().toString());
+            }
+            return copy;
+        }).toList();
+        return new FinancialGuidance.Guide(guide.status(), blocks, guide.missing());
+    }
 }

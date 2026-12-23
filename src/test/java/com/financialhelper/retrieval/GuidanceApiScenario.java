@@ -474,6 +474,12 @@ final class GuidanceApiScenario {
         db.update("update document_guidance_session set retain_until=clock_timestamp() where id=?",id);
         check(call(user,"guidance/"+id,null).code()==410,"temporary guide expired");
         var doc=UUID.fromString(guide.at("/blocks/0/citations/0/documentId").asString());
+        var cite=guide.at("/blocks/0/citations/0");
+        var publication=db.queryForMap("select organization_name, published_at::text as published from source_document where id=? and document_version=?",
+                doc,cite.get("version").asInt());
+        check(java.util.Objects.equals(cite.path("organization").asString(null), publication.get("organization_name"))
+                && java.util.Objects.equals(cite.path("published").asString(null), publication.get("published")),
+                "citation metadata belongs to the cited edition");
         db.update("update source_document set status='SUPERSEDED',superseded_at=clock_timestamp() where id=?",doc);
         try {
             var historical=call(user,detail,null);
