@@ -26,6 +26,7 @@ final class ConsumerCampaignMeter implements Interceptor {
     JsonNode variant;
     JsonNode minimalPlan;
     final ConsumerMinimalBudget minimalBudget = new ConsumerMinimalBudget();
+    final ConsumerFinalRetrieval finalBudget = new ConsumerFinalRetrieval();
     String arm, item;
     final ConsumerModelBudget mini = new ConsumerModelBudget(false), full = new ConsumerModelBudget(true);
     final Map<String,String> sharedInputs = new HashMap<>();
@@ -92,6 +93,17 @@ final class ConsumerCampaignMeter implements Interceptor {
         int outputCap=800;
         String actualModel=MODEL;
         ConsumerModelBudget account=mini;
+        boolean finalStudy=ConsumerFinalRetrieval.active(out);
+        if(finalStudy && !review) {
+            actualModel=ConsumerModelBudget.FULL;
+            account=full;
+            outputCap=phase.equals("initial")?1200:800;
+            var adapted=(tools.jackson.databind.node.ObjectNode)wire.deepCopy();
+            adapted.put("model",actualModel);
+            adapted.put("max_completion_tokens",outputCap);
+            bytes=JSON.writeValueAsBytes(adapted);
+            request=request.newBuilder().post(okhttp3.RequestBody.create(bytes,okhttp3.MediaType.get("application/json"))).build();
+        }
         if(variant!=null) {
             gate(Set.of("A","B","C").contains(arm),"ARM");
             if(!review && input.path("selections").isEmpty()) {
@@ -136,12 +148,14 @@ final class ConsumerCampaignMeter implements Interceptor {
         }
         int bound=Math.addExact(bytes.length,128);
         long reserve=account.rate.cost(bound,0,outputCap);
-        if(minimalPlan==null && frozen!=null && (bound>18_000 || (variant==null ? confirmed+held+reserve>200_000_000L : !account.admits(bound,confirmed+priorUnknown(),held,generations+reviews)))) {
+        if(frozen!=null && minimalPlan==null && (bound>18_000 || (finalStudy ? confirmed+held+reserve>ConsumerFinalRetrieval.LIMIT : variant==null ? confirmed+held+reserve>200_000_000L : !account.admits(bound,confirmed+priorUnknown(),held,generations+reviews)))) {
             record("blocked-reservations",Map.of("case",question,"phase",phase,"role",review?"verification":"generation",
                     "bound",bound,"nextNanoUsd",reserve,"confirmedNanoUsd",confirmed,"heldNanoUsd",held));
         }
         gate(bound<=18_000, "REQUEST_RESERVATION");
-        if(minimalPlan!=null) {
+        if(finalStudy) {
+            gate(caseCalls<caseLimit && finalBudget.admit(item,arm,phase,review,input,confirmed,held,reserve),"FINAL_ADMISSION");
+        } else if(minimalPlan!=null) {
             gate(caseCalls<caseLimit && minimalBudget.admit(phase,review,confirmed,held,reserve),"MINIMAL_ADMISSION");
         } else if(variant!=null) {
             gate(account.admits(bound,confirmed+priorUnknown(),held,generations+reviews),"CAMPAIGN_OR_MODEL_BUDGET");
@@ -156,7 +170,7 @@ final class ConsumerCampaignMeter implements Interceptor {
         attempt.put("attempt",n); attempt.put("case",question); attempt.put("phase",phase);
         attempt.put("role",review?"verification":"generation"); attempt.put("inputReservation",bound);
         attempt.put("reservedNanoUsd",reserve); attempt.put("priorConfirmedNanoUsd",confirmed);
-        if(variant!=null) { attempt.put("arm",arm); attempt.put("item",item); attempt.put("requestedModel",actualModel); }
+        if(variant!=null || finalStudy) { attempt.put("arm",arm); attempt.put("item",item); attempt.put("requestedModel",actualModel); }
         if(frozen!=null) attempt.put("meterEnteredNs",System.nanoTime());
         Files.write(out.resolve("request-"+n+".json"),bytes,StandardOpenOption.CREATE_NEW);
         record("reservations",attempt);

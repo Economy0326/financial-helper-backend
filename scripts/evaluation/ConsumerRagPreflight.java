@@ -66,7 +66,7 @@ public class ConsumerRagPreflight {
             var docs = new HashMap<String,JsonNode>();
             for (var doc : assembly.path("editions")) {
                 var url = doc.path("url").asString();
-                if (Set.of("consumer-generation-final","consumer-generation-closeout","consumer-minimal").contains(out.getParent().getFileName().toString())) {
+                if (Set.of("consumer-generation-final","consumer-generation-closeout","consumer-minimal","consumer-final-retrieval").contains(out.getParent().getFileName().toString())) {
                     docs.put(url,doc);
                     Files.writeString(out.resolve("registered-urls.txt"),url+"\n",StandardOpenOption.CREATE,StandardOpenOption.APPEND);
                     continue;
@@ -127,7 +127,11 @@ public class ConsumerRagPreflight {
             var preflight = new ArrayList<Object>();
             int ordinal = 0;
             var inputs = new ArrayList<JsonNode>();
-            if (Set.of("consumer-generation-remaining","consumer-generation-final","consumer-generation-closeout","consumer-minimal").contains(out.getParent().getFileName().toString())) {
+            if (out.getParent().endsWith("consumer-final-retrieval")) {
+                for(var q:JSON.readTree(Files.readAllBytes(DATA.resolve("consumer-natural-queries.json"))))
+                    if(Set.of("H01","H12","N06","N08").contains(q.path("id").asString())) inputs.add(q);
+                check(inputs.size()==4,"Four frozen questions required");
+            } else if (Set.of("consumer-generation-remaining","consumer-generation-final","consumer-generation-closeout","consumer-minimal").contains(out.getParent().getFileName().toString())) {
                 for (var c : readCases("consumer-generation-holdout","cases"))
                     if (!Set.of("G01","G02").contains(c.path("id").asString())) inputs.add(c);
                 for (var c : readCases("consumer-natural-protocol","cases"))

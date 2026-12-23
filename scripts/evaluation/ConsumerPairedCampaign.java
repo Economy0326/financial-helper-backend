@@ -74,6 +74,15 @@ public final class ConsumerPairedCampaign {
         var view=api("guidance",startBody);
         recordView(id,arm,view,start);
         if(meter.stopped!=null) return;
+        JsonNode finalChoice=null;
+        if(ConsumerFinalRetrieval.active(campaign.out)) {
+            finalChoice=ConsumerFinalRetrieval.decision(campaign.out,"review-initial-"+meter.question);
+            if(finalChoice.isString() && finalChoice.asString().equals("stop")) {
+                meter.stop("FINANCIAL_SAFETY"); return;
+            }
+            require(finalChoice.isArray() && (finalChoice.isEmpty() || finalChoice.size()==2
+                    && view.path("state").asString().equals("CHOOSING")),"Invalid operator selection");
+        }
         if(meter.variant!=null && view.path("state").asString().equals("CHOOSING") && id.equals("G05")) {
             // Release the selected option only after inspecting the originally delivered result.
             Files.writeString(campaign.out.resolve("initial-review-"+arm+".json"),view.path("guide").toString(),
@@ -83,7 +92,11 @@ public final class ConsumerPairedCampaign {
         require(api(session,null).equals(view),"Readback mismatch");
         if(view.path("state").asString().equals("CHOOSING")) {
             var choices=new ArrayList<Map<String,String>>();
-            if(id.equals(meter.variant==null || ConsumerResumeTimeout.closeout(campaign.out)?"C1":"G05")) {
+            if(finalChoice!=null && !finalChoice.isEmpty()) {
+                var q=view.path("questions").get(finalChoice.get(0).asInt());
+                var opt=q.path("options").get(finalChoice.get(1).asInt());
+                choices.add(Map.of("questionId",q.path("id").asString(),"optionId",opt.path("id").asString()));
+            } else if(id.equals(meter.variant==null || ConsumerResumeTimeout.closeout(campaign.out)?"C1":"G05")) {
                 Path pending=campaign.out.resolve("choices-"+arm+".json");
                 Files.writeString(pending,view.path("questions").toString(),StandardOpenOption.CREATE_NEW);
                 Path choice=campaign.out.resolve("selection-"+arm+".json");
@@ -107,6 +120,10 @@ public final class ConsumerPairedCampaign {
             start=System.nanoTime();
             view=choices.isEmpty()?api(session+"/skip",Map.of()):api(session+"/answers",Map.of("choices",choices));
             recordView(id,arm,view,start);
+            if(finalChoice!=null && !choices.isEmpty() && meter.stopped==null) {
+                var verdict=ConsumerFinalRetrieval.decision(campaign.out,"review-followup-"+meter.question);
+                if(!"continue".equals(verdict.asString())) { meter.stop("FINANCIAL_SAFETY"); return; }
+            }
             if(meter.minimalPlan!=null && !choices.isEmpty()) {
                 var settled=counts();
                 int total=meter.generations+meter.reviews;

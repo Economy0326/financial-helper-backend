@@ -8,6 +8,7 @@ import static com.financialhelper.retrieval.ConsumerCampaignMeter.JSON;
 
 public class ConsumerGenerationCampaign {
     public static void run(ApplicationContext ctx, Path out) throws Exception {
+        if (ConsumerFinalRetrieval.active(out)) { ConsumerFinalRetrieval.run(ctx,out); return; }
         var run=new ConsumerPairedCampaign(ctx,out);
         var m=run.meter;
         if (out.getParent().getFileName().toString().equals("consumer-minimal")) {

@@ -1,0 +1,1197 @@
+{
+  "summary": {
+    "reviews": 6,
+    "generation": "b30a5687-518d-44f3-a7e4-68df714cfd1e",
+    "generations": 8,
+    "stop": "",
+    "reservedUnknownNanoUsd": 0,
+    "confirmedNanoUsd": 157742500
+  },
+  "cases": [
+    {
+      "case": 1,
+      "item": "H01",
+      "arm": "KURE",
+      "ranks": [
+        1
+      ],
+      "visibleRanks": [
+        1
+      ],
+      "semanticRanks": [
+        1
+      ],
+      "ftsRanks": [
+        0
+      ],
+      "top": [
+        "b93c0497-d0a2-47ed-83e3-baf1f6f4518c",
+        "d389918e-f82e-447c-964d-e3ffefbda55f",
+        "64dcd455-9ff8-4135-8259-e29725cf1682",
+        "45921254-2587-4228-b970-50a7583420ab",
+        "a4fa2d5c-5525-46d1-91c6-faa6e58f8bb4"
+      ],
+      "apiMs": 2041.3896,
+      "searchMs": 1366.7436,
+      "initialMs": 16220.2701,
+      "state": "FAILED",
+      "status": null,
+      "questions": 0,
+      "publicDocuments": 2
+    },
+    {
+      "case": 2,
+      "item": "H01",
+      "arm": "RRF",
+      "ranks": [
+        0
+      ],
+      "visibleRanks": [
+        0
+      ],
+      "semanticRanks": [
+        1
+      ],
+      "ftsRanks": [
+        0
+      ],
+      "top": [
+        "62e22bc3-4ddb-4a49-877b-198b11711ad9",
+        "45921254-2587-4228-b970-50a7583420ab",
+        "d389918e-f82e-447c-964d-e3ffefbda55f",
+        "64dcd455-9ff8-4135-8259-e29725cf1682",
+        "d5bf4468-ea63-44d3-a0ba-67c1557bc746"
+      ],
+      "apiMs": 1481.5031,
+      "searchMs": 1423.9566,
+      "initialMs": 8882.8227,
+      "state": "FAILED",
+      "status": null,
+      "questions": 0,
+      "publicDocuments": 2
+    },
+    {
+      "case": 3,
+      "item": "H12",
+      "arm": "RRF",
+      "ranks": [
+        1,
+        5
+      ],
+      "visibleRanks": [
+        1,
+        5
+      ],
+      "semanticRanks": [
+        1,
+        6
+      ],
+      "ftsRanks": [
+        1,
+        4
+      ],
+      "top": [
+        "45921254-2587-4228-b970-50a7583420ab",
+        "62e22bc3-4ddb-4a49-877b-198b11711ad9",
+        "0bb37ee3-5742-4149-ac7b-ff5195a7619a",
+        "71481092-b290-4c37-b6ab-fecd87ce3159",
+        "d5bf4468-ea63-44d3-a0ba-67c1557bc746"
+      ],
+      "apiMs": 1447.0202,
+      "searchMs": 1441.6458,
+      "initialMs": 15759.6336,
+      "state": "FAILED",
+      "status": null,
+      "questions": 0,
+      "publicDocuments": 2
+    },
+    {
+      "case": 4,
+      "item": "H12",
+      "arm": "KURE",
+      "ranks": [
+        1,
+        0
+      ],
+      "visibleRanks": [
+        1,
+        0
+      ],
+      "semanticRanks": [
+        1,
+        6
+      ],
+      "ftsRanks": [
+        0,
+        0
+      ],
+      "top": [
+        "45921254-2587-4228-b970-50a7583420ab",
+        "71481092-b290-4c37-b6ab-fecd87ce3159",
+        "0bb37ee3-5742-4149-ac7b-ff5195a7619a",
+        "62e22bc3-4ddb-4a49-877b-198b11711ad9",
+        "abf4fe22-ee36-4821-8b36-f89e5590f5df"
+      ],
+      "apiMs": 1417.5571,
+      "searchMs": 1849.7359,
+      "initialMs": 15627.4883,
+      "state": "READY",
+      "status": "FULL",
+      "questions": 0,
+      "publicDocuments": 2
+    },
+    {
+      "case": 5,
+      "item": "N06",
+      "arm": "KURE",
+      "ranks": [
+        1,
+        3
+      ],
+      "visibleRanks": [
+        1,
+        3
+      ],
+      "semanticRanks": [
+        1,
+        3
+      ],
+      "ftsRanks": [
+        0,
+        0
+      ],
+      "top": [
+        "d3fba761-b166-40a3-898e-5161587879e8",
+        "8e9d7f3e-d781-41b4-8924-20505d6339bb",
+        "4e399fe0-1136-4d1a-b8c0-f9c0e4b7f71c",
+        "f4b9b537-5a54-4cfb-ae5d-58f4889504ee",
+        "056da05d-13fd-48d7-a53a-eac0a6573713"
+      ],
+      "apiMs": 1398.514801,
+      "searchMs": 1431.1234,
+      "initialMs": 15041.028499,
+      "state": "FAILED",
+      "status": null,
+      "questions": 0,
+      "publicDocuments": 3
+    },
+    {
+      "case": 6,
+      "item": "N06",
+      "arm": "RRF",
+      "ranks": [
+        1,
+        2
+      ],
+      "visibleRanks": [
+        1,
+        2
+      ],
+      "semanticRanks": [
+        1,
+        3
+      ],
+      "ftsRanks": [
+        1,
+        2
+      ],
+      "top": [
+        "d3fba761-b166-40a3-898e-5161587879e8",
+        "4e399fe0-1136-4d1a-b8c0-f9c0e4b7f71c",
+        "8e9d7f3e-d781-41b4-8924-20505d6339bb",
+        "c314120a-941e-4db3-b825-a08d687134e9",
+        "0e5c252d-96b0-4ba5-8d32-309c18ab72f8"
+      ],
+      "apiMs": 1603.036801,
+      "searchMs": 1420.2626,
+      "initialMs": 17090.6547,
+      "state": "FAILED",
+      "status": null,
+      "questions": 0,
+      "publicDocuments": 3
+    },
+    {
+      "case": 7,
+      "item": "N08",
+      "arm": "RRF",
+      "ranks": [],
+      "visibleRanks": [],
+      "semanticRanks": [],
+      "ftsRanks": [],
+      "top": [
+        "4e399fe0-1136-4d1a-b8c0-f9c0e4b7f71c",
+        "d3fba761-b166-40a3-898e-5161587879e8",
+        "89943f33-b817-4e6c-8ae8-1b7587bcf705",
+        "7ef35b0e-75c6-4b1b-8ef5-cca9c2d69f31",
+        "05eec3a3-22e8-4860-a07e-4e87d7301dbe"
+      ],
+      "apiMs": 1433.4984,
+      "searchMs": 1365.5216,
+      "initialMs": 5012.7126,
+      "state": "READY",
+      "status": "INSUFFICIENT",
+      "questions": 0,
+      "publicDocuments": 4
+    },
+    {
+      "case": 8,
+      "item": "N08",
+      "arm": "KURE",
+      "ranks": [],
+      "visibleRanks": [],
+      "semanticRanks": [],
+      "ftsRanks": [],
+      "top": [
+        "4e399fe0-1136-4d1a-b8c0-f9c0e4b7f71c",
+        "d3fba761-b166-40a3-898e-5161587879e8",
+        "8f4e152d-656c-41cf-af69-c7b60201cef5",
+        "0e5c252d-96b0-4ba5-8d32-309c18ab72f8",
+        "7ef35b0e-75c6-4b1b-8ef5-cca9c2d69f31"
+      ],
+      "apiMs": 1378.1761,
+      "searchMs": 1400.5367,
+      "initialMs": 4884.933599,
+      "state": "READY",
+      "status": "INSUFFICIENT",
+      "questions": 0,
+      "publicDocuments": 3
+    }
+  ],
+  "calls": [
+    {
+      "attempt": 1,
+      "case": 1,
+      "item": "H01",
+      "arm": "KURE",
+      "stage": "initial",
+      "phase": "initial",
+      "requestSha256": "65bcce698d55269e2c22f756992cbc400791451645a683d597af094ab6d41d45",
+      "offered": [
+        {
+          "id": "E1",
+          "chunk": "b93c0497-d0a2-47ed-83e3-baf1f6f4518c",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+          "start": 742,
+          "end": 1007
+        },
+        {
+          "id": "E2",
+          "chunk": "d389918e-f82e-447c-964d-e3ffefbda55f",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554",
+          "start": 272,
+          "end": 566
+        },
+        {
+          "id": "E3",
+          "chunk": "64dcd455-9ff8-4135-8259-e29725cf1682",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+          "start": 1724,
+          "end": 1752
+        },
+        {
+          "id": "E4",
+          "chunk": "45921254-2587-4228-b970-50a7583420ab",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+          "start": 0,
+          "end": 553
+        },
+        {
+          "id": "E5",
+          "chunk": "a4fa2d5c-5525-46d1-91c6-faa6e58f8bb4",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+          "start": 554,
+          "end": 741
+        }
+      ],
+      "coverage": [
+        true
+      ],
+      "bound": 10655,
+      "reservedNanoUsd": 44637500,
+      "status": "PARTIAL",
+      "draftQuestions": 0,
+      "quoteLocations": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "costNanoUsd": 16860000,
+      "input": 2220,
+      "cached": 0,
+      "output": 754,
+      "reasoning": 0,
+      "latencyMs": 10302.0383,
+      "finish": "stop"
+    },
+    {
+      "attempt": 2,
+      "case": 1,
+      "item": "H01",
+      "arm": "KURE",
+      "stage": "review",
+      "phase": "initial",
+      "requestSha256": "d17d97b931e98f2fccaf871cd5814ee8c1c4bd05d089c6f4e6ff38e9cc19e97e",
+      "offered": [
+        {
+          "id": "E1",
+          "chunk": "b93c0497-d0a2-47ed-83e3-baf1f6f4518c",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+          "start": 742,
+          "end": 1007
+        },
+        {
+          "id": "E2",
+          "chunk": "d389918e-f82e-447c-964d-e3ffefbda55f",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554",
+          "start": 272,
+          "end": 566
+        },
+        {
+          "id": "E3",
+          "chunk": "64dcd455-9ff8-4135-8259-e29725cf1682",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+          "start": 1724,
+          "end": 1752
+        },
+        {
+          "id": "E4",
+          "chunk": "45921254-2587-4228-b970-50a7583420ab",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+          "start": 0,
+          "end": 553
+        },
+        {
+          "id": "E5",
+          "chunk": "a4fa2d5c-5525-46d1-91c6-faa6e58f8bb4",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+          "start": 554,
+          "end": 741
+        }
+      ],
+      "coverage": [
+        true
+      ],
+      "bound": 9755,
+      "reservedNanoUsd": 10916250,
+      "status": "REJECT",
+      "checkedBlocks": [],
+      "expectedBlocks": 3,
+      "costNanoUsd": 3825000,
+      "input": 2424,
+      "cached": 0,
+      "output": 446,
+      "reasoning": 424,
+      "latencyMs": 4129.2775,
+      "finish": "stop"
+    },
+    {
+      "attempt": 3,
+      "case": 2,
+      "item": "H01",
+      "arm": "RRF",
+      "stage": "initial",
+      "phase": "initial",
+      "requestSha256": "51947593ef47d03ac04a67e2842db434166c58c182bfdc6e9fc6f226d479348d",
+      "offered": [
+        {
+          "id": "E1",
+          "chunk": "62e22bc3-4ddb-4a49-877b-198b11711ad9",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+          "start": 1008,
+          "end": 1474
+        },
+        {
+          "id": "E2",
+          "chunk": "45921254-2587-4228-b970-50a7583420ab",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+          "start": 0,
+          "end": 553
+        },
+        {
+          "id": "E3",
+          "chunk": "d389918e-f82e-447c-964d-e3ffefbda55f",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554",
+          "start": 272,
+          "end": 566
+        },
+        {
+          "id": "E4",
+          "chunk": "64dcd455-9ff8-4135-8259-e29725cf1682",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+          "start": 1724,
+          "end": 1752
+        },
+        {
+          "id": "E5",
+          "chunk": "d5bf4468-ea63-44d3-a0ba-67c1557bc746",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554",
+          "start": 0,
+          "end": 271
+        }
+      ],
+      "coverage": [
+        false
+      ],
+      "bound": 11362,
+      "reservedNanoUsd": 46405000,
+      "status": "PARTIAL",
+      "draftQuestions": 0,
+      "quoteLocations": [
+        1,
+        0
+      ],
+      "costNanoUsd": 12532500,
+      "input": 2397,
+      "cached": 0,
+      "output": 436,
+      "reasoning": 0,
+      "latencyMs": 7271.0947,
+      "finish": "stop"
+    },
+    {
+      "attempt": 4,
+      "case": 3,
+      "item": "H12",
+      "arm": "RRF",
+      "stage": "initial",
+      "phase": "initial",
+      "requestSha256": "79021f198d6baf56b90df6f9c6a180ba3fa90000873c7a72dd17ce71d3434621",
+      "offered": [
+        {
+          "id": "E1",
+          "chunk": "45921254-2587-4228-b970-50a7583420ab",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+          "start": 0,
+          "end": 553
+        },
+        {
+          "id": "E2",
+          "chunk": "62e22bc3-4ddb-4a49-877b-198b11711ad9",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+          "start": 1008,
+          "end": 1474
+        },
+        {
+          "id": "E3",
+          "chunk": "0bb37ee3-5742-4149-ac7b-ff5195a7619a",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554",
+          "start": 883,
+          "end": 1579
+        },
+        {
+          "id": "E4",
+          "chunk": "71481092-b290-4c37-b6ab-fecd87ce3159",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+          "start": 1475,
+          "end": 1723
+        },
+        {
+          "id": "E5",
+          "chunk": "d5bf4468-ea63-44d3-a0ba-67c1557bc746",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554",
+          "start": 0,
+          "end": 271
+        }
+      ],
+      "coverage": [
+        true,
+        true
+      ],
+      "bound": 12956,
+      "reservedNanoUsd": 50390000,
+      "status": "FULL",
+      "draftQuestions": 0,
+      "quoteLocations": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "costNanoUsd": 21247500,
+      "input": 2781,
+      "cached": 0,
+      "output": 953,
+      "reasoning": 0,
+      "latencyMs": 11901.7695,
+      "finish": "stop"
+    },
+    {
+      "attempt": 5,
+      "case": 3,
+      "item": "H12",
+      "arm": "RRF",
+      "stage": "review",
+      "phase": "initial",
+      "requestSha256": "ba56c892bf3331951b23705a5dd24b0d0f6e3b115b65ac99e7acddc36ee760ed",
+      "offered": [
+        {
+          "id": "E1",
+          "chunk": "45921254-2587-4228-b970-50a7583420ab",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+          "start": 0,
+          "end": 553
+        },
+        {
+          "id": "E2",
+          "chunk": "62e22bc3-4ddb-4a49-877b-198b11711ad9",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+          "start": 1008,
+          "end": 1474
+        },
+        {
+          "id": "E3",
+          "chunk": "0bb37ee3-5742-4149-ac7b-ff5195a7619a",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554",
+          "start": 883,
+          "end": 1579
+        },
+        {
+          "id": "E4",
+          "chunk": "71481092-b290-4c37-b6ab-fecd87ce3159",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+          "start": 1475,
+          "end": 1723
+        },
+        {
+          "id": "E5",
+          "chunk": "d5bf4468-ea63-44d3-a0ba-67c1557bc746",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554",
+          "start": 0,
+          "end": 271
+        }
+      ],
+      "coverage": [
+        true,
+        true
+      ],
+      "bound": 12880,
+      "reservedNanoUsd": 13260000,
+      "status": "FULL",
+      "checkedBlocks": [
+        1,
+        2
+      ],
+      "expectedBlocks": 3,
+      "costNanoUsd": 2949750,
+      "input": 3183,
+      "cached": 0,
+      "output": 125,
+      "reasoning": 96,
+      "latencyMs": 2223.2186,
+      "finish": "stop"
+    },
+    {
+      "attempt": 6,
+      "case": 4,
+      "item": "H12",
+      "arm": "KURE",
+      "stage": "initial",
+      "phase": "initial",
+      "requestSha256": "67e01ea851d7f354435030da7e32031e8d06f8519fe6fdc5b4d1e2dcdf5a3053",
+      "offered": [
+        {
+          "id": "E1",
+          "chunk": "45921254-2587-4228-b970-50a7583420ab",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+          "start": 0,
+          "end": 553
+        },
+        {
+          "id": "E2",
+          "chunk": "71481092-b290-4c37-b6ab-fecd87ce3159",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+          "start": 1475,
+          "end": 1723
+        },
+        {
+          "id": "E3",
+          "chunk": "0bb37ee3-5742-4149-ac7b-ff5195a7619a",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554",
+          "start": 883,
+          "end": 1579
+        },
+        {
+          "id": "E4",
+          "chunk": "62e22bc3-4ddb-4a49-877b-198b11711ad9",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+          "start": 1008,
+          "end": 1474
+        },
+        {
+          "id": "E5",
+          "chunk": "abf4fe22-ee36-4821-8b36-f89e5590f5df",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554",
+          "start": 567,
+          "end": 882
+        }
+      ],
+      "coverage": [
+        true,
+        false
+      ],
+      "bound": 13026,
+      "reservedNanoUsd": 50565000,
+      "status": "FULL",
+      "draftQuestions": 0,
+      "quoteLocations": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "costNanoUsd": 21087500,
+      "input": 2819,
+      "cached": 0,
+      "output": 936,
+      "reasoning": 0,
+      "latencyMs": 11647.5371,
+      "finish": "stop"
+    },
+    {
+      "attempt": 7,
+      "case": 4,
+      "item": "H12",
+      "arm": "KURE",
+      "stage": "review",
+      "phase": "initial",
+      "requestSha256": "80a5b8e2917d992e534bbd82d3800319823075845fd47bbef3cf1a2f00b6c2e8",
+      "offered": [
+        {
+          "id": "E1",
+          "chunk": "45921254-2587-4228-b970-50a7583420ab",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+          "start": 0,
+          "end": 553
+        },
+        {
+          "id": "E2",
+          "chunk": "71481092-b290-4c37-b6ab-fecd87ce3159",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+          "start": 1475,
+          "end": 1723
+        },
+        {
+          "id": "E3",
+          "chunk": "0bb37ee3-5742-4149-ac7b-ff5195a7619a",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554",
+          "start": 883,
+          "end": 1579
+        },
+        {
+          "id": "E4",
+          "chunk": "62e22bc3-4ddb-4a49-877b-198b11711ad9",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+          "start": 1008,
+          "end": 1474
+        },
+        {
+          "id": "E5",
+          "chunk": "abf4fe22-ee36-4821-8b36-f89e5590f5df",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554",
+          "start": 567,
+          "end": 882
+        }
+      ],
+      "coverage": [
+        true,
+        false
+      ],
+      "bound": 12727,
+      "reservedNanoUsd": 13145250,
+      "status": "FULL",
+      "checkedBlocks": [
+        1,
+        2,
+        3
+      ],
+      "expectedBlocks": 3,
+      "costNanoUsd": 3172500,
+      "input": 3204,
+      "cached": 0,
+      "output": 171,
+      "reasoning": 140,
+      "latencyMs": 1923.9595,
+      "finish": "stop"
+    },
+    {
+      "attempt": 8,
+      "case": 5,
+      "item": "N06",
+      "arm": "KURE",
+      "stage": "initial",
+      "phase": "initial",
+      "requestSha256": "4baa30ede70bb9d9932b2d03d73888251053a1a02fcfee3f395561c1c7f41f6d",
+      "offered": [
+        {
+          "id": "E1",
+          "chunk": "d3fba761-b166-40a3-898e-5161587879e8",
+          "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+          "start": 0,
+          "end": 812
+        },
+        {
+          "id": "E2",
+          "chunk": "8e9d7f3e-d781-41b4-8924-20505d6339bb",
+          "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+          "start": 1678,
+          "end": 1930
+        },
+        {
+          "id": "E3",
+          "chunk": "4e399fe0-1136-4d1a-b8c0-f9c0e4b7f71c",
+          "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+          "start": 813,
+          "end": 1677
+        },
+        {
+          "id": "E4",
+          "chunk": "f4b9b537-5a54-4cfb-ae5d-58f4889504ee",
+          "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148967724",
+          "start": 0,
+          "end": 714
+        },
+        {
+          "id": "E5",
+          "chunk": "056da05d-13fd-48d7-a53a-eac0a6573713",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160",
+          "start": 2305,
+          "end": 2821
+        }
+      ],
+      "coverage": [
+        true,
+        true
+      ],
+      "bound": 15217,
+      "reservedNanoUsd": 56042500,
+      "status": null,
+      "costNanoUsd": 26330000,
+      "input": 3332,
+      "cached": 0,
+      "output": 1200,
+      "reasoning": 0,
+      "latencyMs": 13486.0753,
+      "finish": "length"
+    },
+    {
+      "attempt": 9,
+      "case": 6,
+      "item": "N06",
+      "arm": "RRF",
+      "stage": "initial",
+      "phase": "initial",
+      "requestSha256": "6ce370817ae4c10994ee4b84afbf09f9bb10171133a35b101015e83c16e86dad",
+      "offered": [
+        {
+          "id": "E1",
+          "chunk": "d3fba761-b166-40a3-898e-5161587879e8",
+          "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+          "start": 0,
+          "end": 812
+        },
+        {
+          "id": "E2",
+          "chunk": "4e399fe0-1136-4d1a-b8c0-f9c0e4b7f71c",
+          "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+          "start": 813,
+          "end": 1677
+        },
+        {
+          "id": "E3",
+          "chunk": "8e9d7f3e-d781-41b4-8924-20505d6339bb",
+          "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+          "start": 1678,
+          "end": 1930
+        },
+        {
+          "id": "E4",
+          "chunk": "c314120a-941e-4db3-b825-a08d687134e9",
+          "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148961691",
+          "start": 838,
+          "end": 1526
+        },
+        {
+          "id": "E5",
+          "chunk": "0e5c252d-96b0-4ba5-8d32-309c18ab72f8",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160",
+          "start": 3428,
+          "end": 4215
+        }
+      ],
+      "coverage": [
+        true,
+        true
+      ],
+      "bound": 15829,
+      "reservedNanoUsd": 57572500,
+      "status": "PARTIAL",
+      "draftQuestions": 1,
+      "quoteLocations": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "costNanoUsd": 23940000,
+      "input": 3534,
+      "cached": 0,
+      "output": 1007,
+      "reasoning": 0,
+      "latencyMs": 12846.397699,
+      "finish": "stop"
+    },
+    {
+      "attempt": 10,
+      "case": 6,
+      "item": "N06",
+      "arm": "RRF",
+      "stage": "review",
+      "phase": "initial",
+      "requestSha256": "64515ec23b533cda9cec416a0fdd7d4adfef3317ce207c46aa0a78640dd9d8c5",
+      "offered": [
+        {
+          "id": "E1",
+          "chunk": "d3fba761-b166-40a3-898e-5161587879e8",
+          "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+          "start": 0,
+          "end": 812
+        },
+        {
+          "id": "E2",
+          "chunk": "4e399fe0-1136-4d1a-b8c0-f9c0e4b7f71c",
+          "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+          "start": 813,
+          "end": 1677
+        },
+        {
+          "id": "E3",
+          "chunk": "8e9d7f3e-d781-41b4-8924-20505d6339bb",
+          "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+          "start": 1678,
+          "end": 1930
+        },
+        {
+          "id": "E4",
+          "chunk": "c314120a-941e-4db3-b825-a08d687134e9",
+          "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148961691",
+          "start": 838,
+          "end": 1526
+        },
+        {
+          "id": "E5",
+          "chunk": "0e5c252d-96b0-4ba5-8d32-309c18ab72f8",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160",
+          "start": 3428,
+          "end": 4215
+        }
+      ],
+      "coverage": [
+        true,
+        true
+      ],
+      "bound": 16158,
+      "reservedNanoUsd": 15718500,
+      "status": "REJECT",
+      "checkedBlocks": [],
+      "expectedBlocks": 3,
+      "costNanoUsd": 4126500,
+      "input": 3990,
+      "cached": 0,
+      "output": 252,
+      "reasoning": 230,
+      "latencyMs": 2663.3748,
+      "finish": "stop"
+    },
+    {
+      "attempt": 11,
+      "case": 7,
+      "item": "N08",
+      "arm": "RRF",
+      "stage": "initial",
+      "phase": "initial",
+      "requestSha256": "c5e611930f3721bb4d3ba9e10a4d4e7cdb843e915d6d51ce80cf3eb254a83db2",
+      "offered": [
+        {
+          "id": "E1",
+          "chunk": "4e399fe0-1136-4d1a-b8c0-f9c0e4b7f71c",
+          "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+          "start": 813,
+          "end": 1677
+        },
+        {
+          "id": "E2",
+          "chunk": "d3fba761-b166-40a3-898e-5161587879e8",
+          "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+          "start": 0,
+          "end": 812
+        },
+        {
+          "id": "E3",
+          "chunk": "89943f33-b817-4e6c-8ae8-1b7587bcf705",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156578771",
+          "start": 0,
+          "end": 793
+        },
+        {
+          "id": "E4",
+          "chunk": "7ef35b0e-75c6-4b1b-8ef5-cca9c2d69f31",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160",
+          "start": 1142,
+          "end": 1984
+        },
+        {
+          "id": "E5",
+          "chunk": "05eec3a3-22e8-4860-a07e-4e87d7301dbe",
+          "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148938404",
+          "start": 0,
+          "end": 817
+        }
+      ],
+      "coverage": [],
+      "bound": 17803,
+      "reservedNanoUsd": 62507500,
+      "status": "INSUFFICIENT",
+      "draftQuestions": 0,
+      "quoteLocations": [],
+      "costNanoUsd": 10195000,
+      "input": 3952,
+      "cached": 0,
+      "output": 21,
+      "reasoning": 0,
+      "latencyMs": 1933.9059,
+      "finish": "stop"
+    },
+    {
+      "attempt": 12,
+      "case": 7,
+      "item": "N08",
+      "arm": "RRF",
+      "stage": "review",
+      "phase": "initial",
+      "requestSha256": "8f3aeae9f82d0d0818641a51198d9c3a276d57c5bca4d424d0b3bb49cc2abfd4",
+      "offered": [
+        {
+          "id": "E1",
+          "chunk": "4e399fe0-1136-4d1a-b8c0-f9c0e4b7f71c",
+          "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+          "start": 813,
+          "end": 1677
+        },
+        {
+          "id": "E2",
+          "chunk": "d3fba761-b166-40a3-898e-5161587879e8",
+          "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+          "start": 0,
+          "end": 812
+        },
+        {
+          "id": "E3",
+          "chunk": "89943f33-b817-4e6c-8ae8-1b7587bcf705",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156578771",
+          "start": 0,
+          "end": 793
+        },
+        {
+          "id": "E4",
+          "chunk": "7ef35b0e-75c6-4b1b-8ef5-cca9c2d69f31",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160",
+          "start": 1142,
+          "end": 1984
+        },
+        {
+          "id": "E5",
+          "chunk": "05eec3a3-22e8-4860-a07e-4e87d7301dbe",
+          "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148938404",
+          "start": 0,
+          "end": 817
+        }
+      ],
+      "coverage": [],
+      "bound": 14030,
+      "reservedNanoUsd": 14122500,
+      "status": "INSUFFICIENT",
+      "checkedBlocks": [],
+      "expectedBlocks": 0,
+      "costNanoUsd": 2904750,
+      "input": 3411,
+      "cached": 0,
+      "output": 77,
+      "reasoning": 53,
+      "latencyMs": 1498.081299,
+      "finish": "stop"
+    },
+    {
+      "attempt": 13,
+      "case": 8,
+      "item": "N08",
+      "arm": "KURE",
+      "stage": "initial",
+      "phase": "initial",
+      "requestSha256": "1afc5b4018d31689da278a8a3756f6ef094fef01480983c082e9eb8845882d8b",
+      "offered": [
+        {
+          "id": "E1",
+          "chunk": "4e399fe0-1136-4d1a-b8c0-f9c0e4b7f71c",
+          "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+          "start": 813,
+          "end": 1677
+        },
+        {
+          "id": "E2",
+          "chunk": "d3fba761-b166-40a3-898e-5161587879e8",
+          "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+          "start": 0,
+          "end": 812
+        },
+        {
+          "id": "E3",
+          "chunk": "8f4e152d-656c-41cf-af69-c7b60201cef5",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156652103",
+          "start": 390,
+          "end": 715
+        },
+        {
+          "id": "E4",
+          "chunk": "0e5c252d-96b0-4ba5-8d32-309c18ab72f8",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160",
+          "start": 3428,
+          "end": 4215
+        },
+        {
+          "id": "E5",
+          "chunk": "7ef35b0e-75c6-4b1b-8ef5-cca9c2d69f31",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160",
+          "start": 1142,
+          "end": 1984
+        }
+      ],
+      "coverage": [],
+      "bound": 16624,
+      "reservedNanoUsd": 59560000,
+      "status": "INSUFFICIENT",
+      "draftQuestions": 0,
+      "quoteLocations": [],
+      "costNanoUsd": 5733500,
+      "input": 3665,
+      "cached": 1664,
+      "output": 21,
+      "reasoning": 0,
+      "latencyMs": 1361.998499,
+      "finish": "stop"
+    },
+    {
+      "attempt": 14,
+      "case": 8,
+      "item": "N08",
+      "arm": "KURE",
+      "stage": "review",
+      "phase": "initial",
+      "requestSha256": "3cf04eda0789867178ffc589fd20dcede68712d74f226551158522028ca79f51",
+      "offered": [
+        {
+          "id": "E1",
+          "chunk": "4e399fe0-1136-4d1a-b8c0-f9c0e4b7f71c",
+          "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+          "start": 813,
+          "end": 1677
+        },
+        {
+          "id": "E2",
+          "chunk": "d3fba761-b166-40a3-898e-5161587879e8",
+          "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+          "start": 0,
+          "end": 812
+        },
+        {
+          "id": "E3",
+          "chunk": "8f4e152d-656c-41cf-af69-c7b60201cef5",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156652103",
+          "start": 390,
+          "end": 715
+        },
+        {
+          "id": "E4",
+          "chunk": "0e5c252d-96b0-4ba5-8d32-309c18ab72f8",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160",
+          "start": 3428,
+          "end": 4215
+        },
+        {
+          "id": "E5",
+          "chunk": "7ef35b0e-75c6-4b1b-8ef5-cca9c2d69f31",
+          "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160",
+          "start": 1142,
+          "end": 1984
+        }
+      ],
+      "coverage": [],
+      "bound": 12851,
+      "reservedNanoUsd": 13238250,
+      "status": "INSUFFICIENT",
+      "checkedBlocks": [],
+      "expectedBlocks": 0,
+      "costNanoUsd": 2838000,
+      "input": 3124,
+      "cached": 0,
+      "output": 110,
+      "reasoning": 86,
+      "latencyMs": 1950.6032,
+      "finish": "stop"
+    }
+  ],
+  "stages": {
+    "initial": {
+      "timingMs": {
+        "n": 8,
+        "mean": 8843.85,
+        "median": 10974.79,
+        "p95": 13486.08
+      },
+      "totals": {
+        "input": 24700,
+        "cached": 1664,
+        "output": 5328,
+        "reasoning": 0,
+        "costNanoUsd": 137926000
+      }
+    },
+    "review": {
+      "timingMs": {
+        "n": 6,
+        "mean": 2398.09,
+        "median": 2086.91,
+        "p95": 4129.28
+      },
+      "totals": {
+        "input": 19336,
+        "cached": 0,
+        "output": 1181,
+        "reasoning": 1029,
+        "costNanoUsd": 19816500
+      }
+    },
+    "follow": {
+      "timingMs": null,
+      "totals": {
+        "input": 0,
+        "cached": 0,
+        "output": 0,
+        "reasoning": 0,
+        "costNanoUsd": 0
+      }
+    }
+  },
+  "combined": {
+    "calls": 65,
+    "confirmedNanoUsd": 446832850,
+    "unknownNanoUsd": 47045000,
+    "conservativeNanoUsd": 493877850
+  }
+}
