@@ -49,8 +49,9 @@ def scored(report, folder, grades):
     if set(mapping) != set(grades):
         raise ValueError("Incomplete blinded scoring")
     calls = report["calls"]
+    by_attempt = {c["attempt"]: c for c in calls}
     for tag, n in mapping.items():
-        calls[n-1]["grade"] = grades[tag]
+        by_attempt[n]["grade"] = grades[tag]
     outcomes = []
     for view in report["views"]:
         if view["phase"] not in ("initial","followup"):
@@ -89,8 +90,22 @@ def summarize(folder):
     original = load(FREEZE)
     simplified = candidate()
     calls = []
-    confirmed = held = 0
-    for n, r in enumerate(rows(folder, "reservations"), 1):
+    confirmed = held = prior_unknown = 0
+    prior_count = 0
+    if (folder/"carry.json").exists():
+        carry = load(folder/"carry.json")
+        for old in carry["calls"]:
+            model = old["requestedModel"]
+            prior_count += 1
+            counts[model] += 1
+            role_counts[old["role"]] += 1
+            costs[model] += (old["confirmedNanoUsd"] or 0) + old["heldNanoUsd"]
+            confirmed += old["confirmedNanoUsd"] or 0
+            prior_unknown += old["heldNanoUsd"]
+            if old["role"] == "generation" and old["phase"] == "initial":
+                assert old["inputSha256"] == initial_inputs.setdefault(old["item"], old["inputSha256"])
+        assert (confirmed,prior_unknown)==(carry["summary"]["confirmedNanoUsd"],carry["summary"]["reservedUnknownNanoUsd"])
+    for n, r in enumerate(rows(folder, "reservations"), prior_count+1):
         assert r["attempt"] == n and not held
         raw = (folder / f"request-{n}.json").read_bytes()
         w = json.loads(raw)
@@ -110,7 +125,7 @@ def summarize(folder):
         bound = len(raw) + 128
         reserve = bound * rate + 800 * output
         assert bound == r["inputReservation"] <= 18000 and reserve == r["reservedNanoUsd"]
-        assert costs[model] + reserve <= (220000000 if full else 280000000) and confirmed + reserve <= 500000000
+        assert costs[model] + reserve <= (220000000 if full else 280000000) and confirmed + prior_unknown + reserve <= 500000000
         counts[model] += 1
         role_counts[r["role"]] += 1
         assert role_counts["generation"] <= 27 and role_counts["verification"] <= 29
@@ -151,7 +166,7 @@ def summarize(folder):
                          citations=sum(len(b.get("citations", [])) for b in result.get("blocks", [])))
         calls.append(c)
     end = load(folder / "campaign-summary.json")
-    assert (confirmed, held) == (end["confirmedNanoUsd"], end["reservedUnknownNanoUsd"])
+    assert (confirmed, prior_unknown+held) == (end["confirmedNanoUsd"], end["reservedUnknownNanoUsd"])
     views = [{k: row[k] for k in ("id","arm","case","phase","elapsedMs")} |
              {"state": row["view"]["state"], "hasGuide": isinstance(row["view"].get("guide"), dict)}
              for row in rows(folder, "turns")]

@@ -12,6 +12,7 @@ final class ConsumerModelBudget {
     final Rate rate;
     int attempts;
     long confirmed;
+    long priorUnknown;
     ConsumerModelBudget(boolean full) {
         rate = full ? new Rate(2500,250,15000,9,220_000_000L)
                     : new Rate(750,75,4500,47,280_000_000L);
@@ -19,6 +20,6 @@ final class ConsumerModelBudget {
     boolean admits(int bound, long totalConfirmed, long pending, int count) {
         long reserve = rate.cost(bound,0,800);
         return bound>=128 && bound<=18000 && pending==0 && count<56 && attempts<rate.calls()
-                && confirmed+reserve<=rate.limit() && totalConfirmed+reserve<=TOTAL;
+                && confirmed+priorUnknown+reserve<=rate.limit() && totalConfirmed+reserve<=TOTAL;
     }
 }

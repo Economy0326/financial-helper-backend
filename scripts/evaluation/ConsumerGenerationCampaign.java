@@ -21,12 +21,42 @@ public class ConsumerGenerationCampaign {
         for(String id:List.of("N04","C1")) cases.put(id,Objects.requireNonNull(regression.get(id)));
         require(cases.size()==8,"Unexpected case count");
         m.variant=read(out.resolve("candidate.json"));
+        var attempted = new HashSet<String>();
+        if (out.getParent().getFileName().toString().equals("consumer-generation-resume")) {
+            var client=(okhttp3.OkHttpClient)GuidanceStudy.field(RagChatTransport.class,"http").get(run.campaign.paid);
+            require(client.readTimeoutMillis()==30_000 && client.callTimeoutMillis()==38_000
+                    && client.connectTimeoutMillis()==3_000 && client.writeTimeoutMillis()==10_000
+                    && !client.retryOnConnectionFailure(),"Unverified timeout configuration");
+            var carry=read(out.resolve("carry.json"));
+            for(var call:carry.path("calls")) {
+                require(call.path("attempt").asInt()==m.generations+m.reviews+1,"Prior attempt discontinuity");
+                boolean generation=call.path("role").asString().equals("generation");
+                var account=call.path("requestedModel").asString().equals(ConsumerModelBudget.FULL)?m.full:m.mini;
+                account.attempts++;
+                account.confirmed+=call.path("confirmedNanoUsd").asLong(0);
+                account.priorUnknown+=call.path("heldNanoUsd").asLong();
+                if(generation) {
+                    m.generations++;
+                    String item=call.path("item").asString();
+                    require(attempted.add(item+"/"+call.path("arm").asString()),"Duplicate prior generation");
+                    String hash=call.path("inputSha256").asString();
+                    require(hash.equals(m.sharedInputs.computeIfAbsent(item,k->hash)), "Prior pair differed");
+                } else m.reviews++;
+                m.question=Math.max(m.question,call.path("case").asInt());
+            }
+            m.confirmed=m.full.confirmed+m.mini.confirmed;
+            require(m.confirmed==carry.at("/summary/confirmedNanoUsd").asLong()
+                    && m.priorUnknown()==carry.at("/summary/reservedUnknownNanoUsd").asLong(),"Prior ledger mismatch");
+            m.record("continuation",Map.of("previousAttempts",m.generations+m.reviews,"heldNanoUsd",m.priorUnknown(),
+                    "confirmedNanoUsd",m.confirmed,"readMs",client.readTimeoutMillis(),"callMs",client.callTimeoutMillis()));
+        }
         int ordinal=0;
         try {
             for(var c:cases.entrySet()) {
                 m.item=c.getKey();
                 for(int j=0;j<3;j++) {
                     m.arm=List.of("A","B","C").get((ordinal+j)%3);
+                    if(attempted.contains(m.item+"/"+m.arm)) continue;
                     run.turn(m.item,c.getValue());
                     if(m.stopped!=null) return;
                     // A reviewer checks any delivered result before the next paid turn.
@@ -48,7 +78,7 @@ public class ConsumerGenerationCampaign {
         } finally {
             Files.writeString(out.resolve("campaign-summary.json"),JSON.writeValueAsString(Map.of(
                     "generation",run.campaign.generation,"generations",m.generations,"reviews",m.reviews,
-                    "confirmedNanoUsd",m.confirmed,"reservedUnknownNanoUsd",m.held,
+                    "confirmedNanoUsd",m.confirmed,"reservedUnknownNanoUsd",m.priorUnknown()+m.held,
                     "stop",Objects.toString(m.stopped,""))),StandardOpenOption.CREATE_NEW);
         }
     }

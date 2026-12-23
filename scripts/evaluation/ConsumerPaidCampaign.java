@@ -78,7 +78,11 @@ public final class ConsumerPaidCampaign {
         meter=new ConsumerCampaignMeter(out,this::checkPassages,pairedFreeze);
         paid=new RagChatTransport(URI.create(ENDPOINT),MODEL,Objects.requireNonNull(System.getenv("CONSUMER_PROVIDER_KEY")));
         var http=GuidanceStudy.field(RagChatTransport.class,"http");
-        http.set(paid,((OkHttpClient)http.get(paid)).newBuilder().proxy(Proxy.NO_PROXY).addInterceptor(meter).build());
+        var builder=((OkHttpClient)http.get(paid)).newBuilder().proxy(Proxy.NO_PROXY).addInterceptor(meter);
+        if(out.getParent().getFileName().toString().equals("consumer-generation-resume")) {
+            ConsumerResumeTimeout.configure(builder);
+        }
+        http.set(paid,builder.build());
         var target=Objects.requireNonNull(AopProxyUtils.getSingletonTarget(app.getBean(GuidanceTurn.class)));
         GuidanceStudy.field(GuidanceTurn.class,"model").set(target,paid);
         var observer=new org.springframework.aop.framework.ProxyFactory(app.getBean(DocumentHybridSearch.class));

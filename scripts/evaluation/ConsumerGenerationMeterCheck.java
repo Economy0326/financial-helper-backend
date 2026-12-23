@@ -22,6 +22,9 @@ public class ConsumerGenerationMeterCheck {
             require(!a.admits(18_001,0,0,0),"Input cap");
             require(!a.admits(18_000,ConsumerModelBudget.TOTAL-reserve+1,0,0),"Total cost cap");
             require(!a.admits(18_000,0,1,0),"Unsettled request");
+            a.priorUnknown=1;
+            require(!a.admits(18_000,0,0,0),"Carried unknown exceeds model cap");
+            a.priorUnknown=0;
             require(!a.admits(18_000,0,0,56),"Total count");
             a.confirmed++;
             require(!a.admits(18_000,0,0,0),"Model cost cap");

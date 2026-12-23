@@ -164,7 +164,7 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
             if natural_search:
                 sources.append("ConsumerNaturalSearch")
             if paid_output:
-                sources += ["ConsumerPaidCampaign","ConsumerCampaignMeter","ConsumerMeterCheck","ConsumerModelBudget"]
+                sources += ["ConsumerPaidCampaign","ConsumerCampaignMeter","ConsumerMeterCheck","ConsumerModelBudget","ConsumerResumeTimeout"]
             sp.run(["javac", "-encoding", "UTF-8", "-cp", cp, "-d", str(fixtures),
                     *(str(ROOT/"scripts/evaluation"/(s+".java")) for s in sources)], check=True, env=env)
         with (base/"runtime.log").open("wb") as rtlog, (base/"java.log").open("wb") as jlog:

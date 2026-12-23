@@ -20,6 +20,7 @@ final class ConsumerCampaignMeter implements Interceptor {
     int question, caseLimit, caseCalls, generations, reviews;
     String phase, original, stopped;
     long confirmed, held;
+    long priorUnknown() { return mini.priorUnknown+full.priorUnknown; }
     final java.util.function.Consumer<JsonNode> verifyPassages;
     final JsonNode frozen;
     JsonNode variant;
@@ -104,13 +105,13 @@ final class ConsumerCampaignMeter implements Interceptor {
         }
         int bound=Math.addExact(bytes.length,128);
         long reserve=account.rate.cost(bound,0,800);
-        if(frozen!=null && (bound>18_000 || (variant==null ? confirmed+held+reserve>200_000_000L : !account.admits(bound,confirmed,held,generations+reviews)))) {
+        if(frozen!=null && (bound>18_000 || (variant==null ? confirmed+held+reserve>200_000_000L : !account.admits(bound,confirmed+priorUnknown(),held,generations+reviews)))) {
             record("blocked-reservations",Map.of("case",question,"phase",phase,"role",review?"verification":"generation",
                     "bound",bound,"nextNanoUsd",reserve,"confirmedNanoUsd",confirmed,"heldNanoUsd",held));
         }
         gate(bound<=18_000, "REQUEST_RESERVATION");
         if(variant!=null) {
-            gate(account.admits(bound,confirmed,held,generations+reviews),"CAMPAIGN_OR_MODEL_BUDGET");
+            gate(account.admits(bound,confirmed+priorUnknown(),held,generations+reviews),"CAMPAIGN_OR_MODEL_BUDGET");
             gate(caseCalls<caseLimit && (review ? reviews<29 : generations<27 && (account==full || mini.attempts-reviews<18)), "CALL_LIMIT");
         } else {
             gate(held==0 && confirmed+held+reserve<=(frozen==null?159_300_000L:200_000_000L), "CAMPAIGN_BUDGET");

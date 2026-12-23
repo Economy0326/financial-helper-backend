@@ -5,6 +5,7 @@ from pathlib import Path
 
 from consumer_generation_audit import audit, candidate, DIRECTORY, load, wire
 from consumer_paired_results import release_checked
+from consumer_generation_results import summarize, scored
 
 
 def prepare(folder, fixture, previous, release):
@@ -14,12 +15,21 @@ def prepare(folder, fixture, previous, release):
     if audit(previous) != frozen:
         raise ValueError("Candidate, holdout or prior receipts differ from freeze")
     expected = {"candidate.json": candidate()}
+    if folder.parent.name == "consumer-generation-resume":
+        prior = folder.parent.parent / "consumer-generation-v1"
+        archived = load(DIRECTORY / "consumer-generation-results.json")
+        replay = scored(summarize(prior), prior, load(prior / "grades.json"))
+        if archived != replay or len(archived["calls"]) != 9:
+            raise ValueError("Previous cumulative ledger or scoring changed")
+        expected["carry.json"] = {"calls": archived["calls"], "summary": archived["summary"]}
+        if release and not (folder/"timeout-tests/passed").is_file():
+            raise ValueError("No free delayed-response regression receipt")
     prior_results = load(DIRECTORY / "consumer-paired-results.json")
     for call in prior_results["calls"]:
         if call["phase"] in ("supportedDraft", "mutatedDraft"):
             request = load(previous / f"request-{call['attempt']}.json")
             expected[f"control-{call['phase']}.json"] = json.loads(request["messages"][1]["content"])
-    if len(expected) != 3:
+    if not {"control-supportedDraft.json","control-mutatedDraft.json"}.issubset(expected):
         raise ValueError("Missing control reference")
     for filename, value in expected.items():
         path = folder / filename
