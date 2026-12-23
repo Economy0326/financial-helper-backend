@@ -63,6 +63,11 @@ final class ConsumerMeterCheck {
                 try(var response=http.newCall(req).execute()) { throw new AssertionError("Repeat"); } catch(IOException expected) {}
                 if(sent.get()!=old) throw new AssertionError(test+" repeated");
             }
+            if (ConsumerResumeTimeout.restored(out)) {
+                boolean localFailure=test.equals("length") || test.equals("schema");
+                if (m.continueAfterSettledFailure()!=localFailure)
+                    throw new AssertionError("Wrong scope for failure: "+test);
+            }
         }
         System.out.println("VERIFIED "+tests.size()+" local reservation, settlement and stop cases; no sockets.");
     }

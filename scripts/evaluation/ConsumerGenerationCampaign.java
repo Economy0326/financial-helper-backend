@@ -55,15 +55,16 @@ public class ConsumerGenerationCampaign {
             cases.remove("G01");
             cases.remove("G02");
             ordinal=2;
-            m.question=6; // Previous case 6 stopped before sending.
+            m.question=Math.max(6,m.question); // Previous case 6 stopped before sending.
             var checks=read(out.resolve("preflight.json"));
             require(checks.size()==cases.size(),"Incomplete question freeze");
             for(var check:checks) {
                 String id=check.path("item").asString();
                 var wire=read(out.resolve("wire-"+check.path("case").asInt()+".json"));
                 String message=wire.at("/messages/1/content").asString();
+                String digest=com.financialhelper.source.SourceHashing.sha256(message);
                 require(Objects.equals(cases.get(id),JSON.readTree(message).path("question").asString())
-                        && m.sharedInputs.putIfAbsent(id, com.financialhelper.source.SourceHashing.sha256(message))==null,
+                        && digest.equals(m.sharedInputs.computeIfAbsent(id,k->digest)),
                         "Missing or repeated question in freeze");
             }
         }
@@ -74,6 +75,7 @@ public class ConsumerGenerationCampaign {
                     m.arm=List.of("A","B","C").get((ordinal+j)%3);
                     if(attempted.contains(m.item+"/"+m.arm)) continue;
                     run.turn(m.item,c.getValue());
+                    if (m.continueAfterSettledFailure()) continue;
                     if(m.stopped!=null) return;
                     // A reviewer checks any delivered result before the next paid turn.
                     var turns=Files.readAllLines(out.resolve("turns.jsonl"));

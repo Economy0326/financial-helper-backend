@@ -218,6 +218,10 @@ public final class ConsumerPaidCampaign {
     }
 
     void control(JsonNode c,JsonNode required) throws Exception {
+        if (ConsumerResumeTimeout.restored(out)) {
+            replayFrozenControls();
+            return;
+        }
         var hits=search.searchPublic(meter.original);
         require(generation.equals(hits.indexId()),"Control generation changed");
         var input=new LinkedHashMap<String,Object>();
@@ -251,6 +255,34 @@ public final class ConsumerPaidCampaign {
             var decision=DocumentRagService.result(raw.content());
             meter.record("controls",Map.of("case",meter.question,"variant",variant,"decision",decision));
             if(meter.stopped!=null) return;
+        }
+    }
+
+    private void replayFrozenControls() throws Exception {
+        var members=app.getBean(DocumentSearchCorpus.class).read(generation,null,true);
+        String prompt=(String)GuidanceStudy.field(GuidanceTurn.class,"REVIEW").get(null);
+        for(String variant : List.of("supportedDraft","mutatedDraft")) {
+            var saved=read(out.resolve("control-"+variant+".json"));
+            require(meter.original.equals(saved.path("question").asString()),"Different diagnostic question");
+            checkPassages(saved.path("passages"));
+            var passages=new ArrayList<DocumentHybridSearch.Passage>();
+            for(var p:saved.path("passages")) passages.add(members.get(allowed.get(key(p)).chunk()).passage());
+            var basis=new LinkedHashMap<String,Object>();
+            basis.put("question",meter.original); basis.put("selections",List.of());
+            var offered=DocumentRagService.offer(basis,evidence.read(
+                    new DocumentHybridSearch.Result(generation,List.of(),List.of(),passages,0,0,0)),JSON);
+            require(JSON.valueToTree(basis).path("passages").equals(saved.path("passages")),"Diagnostic basis mismatch");
+            FinancialGuidance.parse(saved.path("draft"),offered,true,JSON);
+            var input=new LinkedHashMap<String,Object>();
+            saved.properties().forEach(e->input.put(e.getKey(),e.getValue()));
+            meter.phase=variant;
+            try {
+                var raw=paid.exchange(prompt,input,new RagChatTransport.Observation(),DocumentResponseFormat.guidanceReview(DocumentRagService.Status.FULL));
+                require(meter.stopped==null,"Stopped diagnostic");
+                meter.record("controls",Map.of("case",meter.question,"variant",variant,"decision",DocumentRagService.result(raw.content())));
+            } catch(Exception failed) {
+                if (!meter.continueAfterSettledFailure()) throw failed;
+            }
         }
     }
 }

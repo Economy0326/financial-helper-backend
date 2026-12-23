@@ -54,6 +54,18 @@ final class ConsumerCampaignMeter implements Interceptor {
         if (!ok) { stop(reason); throw new IOException(reason); }
     }
 
+    boolean continueAfterSettledFailure() throws IOException {
+        if (!ConsumerResumeTimeout.restored(out) || held!=0 || stopped==null ||
+                !(stopped.equals("FINISH_length") || stopped.equals("STRUCTURED_OUTPUT"))) return false;
+        var response=JSON.readTree(Files.readAllLines(out.resolve("responses.jsonl")).getLast());
+        if (!response.path("costNanoUsd").isNumber() || !response.path("usage").isObject()
+                || response.path("attempt").asInt()!=generations+reviews || response.path("case").asInt()!=question
+                || !stopped.equals(response.path("stopReason").asString())) return false;
+        record("settled-case-failures",Map.of("case",question,"attempt",generations+reviews,"reason",stopped));
+        stopped=null;
+        return true;
+    }
+
     @Override public synchronized Response intercept(Chain chain) throws IOException {
         if ((frozen==null && Thread.currentThread()!=owner) || original==null || stopped!=null) throw new IOException("Campaign closed");
         var request=chain.request();

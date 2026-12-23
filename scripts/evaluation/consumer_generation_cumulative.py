@@ -1,5 +1,6 @@
 """Combine two immutable segments without replaying provider requests or regrading the first segment."""
 import argparse
+import math
 from collections import Counter
 from pathlib import Path
 import json
@@ -28,15 +29,24 @@ def rank_comparison(previous, resumed, previous_case, resumed_case):
 def combined(folder, grades):
     old = load(DIRECTORY / "consumer-generation-results.json")
     new = scored(summarize(folder), folder, grades)
-    assert load(folder/"carry.json") == {"summary":old["summary"], "calls":old["calls"]}
-    calls = old["calls"] + new["calls"]
+    restored = folder.parent.name == "consumer-generation-final"
+    previous_calls = old["calls"]
+    previous_summary = old["summary"]
+    remaining_cases = []
+    if restored:
+        remaining = load(DIRECTORY/"consumer-generation-remaining-results.json")["resumed"]
+        previous_calls = previous_calls + remaining["calls"]
+        previous_summary = remaining["summary"]
+        remaining_cases = remaining["outcomes"]
+    assert load(folder/"carry.json") == {"summary":previous_summary, "calls":previous_calls}
+    calls = previous_calls + new["calls"]
     assert [c["attempt"] for c in calls] == list(range(1,len(calls)+1))
     earlier_block = []
-    if folder.parent.name == "consumer-generation-remaining":
+    if restored or folder.parent.name == "consumer-generation-remaining":
         prior = load(DIRECTORY/"consumer-generation-continuation-results.json")["resumed"]
         assert prior["calls"] == [] and prior["summary"]["stop"] == "PAIRED_INPUT_DRIFT"
         earlier_block = prior["outcomes"]
-    cases = old["outcomes"] + earlier_block + new["outcomes"]
+    cases = old["outcomes"] + earlier_block + remaining_cases + new["outcomes"]
     assert len({(v["item"],v["arm"],v["phase"]) for v in cases}) == len(cases)
     by_model = {}
     for c in calls:
@@ -86,12 +96,22 @@ def combined(folder, grades):
                 heldNanoUsd=sum(c["heldNanoUsd"] for c in stage),
                 responseLatency=latency([c["ms"] for c in stage if c["ms"] is not None]),
                 failedAttemptMs=[c["failedAttemptMs"] for c in stage if "failedAttemptMs" in c])
+            if restored:
+                times=sorted(c["ms"] if c["ms"] is not None else c["failedAttemptMs"] for c in stage)
+                score[role]["attemptLatency"]=latency(times)
+                if times:
+                    score[role]["attemptLatency"]["p95Ms"]=round(times[math.ceil(.95*len(times))-1],1)
+                known=[c["usage"] for c in stage if c["usage"] is not None]
+                score[role]["knownTokens"]=dict(input=sum(u["prompt_tokens"] for u in known),
+                    cached=sum(u["prompt_tokens_details"]["cached_tokens"] for u in known),
+                    output=sum(u["completion_tokens"] for u in known),
+                    includedReasoning=sum(u["completion_tokens_details"]["reasoning_tokens"] for u in known))
         by_arm[arm]=score
     drift = []
     for stop in new["stops"]:
         if stop["reason"] == "PAIRED_INPUT_DRIFT":
             current = next(v for v in new["views"] if v["case"] == stop["case"] and v["phase"] == "initial")
-            if folder.parent.name == "consumer-generation-remaining":
+            if restored or folder.parent.name == "consumer-generation-remaining":
                 capture = next(r for r in load(folder/"preflight.json") if r["item"] == current["id"])
                 search = next(r for r in rows(folder,"searches") if r["case"] == current["case"] and r["phase"] == "initial")
                 drift.append(dict(item=current["id"], arm=current["arm"], generation=total["generation"],
@@ -103,7 +123,7 @@ def combined(folder, grades):
                                   folder.parent.parent / "consumer-generation-v1", folder, previous["case"], current["case"])))
     result = dict(previous="consumer-generation-results.json", resumed=new, orderDrift=drift, cumulativeByModel=by_model,
                   cumulativeInitialByArm=by_arm, cumulativeSummary=total)
-    if folder.parent.name == "consumer-generation-remaining":
+    if restored or folder.parent.name == "consumer-generation-remaining":
         frozen = load(folder/"ordered-inputs.json")
         for call in new["calls"]:
             if call["phase"] == "initial" and call["role"] == "generation":
@@ -113,7 +133,11 @@ def combined(folder, grades):
                 assert call["requestSha256"] == item["candidates"][call["arm"]]["sha256"]
         result["previousContinuation"] = "consumer-generation-continuation-results.json"
         result["frozenUserSha256"] = {k:v["userSha256"] for k,v in frozen.items()}
-        result["snapshotGeneration"] = load(folder/"snapshot.json")["generation"]
+        snapshot = folder.parent.parent/"consumer-generation-remaining"/folder.name if restored else folder
+        result["snapshotGeneration"] = load(snapshot/"snapshot.json")["generation"]
+        if restored:
+            result["previousPaidSegment"] = "consumer-generation-remaining-results.json"
+            result["settledCaseFailures"] = rows(folder,"settled-case-failures")
     return result
 
 

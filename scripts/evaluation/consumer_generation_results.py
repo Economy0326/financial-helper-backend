@@ -16,8 +16,10 @@ from summarize_consumer_paid import identify_evidence
 
 def blind(folder):
     """Keep private exam papers outside Git, without verdicts, provider names or session identifiers."""
+    completed = {r["attempt"] for r in rows(folder, "responses")
+                 if r.get("finish") == "stop" and not r.get("stopReason")}
     records = [r for r in rows(folder, "reservations") if r["role"] == "generation"
-               and (folder / f"completion-{r['attempt']}.json").is_file()]
+               and r["attempt"] in completed and (folder / f"completion-{r['attempt']}.json").is_file()]
     secrets.SystemRandom().shuffle(records)
     mapping = {}
     target = folder / "blind"
@@ -159,7 +161,7 @@ def summarize(folder):
         if n in errors:
             c.update(transportError=errors[n]["errorClass"], failedAttemptMs=errors[n]["latencyMs"])
         path = folder / f"completion-{n}.json"
-        if path.exists() and reply.get("finish") == "stop":
+        if path.exists() and reply.get("finish") == "stop" and not reply.get("stopReason"):
             result = load(path).get("result", {})
             if review:
                 c["verdict"] = result.get("verdict")

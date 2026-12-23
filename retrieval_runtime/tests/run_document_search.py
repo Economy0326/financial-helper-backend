@@ -147,6 +147,25 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
         if Path(identity[0]).resolve()!=data.resolve() or identity[1:]!=[user,name,dbport]:
             raise RuntimeError("isolation mismatch before Flyway")
         print("Verified fresh PostgreSQL target",flush=True)
+        if generation_study and output.parent.name == "consumer-generation-final":
+            source = output.parent.parent/"consumer-generation-remaining"/output.name
+            receipt = json.loads((source/"snapshot.json").read_bytes())
+            active = str(uuid.UUID(receipt["generation"]))
+            saved = source/"snapshot"
+            expected = receipt["sha256"]
+            if {f.relative_to(saved).as_posix() for f in saved.rglob("*") if f.is_file()} != set(expected):
+                raise RuntimeError("Snapshot file set changed")
+            for filename, digest in expected.items():
+                with (saved/filename).open("rb") as stream:
+                    if hashlib.file_digest(stream,"sha256").hexdigest() != digest:
+                        raise RuntimeError("Snapshot file changed")
+            run("pg_restore", *opts, "--exit-on-error", "--no-owner", "--no-acl", "-d", name, saved/"corpus.dump")
+            check = run("psql", *opts, "-d", name, "-Atc", "select active_id from document_search_pointer where singleton",
+                        capture_output=True,text=True).stdout.strip()
+            if check != active:
+                raise RuntimeError("Restored wrong generation")
+            shutil.copytree(saved/active,index/active)
+            print("Verified restored corpus and active PLAID files",flush=True)
         jar, = [p for p in (ROOT/"build/libs").glob("*.jar") if not p.name.endswith("-plain.jar")]
         with zipfile.ZipFile(jar) as z:
             for entry in z.namelist():

@@ -6,7 +6,11 @@ import okhttp3.OkHttpClient;
 /** Applied solely to the consented continuation's external HTTP client. */
 final class ConsumerResumeTimeout {
     static boolean remaining(java.nio.file.Path out) {
-        return out.getParent().getFileName().toString().equals("consumer-generation-remaining");
+        return restored(out) || out.getParent().getFileName().toString().equals("consumer-generation-remaining");
+    }
+
+    static boolean restored(java.nio.file.Path out) {
+        return out.getParent().getFileName().toString().equals("consumer-generation-final");
     }
 
     static boolean resumed(java.nio.file.Path out) {
