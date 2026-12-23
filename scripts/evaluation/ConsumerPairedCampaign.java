@@ -70,7 +70,8 @@ public final class ConsumerPairedCampaign {
         require(before.equals(after) && meter.generations+meter.reviews==prior,"Public search side effect");
         meter.record("public-api",Map.of("id",id,"arm",arm,"case",meter.question,"hits",hits,"apiMs",apiMs,"before",before,"after",after));
         start=System.nanoTime();
-        var view=api("guidance",Map.of("startKey",UUID.randomUUID(),"question",question,"consent",true));
+        var startBody=Map.of("startKey",UUID.randomUUID(),"question",question,"consent",true);
+        var view=api("guidance",startBody);
         recordView(id,arm,view,start);
         if(meter.stopped!=null) return;
         if(meter.variant!=null && view.path("state").asString().equals("CHOOSING") && id.equals("G05")) {
@@ -106,6 +107,19 @@ public final class ConsumerPairedCampaign {
             start=System.nanoTime();
             view=choices.isEmpty()?api(session+"/skip",Map.of()):api(session+"/answers",Map.of("choices",choices));
             recordView(id,arm,view,start);
+            if(meter.minimalPlan!=null && !choices.isEmpty()) {
+                var settled=counts();
+                int total=meter.generations+meter.reviews;
+                meter.caseLimit=0;
+                require(api("guidance",startBody).path("id").equals(view.path("id")),"Start replay mismatch");
+                var duplicate=HttpRequest.newBuilder(base.resolve(session+"/answers")).header("Cookie",cookie)
+                        .header("X-XSRF-TOKEN",csrf).header("Content-Type","application/json")
+                        .POST(HttpRequest.BodyPublishers.ofByteArray(JSON.writeValueAsBytes(Map.of("choices",choices)))).build();
+                int status=client.send(duplicate,HttpResponse.BodyHandlers.discarding()).statusCode();
+                require((status==200 || status==409) && api(session,null).equals(view) && settled.equals(counts())
+                        && meter.generations+meter.reviews==total,"Duplicate follow-up changed state");
+                meter.record("idempotency",Map.of("duplicateStatus",status,"countsUnchanged",true,"extraModelCalls",0));
+            }
         }
         prior=meter.generations+meter.reviews;
         if(view.path("state").asString().equals("READY") && view.path("guide").isObject()) {

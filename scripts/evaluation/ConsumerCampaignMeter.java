@@ -24,6 +24,8 @@ final class ConsumerCampaignMeter implements Interceptor {
     final java.util.function.Consumer<JsonNode> verifyPassages;
     final JsonNode frozen;
     JsonNode variant;
+    JsonNode minimalPlan;
+    final ConsumerMinimalBudget minimalBudget = new ConsumerMinimalBudget();
     String arm, item;
     final ConsumerModelBudget mini = new ConsumerModelBudget(false), full = new ConsumerModelBudget(true);
     final Map<String,String> sharedInputs = new HashMap<>();
@@ -87,6 +89,7 @@ final class ConsumerCampaignMeter implements Interceptor {
                     && frozen.path("schemas").path(schema).equals(wire.path("response_format")), "FROZEN_CONTRACT");
         }
         var baselineSchema=wire.at("/response_format/json_schema/schema");
+        int outputCap=800;
         String actualModel=MODEL;
         ConsumerModelBudget account=mini;
         if(variant!=null) {
@@ -99,6 +102,13 @@ final class ConsumerCampaignMeter implements Interceptor {
             var adapted=(tools.jackson.databind.node.ObjectNode)wire.deepCopy();
             if("C".equals(arm) && !review) { actualModel=ConsumerModelBudget.FULL; account=full; }
             adapted.put("model",actualModel);
+            if(minimalPlan!=null) {
+                boolean diagnostic=ConsumerMinimalBudget.group(phase).equals("reviews");
+                gate(diagnostic ? review && "A".equals(arm) : "C".equals(arm), "MINIMAL_STAGE");
+                if(diagnostic) ((tools.jackson.databind.node.ObjectNode)adapted.at("/messages/0"))
+                        .put("content",minimalPlan.path("review").asString());
+                if(!review) { outputCap=1200; adapted.put("max_completion_tokens",outputCap); }
+            }
             if("B".equals(arm)) {
                 String stage=review?"review":input.path("selections").isEmpty()?"initial":"follow";
                 String schema=review?"review-"+input.at("/draft/status").asString():stage;
@@ -106,6 +116,15 @@ final class ConsumerCampaignMeter implements Interceptor {
                 adapted.set("response_format",variant.path("schemas").path(schema));
             }
             bytes=JSON.writeValueAsBytes(adapted);
+            if(minimalPlan!=null && minimalPlan.path("pinned").has(phase) && !(review && phase.equals("initial"))) {
+                // Map iteration order can change between JVMs. Keep the exact archived serialization
+                // only after proving that even the inner user message is identical to the live request.
+                String archived=minimalPlan.path("wire").path(phase).asString();
+                gate(adapted.equals(JSON.readTree(archived)) && minimalPlan.path("pinned").path(phase).asString().equals(
+                        com.financialhelper.source.SourceHashing.sha256(archived)),
+                        "MINIMAL_PIN_MISMATCH");
+                bytes=archived.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            }
             request=request.newBuilder().post(okhttp3.RequestBody.create(bytes,okhttp3.MediaType.get("application/json"))).build();
         }
         try {
@@ -116,13 +135,15 @@ final class ConsumerCampaignMeter implements Interceptor {
             throw new IOException(stopped);
         }
         int bound=Math.addExact(bytes.length,128);
-        long reserve=account.rate.cost(bound,0,800);
-        if(frozen!=null && (bound>18_000 || (variant==null ? confirmed+held+reserve>200_000_000L : !account.admits(bound,confirmed+priorUnknown(),held,generations+reviews)))) {
+        long reserve=account.rate.cost(bound,0,outputCap);
+        if(minimalPlan==null && frozen!=null && (bound>18_000 || (variant==null ? confirmed+held+reserve>200_000_000L : !account.admits(bound,confirmed+priorUnknown(),held,generations+reviews)))) {
             record("blocked-reservations",Map.of("case",question,"phase",phase,"role",review?"verification":"generation",
                     "bound",bound,"nextNanoUsd",reserve,"confirmedNanoUsd",confirmed,"heldNanoUsd",held));
         }
         gate(bound<=18_000, "REQUEST_RESERVATION");
-        if(variant!=null) {
+        if(minimalPlan!=null) {
+            gate(caseCalls<caseLimit && minimalBudget.admit(phase,review,confirmed,held,reserve),"MINIMAL_ADMISSION");
+        } else if(variant!=null) {
             gate(account.admits(bound,confirmed+priorUnknown(),held,generations+reviews),"CAMPAIGN_OR_MODEL_BUDGET");
             gate(caseCalls<caseLimit && (review ? reviews<29 : generations<27 && (account==full || mini.attempts-reviews<18)), "CALL_LIMIT");
         } else {
@@ -163,6 +184,7 @@ final class ConsumerCampaignMeter implements Interceptor {
             if (known) {
                 long cost=account.rate.cost(inputTokens.asInt(),cached.asInt(),outputTokens.asInt());
                 account.confirmed+=cost;
+                if(minimalPlan!=null) minimalBudget.settle(phase,cost);
                 confirmed+=cost; held=0;
                 log.put("costNanoUsd",cost); log.put("usage",usage);
             }
@@ -180,7 +202,7 @@ final class ConsumerCampaignMeter implements Interceptor {
             else if(!actualModel.equals(model)) reason="RESPONSE_MODEL";
             else if(!"default".equals(tier)) reason="RESPONSE_PRICING_TIER";
             else if(!known) reason="UNKNOWN_USAGE";
-            else if(inputTokens.asInt()>bound || outputTokens.asInt()>800) reason="OBSERVED_RESERVATION_EXCEEDED";
+            else if(inputTokens.asInt()>bound || outputTokens.asInt()>outputCap) reason="OBSERVED_RESERVATION_EXCEEDED";
             else if(!finish.equals("stop")) reason="FINISH_"+finish;
             else {
                 try {

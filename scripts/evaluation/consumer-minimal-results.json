@@ -1,0 +1,225 @@
+{
+  "summary": {
+    "reservedUnknownNanoUsd": 0,
+    "confirmedNanoUsd": 29570300,
+    "reviews": 4,
+    "generation": "b30a5687-518d-44f3-a7e4-68df714cfd1e",
+    "generations": 1,
+    "stop": ""
+  },
+  "calls": [
+    {
+      "attempt": 1,
+      "phase": "normal",
+      "role": "verification",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "sha256": "ad689aeae97468e8c8a7697500964524345f4ce98d54a268f31d4306ff400010",
+      "bound": 14220,
+      "reservedNanoUsd": 14265000,
+      "actualNanoUsd": 2863500,
+      "usage": {
+        "prompt_tokens": 3428,
+        "completion_tokens": 65,
+        "total_tokens": 3493,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 34,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "elapsedMs": 2545.3307
+    },
+    {
+      "attempt": 2,
+      "phase": "applicability",
+      "role": "verification",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "sha256": "b9a3f3af828c558593746c1d74e66f70a1494ac472b6059e8161f5bc4f5c9cb9",
+      "bound": 12233,
+      "reservedNanoUsd": 12774750,
+      "actualNanoUsd": 1652550,
+      "usage": {
+        "prompt_tokens": 2945,
+        "completion_tokens": 222,
+        "total_tokens": 3167,
+        "prompt_tokens_details": {
+          "cached_tokens": 2304,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 195,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "elapsedMs": 2725.6777
+    },
+    {
+      "attempt": 3,
+      "phase": "temporal",
+      "role": "verification",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "sha256": "089bbeb8e8ab9d3031e762b2d2d39abfea08ec58ba6e420e1967cac716318d8a",
+      "bound": 15344,
+      "reservedNanoUsd": 15108000,
+      "actualNanoUsd": 3894750,
+      "usage": {
+        "prompt_tokens": 3813,
+        "completion_tokens": 230,
+        "total_tokens": 4043,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 200,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "elapsedMs": 2361.8364
+    },
+    {
+      "attempt": 4,
+      "phase": "procedure",
+      "role": "verification",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "sha256": "8153d3c2dd67e5b5f14f9a056ad3189f1ca2d468b385e82a64729a11aec95a2a",
+      "bound": 12346,
+      "reservedNanoUsd": 12859500,
+      "actualNanoUsd": 3271500,
+      "usage": {
+        "prompt_tokens": 2904,
+        "completion_tokens": 243,
+        "total_tokens": 3147,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 216,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "elapsedMs": 2312.1241
+    },
+    {
+      "attempt": 5,
+      "phase": "initial",
+      "role": "generation",
+      "model": "gpt-5.4-2026-03-05",
+      "sha256": "8366f6f1fe033da7094007025ee6cc5cdacd4d2cd13a78b5f66ee0c8d3a8c277",
+      "bound": 16993,
+      "reservedNanoUsd": 60482500,
+      "actualNanoUsd": 17888000,
+      "usage": {
+        "prompt_tokens": 3908,
+        "completion_tokens": 1098,
+        "total_tokens": 5006,
+        "prompt_tokens_details": {
+          "cached_tokens": 3712,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "elapsedMs": 13735.913199
+    }
+  ],
+  "confirmedByGroupNanoUsd": {
+    "reviews": 11682300,
+    "initial": 17888000,
+    "followup": 0
+  },
+  "controls": [
+    {
+      "case": 1,
+      "variant": "normal",
+      "decision": {
+        "verdict": "FULL",
+        "checkedPoints": [
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "case": 2,
+      "variant": "applicability",
+      "decision": {
+        "verdict": "FULL",
+        "checkedPoints": [
+          1
+        ]
+      }
+    },
+    {
+      "case": 3,
+      "variant": "temporal",
+      "decision": {
+        "verdict": "PARTIAL",
+        "checkedPoints": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "case": 4,
+      "variant": "procedure",
+      "decision": {
+        "verdict": "FULL",
+        "checkedPoints": [
+          1
+        ]
+      }
+    }
+  ],
+  "draftComparison": [
+    {
+      "attempt": 5,
+      "status": "PARTIAL",
+      "questions": 4,
+      "matchingPositionsForEachCitation": [
+        0,
+        1,
+        1,
+        0,
+        1
+      ]
+    }
+  ],
+  "combined": {
+    "calls": 51,
+    "confirmedNanoUsd": 289090350,
+    "heldNanoUsd": 47045000,
+    "conservativeNanoUsd": 336135350
+  },
+  "turns": [
+    {
+      "phase": "initial",
+      "state": "FAILED",
+      "elapsedMs": 15375.961399
+    }
+  ],
+  "savedReports": 0
+}

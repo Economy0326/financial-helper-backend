@@ -277,7 +277,8 @@ public final class ConsumerPaidCampaign {
             saved.properties().forEach(e->input.put(e.getKey(),e.getValue()));
             meter.phase=variant;
             try {
-                var raw=paid.exchange(prompt,input,new RagChatTransport.Observation(),DocumentResponseFormat.guidanceReview(DocumentRagService.Status.FULL));
+                var status=DocumentRagService.Status.valueOf(saved.at("/draft/status").asString());
+                var raw=paid.exchange(prompt,input,new RagChatTransport.Observation(),DocumentResponseFormat.guidanceReview(status));
                 require(meter.stopped==null,"Stopped diagnostic");
                 meter.record("controls",Map.of("case",meter.question,"variant",variant,"decision",DocumentRagService.result(raw.content())));
             } catch(Exception failed) {

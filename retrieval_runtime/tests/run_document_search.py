@@ -147,7 +147,7 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
         if Path(identity[0]).resolve()!=data.resolve() or identity[1:]!=[user,name,dbport]:
             raise RuntimeError("isolation mismatch before Flyway")
         print("Verified fresh PostgreSQL target",flush=True)
-        if generation_study and output.parent.name in ("consumer-generation-final", "consumer-generation-closeout"):
+        if generation_study and output.parent.name in ("consumer-generation-final", "consumer-generation-closeout", "consumer-minimal"):
             source = output.parent.parent/"consumer-generation-remaining"/output.name
             receipt = json.loads((source/"snapshot.json").read_bytes())
             active = str(uuid.UUID(receipt["generation"]))
@@ -185,10 +185,10 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
             if natural_search:
                 sources.append("ConsumerNaturalSearch")
             if paid_output:
-                sources += ["ConsumerPaidCampaign","ConsumerCampaignMeter","ConsumerMeterCheck","ConsumerModelBudget","ConsumerResumeTimeout"]
+                sources += ["ConsumerPaidCampaign","ConsumerCampaignMeter","ConsumerMeterCheck","ConsumerModelBudget","ConsumerResumeTimeout","ConsumerMinimalBudget"]
             sp.run(["javac", "-encoding", "UTF-8", "-cp", cp, "-d", str(fixtures),
                     *(str(ROOT/"scripts/evaluation"/(s+".java")) for s in sources)], check=True, env=env)
-            if generation_study and output.parent.name == "consumer-generation-closeout":
+            if generation_study and output.parent.name in ("consumer-generation-closeout","consumer-minimal"):
                 archived = output.parent.parent/"consumer-generation-final"/output.name
                 tests = output/"meter-tests"
                 tests.mkdir()

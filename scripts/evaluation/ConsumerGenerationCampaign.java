@@ -10,6 +10,30 @@ public class ConsumerGenerationCampaign {
     public static void run(ApplicationContext ctx, Path out) throws Exception {
         var run=new ConsumerPairedCampaign(ctx,out);
         var m=run.meter;
+        if (out.getParent().getFileName().toString().equals("consumer-minimal")) {
+            ConsumerMinimalBudget.check();
+            m.minimalPlan=read(out.resolve("minimal-plan.json"));
+            m.variant=JSON.createObjectNode();
+            var client=(okhttp3.OkHttpClient)GuidanceStudy.field(RagChatTransport.class,"http").get(run.campaign.paid);
+            require(client.connectTimeoutMillis()==3000 && client.readTimeoutMillis()==30000 && client.callTimeoutMillis()==38000
+                    && !client.retryOnConnectionFailure(),"Unexpected minimal timeout");
+            try {
+                for(String label:List.of("normal","applicability","temporal","procedure")) {
+                    m.item=label; m.arm="A"; m.question++; m.caseCalls=0; m.caseLimit=1;
+                    m.original=read(out.resolve("control-"+label+".json")).path("question").asString();
+                    run.campaign.replayFrozenControls(List.of(label));
+                    if(m.stopped!=null) return;
+                }
+                m.item="G05"; m.arm="C";
+                run.turn(m.item,m.minimalPlan.path("question").asString());
+            } finally {
+                Files.writeString(out.resolve("campaign-summary.json"),JSON.writeValueAsString(Map.of(
+                        "generation",run.campaign.generation,"generations",m.generations,"reviews",m.reviews,
+                        "confirmedNanoUsd",m.confirmed,"reservedUnknownNanoUsd",m.held,
+                        "stop",Objects.toString(m.stopped,""))),StandardOpenOption.CREATE_NEW);
+            }
+            return;
+        }
         var dir=Path.of("scripts/evaluation");
         var cases=new LinkedHashMap<String,String>();
         for(var c:read(dir.resolve("consumer-generation-holdout.json")).path("cases"))
