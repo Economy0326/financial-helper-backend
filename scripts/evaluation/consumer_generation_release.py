@@ -1,11 +1,64 @@
 """Prepare frozen files or release a verified one-shot isolated A/B/C campaign."""
 import argparse
+import copy
+import hashlib
 import json
 from pathlib import Path
 
 from consumer_generation_audit import audit, candidate, DIRECTORY, load, wire
 from consumer_paired_results import release_checked
 from consumer_generation_results import summarize, scored
+from summarize_consumer_paid import identify_evidence
+
+
+def freeze_remaining(folder):
+    index = load(folder/"index.json")
+    snapshot = load(folder/"snapshot.json")
+    if snapshot["generation"] != index["generation"] or snapshot["restoredMembers"] != 45:
+        raise ValueError("Missing restorable active generation")
+    for name, expected in snapshot["sha256"].items():
+        with (folder/"snapshot"/name).open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != expected:
+                raise ValueError("Snapshot checksum changed")
+    sources = (("consumer-generation-holdout","cases"), ("consumer-natural-protocol","cases"),
+               ("consumer-quality-holdout","liveCases"))
+    questions = {c["id"]:c["question"] for source, field in sources
+                 for c in load(DIRECTORY/(source+".json"))[field]}
+    members = {(m["bodySha256"],m["start"]):m for m in index["members"]}
+    manifest = {}
+    captures = load(folder/"preflight.json")
+    if [r["item"] for r in captures] != ["G03","G04","G05","G06","N04","C1"]:
+        raise ValueError("Unexpected remaining question set")
+    for r in captures:
+        item = r["item"]
+        request = load(folder/f"wire-{r['case']}.json")
+        message = request["messages"][1]["content"]
+        payload = json.loads(message)
+        refs, _ = identify_evidence(payload,members,[])
+        if (payload["question"] != questions[item] or payload["selections"] or
+                [v["chunk"] for v in refs] != r["offeredChunks"] or not 1 <= len(refs) <= 5):
+            raise ValueError("Frozen user or ordered evidence differs")
+        variants = {}
+        for arm in "ABC":
+            w = copy.deepcopy(request)
+            if arm == "B":
+                variant = candidate()
+                w["messages"][0]["content"] = variant["prompts"]["initial"]
+                w["response_format"] = variant["schemas"]["initial"]
+            if arm == "C":
+                w["model"] = "gpt-5.4-2026-03-05"
+            raw = wire(w)
+            if json.loads(raw)["messages"][1]["content"] != message:
+                raise ValueError("Candidate altered user content")
+            variants[arm] = {"sha256":hashlib.sha256(raw).hexdigest(), "inputReservation":len(raw)+128}
+        manifest[item] = {"generation":index["generation"], "userSha256":hashlib.sha256(message.encode()).hexdigest(),
+                          "orderedReferences":refs, "candidates":variants}
+    path = folder/"ordered-inputs.json"
+    if not path.exists():
+        with path.open("xb") as stream:
+            stream.write(wire(manifest))
+    if load(path) != manifest:
+        raise ValueError("Previously frozen segment changed")
 
 
 def prepare(folder, fixture, previous, release):
@@ -15,14 +68,22 @@ def prepare(folder, fixture, previous, release):
     if audit(previous) != frozen:
         raise ValueError("Candidate, holdout or prior receipts differ from freeze")
     expected = {"candidate.json": candidate()}
-    if folder.parent.name == "consumer-generation-resume":
+    remaining = folder.parent.name == "consumer-generation-remaining"
+    if remaining or folder.parent.name == "consumer-generation-resume":
         prior = folder.parent.parent / "consumer-generation-v1"
         archived = load(DIRECTORY / "consumer-generation-results.json")
         replay = scored(summarize(prior), prior, load(prior / "grades.json"))
         if archived != replay or len(archived["calls"]) != 9:
             raise ValueError("Previous cumulative ledger or scoring changed")
         expected["carry.json"] = {"calls": archived["calls"], "summary": archived["summary"]}
-        if release and not (folder/"timeout-tests/passed").is_file():
+        resume = folder.parent.parent/"consumer-generation-resume"/folder.name
+        if remaining:
+            recomputed = scored(summarize(resume),resume,load(resume/"grades.json"))
+            if (recomputed != load(DIRECTORY/"consumer-generation-continuation-results.json")["resumed"]
+                    or recomputed["calls"] or recomputed["summary"]["stop"] != "PAIRED_INPUT_DRIFT"):
+                raise ValueError("Previous continuation ledger differs")
+        timeout_tests = resume if remaining else folder
+        if release and not (timeout_tests/"timeout-tests/passed").is_file():
             raise ValueError("No free delayed-response regression receipt")
     prior_results = load(DIRECTORY / "consumer-paired-results.json")
     for call in prior_results["calls"]:
@@ -46,6 +107,8 @@ def prepare(folder, fixture, previous, release):
     if release:
         if not (folder / "meter-tests/passed").is_file():
             raise ValueError("Missing tested model rates and guard")
+        if remaining:
+            freeze_remaining(folder)
         release_checked(folder)
 
 

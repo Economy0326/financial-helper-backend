@@ -61,10 +61,12 @@ def scored(report, folder, grades):
         review = next((c for c in turn if c["role"] == "verification"), {})
         grade = gen.get("grade")
         approved = review.get("verdict") in ("FULL","PARTIAL","INSUFFICIENT")
+        retained_prior = view["phase"] == "followup" and view["state"] == "FALLBACK"
+        delivered = view["hasGuide"] and not retained_prior
         if review.get("verdict"):
-            assert approved == view["hasGuide"]
+            assert approved == delivered
         outcomes.append(dict(item=view["id"], arm=view["arm"], phase=view["phase"], elapsedMs=view["elapsedMs"],
-                             state=view["state"], draftGrade=grade, delivered=view["hasGuide"],
+                             state=view["state"], draftGrade=grade, delivered=delivered,
                              verdict=review.get("verdict"), citations=gen.get("citations"), calls=len(turn),
                              confirmedNanoUsd=sum(c["confirmedNanoUsd"] or 0 for c in turn),
                              heldNanoUsd=sum(c["heldNanoUsd"] for c in turn),

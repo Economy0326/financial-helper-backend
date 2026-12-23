@@ -121,7 +121,17 @@ public class ConsumerRagPreflight {
             String review = (String) GuidanceStudy.field(GuidanceTurn.class,"REVIEW").get(null);
             var preflight = new ArrayList<Object>();
             int ordinal = 0;
-            for (var c : plan.path("cases")) {
+            var inputs = new ArrayList<JsonNode>();
+            if (out.getParent().getFileName().toString().equals("consumer-generation-remaining")) {
+                for (var c : readCases("consumer-generation-holdout","cases"))
+                    if (!Set.of("G01","G02").contains(c.path("id").asString())) inputs.add(c);
+                for (var c : readCases("consumer-natural-protocol","cases"))
+                    if ("N04".equals(c.path("id").asString())) inputs.add(c);
+                for (var c : readCases("consumer-quality-holdout","liveCases"))
+                    if ("C1".equals(c.path("id").asString())) inputs.add(c);
+                check(inputs.size()==6,"Expected six remaining questions");
+            } else plan.path("cases").forEach(inputs::add);
+            for (var c : inputs) {
                 String q = c.path("question").asString();
                 var hits = search.searchPublic(q);
                 check(generation.equals(hits.indexId()),"Search generation changed");
@@ -144,7 +154,7 @@ public class ConsumerRagPreflight {
                 }
                 byte[] bytes = capture.removeFirst();
                 Files.write(out.resolve("wire-"+(++ordinal)+".json"),bytes);
-                preflight.add(Map.of("case",ordinal,"controlMinimum",control,"generation",generation,
+                preflight.add(Map.of("case",ordinal,"item",c.path("id").asString(""),"controlMinimum",control,"generation",generation,
                         "offeredChunks",refs.stream().map(DocumentRagEvidence.Reference::chunk).toList(),"wireBytes",bytes.length,
                         "existingMeterInputBound",bytes.length+128,"wireSha256",SourceHashing.sha256(bytes)));
             }
@@ -152,5 +162,9 @@ public class ConsumerRagPreflight {
             System.out.println("VERIFIED isolated corpus, current rights and all preflight requests. External completions 0.");
             next.run(ctx,out);
         }
+    }
+
+    private static JsonNode readCases(String file,String field) throws IOException {
+        return JSON.readTree(Files.readAllBytes(DATA.resolve(file+".json"))).path(field);
     }
 }

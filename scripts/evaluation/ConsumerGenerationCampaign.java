@@ -22,7 +22,7 @@ public class ConsumerGenerationCampaign {
         require(cases.size()==8,"Unexpected case count");
         m.variant=read(out.resolve("candidate.json"));
         var attempted = new HashSet<String>();
-        if (out.getParent().getFileName().toString().equals("consumer-generation-resume")) {
+        if (ConsumerResumeTimeout.resumed(out)) {
             var client=(okhttp3.OkHttpClient)GuidanceStudy.field(RagChatTransport.class,"http").get(run.campaign.paid);
             require(client.readTimeoutMillis()==30_000 && client.callTimeoutMillis()==38_000
                     && client.connectTimeoutMillis()==3_000 && client.writeTimeoutMillis()==10_000
@@ -51,6 +51,22 @@ public class ConsumerGenerationCampaign {
                     "confirmedNanoUsd",m.confirmed,"readMs",client.readTimeoutMillis(),"callMs",client.callTimeoutMillis()));
         }
         int ordinal=0;
+        if (ConsumerResumeTimeout.remaining(out)) {
+            cases.remove("G01");
+            cases.remove("G02");
+            ordinal=2;
+            m.question=6; // Previous case 6 stopped before sending.
+            var checks=read(out.resolve("preflight.json"));
+            require(checks.size()==cases.size(),"Incomplete question freeze");
+            for(var check:checks) {
+                String id=check.path("item").asString();
+                var wire=read(out.resolve("wire-"+check.path("case").asInt()+".json"));
+                String message=wire.at("/messages/1/content").asString();
+                require(Objects.equals(cases.get(id),JSON.readTree(message).path("question").asString())
+                        && m.sharedInputs.putIfAbsent(id, com.financialhelper.source.SourceHashing.sha256(message))==null,
+                        "Missing or repeated question in freeze");
+            }
+        }
         try {
             for(var c:cases.entrySet()) {
                 m.item=c.getKey();

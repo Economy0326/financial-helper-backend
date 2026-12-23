@@ -31,7 +31,12 @@ def combined(folder, grades):
     assert load(folder/"carry.json") == {"summary":old["summary"], "calls":old["calls"]}
     calls = old["calls"] + new["calls"]
     assert [c["attempt"] for c in calls] == list(range(1,len(calls)+1))
-    cases = old["outcomes"] + new["outcomes"]
+    earlier_block = []
+    if folder.parent.name == "consumer-generation-remaining":
+        prior = load(DIRECTORY/"consumer-generation-continuation-results.json")["resumed"]
+        assert prior["calls"] == [] and prior["summary"]["stop"] == "PAIRED_INPUT_DRIFT"
+        earlier_block = prior["outcomes"]
+    cases = old["outcomes"] + earlier_block + new["outcomes"]
     assert len({(v["item"],v["arm"],v["phase"]) for v in cases}) == len(cases)
     by_model = {}
     for c in calls:
@@ -86,12 +91,30 @@ def combined(folder, grades):
     for stop in new["stops"]:
         if stop["reason"] == "PAIRED_INPUT_DRIFT":
             current = next(v for v in new["views"] if v["case"] == stop["case"] and v["phase"] == "initial")
+            if folder.parent.name == "consumer-generation-remaining":
+                capture = next(r for r in load(folder/"preflight.json") if r["item"] == current["id"])
+                search = next(r for r in rows(folder,"searches") if r["case"] == current["case"] and r["phase"] == "initial")
+                drift.append(dict(item=current["id"], arm=current["arm"], generation=total["generation"],
+                                  frozenOffered=capture["offeredChunks"], observedRanked=search["ranked"]))
+                continue
             previous = next(c for c in old["calls"] if c["item"] == current["id"] and c["phase"] == "initial")
             drift.append(dict(item=current["id"], arm=current["arm"], previousGeneration=old["summary"]["generation"],
                               resumedGeneration=total["generation"], ranks=rank_comparison(
                                   folder.parent.parent / "consumer-generation-v1", folder, previous["case"], current["case"])))
-    return dict(previous="consumer-generation-results.json", resumed=new, orderDrift=drift, cumulativeByModel=by_model,
-                cumulativeInitialByArm=by_arm, cumulativeSummary=total)
+    result = dict(previous="consumer-generation-results.json", resumed=new, orderDrift=drift, cumulativeByModel=by_model,
+                  cumulativeInitialByArm=by_arm, cumulativeSummary=total)
+    if folder.parent.name == "consumer-generation-remaining":
+        frozen = load(folder/"ordered-inputs.json")
+        for call in new["calls"]:
+            if call["phase"] == "initial" and call["role"] == "generation":
+                item = frozen[call["item"]]
+                assert call["inputSha256"] == item["userSha256"]
+                assert call["chunks"] == [ref["chunk"] for ref in item["orderedReferences"]]
+                assert call["requestSha256"] == item["candidates"][call["arm"]]["sha256"]
+        result["previousContinuation"] = "consumer-generation-continuation-results.json"
+        result["frozenUserSha256"] = {k:v["userSha256"] for k,v in frozen.items()}
+        result["snapshotGeneration"] = load(folder/"snapshot.json")["generation"]
+    return result
 
 
 if __name__=="__main__":

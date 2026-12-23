@@ -79,7 +79,7 @@ public final class ConsumerPaidCampaign {
         paid=new RagChatTransport(URI.create(ENDPOINT),MODEL,Objects.requireNonNull(System.getenv("CONSUMER_PROVIDER_KEY")));
         var http=GuidanceStudy.field(RagChatTransport.class,"http");
         var builder=((OkHttpClient)http.get(paid)).newBuilder().proxy(Proxy.NO_PROXY).addInterceptor(meter);
-        if(out.getParent().getFileName().toString().equals("consumer-generation-resume")) {
+        if(ConsumerResumeTimeout.resumed(out)) {
             ConsumerResumeTimeout.configure(builder);
         }
         http.set(paid,builder.build());

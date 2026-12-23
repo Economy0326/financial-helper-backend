@@ -3,6 +3,7 @@
 Run Gradle testClasses and bootJar first. Requires PostgreSQL native binaries on PATH.
 """
 import json
+import hashlib
 import os
 from pathlib import Path
 import secrets
@@ -13,6 +14,7 @@ import sys
 import tempfile
 import time
 import urllib.request
+import uuid
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -189,6 +191,27 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
                 import psutil
                 peak = {"java": 0, "runtime": 0}
             while java.poll() is None:
+                if (generation_study and output.parent.name == "consumer-generation-remaining"
+                        and (output/"preflight-ready").is_file() and not (output/"snapshot.json").exists()):
+                    snapshot = output/"snapshot"
+                    snapshot.mkdir()
+                    active = str(uuid.UUID(json.loads((output/"index.json").read_bytes())["generation"]))
+                    archive = snapshot/"corpus.dump"
+                    run("pg_dump", *opts, "-Fc", "--no-owner", "--no-acl", "-f", archive, name)
+                    restored = name + "_check"
+                    run("createdb", *opts, restored)
+                    run("pg_restore", *opts, "--exit-on-error", "--no-owner", "--no-acl", "-d", restored, archive)
+                    query = "select active_id::text || '/' || (select count(*) from document_search_member where index_id=active_id)::text from document_search_pointer where singleton"
+                    if run("psql", *opts, "-d", restored, "-Atc", query, capture_output=True,text=True).stdout.strip() != active+"/45":
+                        raise RuntimeError("Snapshot restore membership mismatch")
+                    shutil.copytree(index/active, snapshot/active)
+                    hashes = {}
+                    for file in sorted(f for f in snapshot.rglob("*") if f.is_file()):
+                        with file.open("rb") as stream:
+                            hashes[file.relative_to(snapshot).as_posix()] = hashlib.file_digest(stream, "sha256").hexdigest()
+                    receipt = output/"snapshot.tmp"
+                    receipt.write_text(json.dumps({"generation":active, "restoredMembers":45, "sha256":hashes}),encoding="utf8")
+                    receipt.rename(output/"snapshot.json")
                 if natural_search:
                     for label, proc in (("java",java),("runtime",runtime)):
                         try:
