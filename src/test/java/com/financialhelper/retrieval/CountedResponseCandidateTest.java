@@ -192,6 +192,31 @@ class CountedResponseCandidateTest {
         assertEquals(1,creates.size());
     }
 
+    @ParameterizedTest @ValueSource(strings={"fingerprint","permission","scope"})
+    void rechecksTheFrozenBasisAfterCounting(String change) {
+        var db = mock(org.springframework.jdbc.core.JdbcTemplate.class);
+        var corpus = mock(DocumentSearchCorpus.class);
+        var evidence = new DocumentRagEvidence(db, corpus, JSON);
+        UUID generation = UUID.randomUUID(), chunk = UUID.randomUUID(), grant = UUID.randomUUID();
+        var ref = new DocumentRagEvidence.Reference(chunk, "edition-one", grant);
+        var original = new DocumentSearchCorpus.Member(null, grant, ref.fingerprint(), "fixture");
+        var current = new DocumentSearchCorpus.Member(null, change.equals("permission") ? UUID.randomUUID() : grant,
+                change.equals("fingerprint") ? "edition-two" : ref.fingerprint(), "fixture");
+        when(db.queryForObject(anyString(), eq(UUID.class))).thenReturn(generation);
+        when(corpus.read(generation, List.of(chunk))).thenAnswer(call ->
+                Map.of(chunk, counts.isEmpty() ? original : current));
+        when(db.queryForObject(anyString(), eq(Boolean.class), eq(grant))).thenAnswer(call ->
+                counts.isEmpty() || !change.equals("scope"));
+        var observation = new RagChatTransport.Observation();
+        var probe = candidate(1, Map.of(), FinancialGuidance.INITIAL);
+        assertThrows(IllegalStateException.class, () -> probe.exchange(63_000_000, () -> {
+            if (!evidence.current(List.of(ref))) throw new IllegalStateException("Basis changed");
+        }, observation));
+        assertEquals(1, counts.size());
+        assertTrue(creates.isEmpty());
+        assertFalse(observation.attempted);
+    }
+
     @ParameterizedTest @ValueSource(strings={"slowCount","slowCreate"})
     void timeoutHonorsTurnBudgetAndDistinguishesPaidExposure(String failure) {
         fault=failure;

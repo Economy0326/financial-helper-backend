@@ -61,6 +61,10 @@ final class CountedResponseCandidate {
         if (createBody.length>18_000) throw new IllegalArgumentException("Request too large");
     }
 
+    byte[] frozenCountRequest() {
+        return countBody.clone();
+    }
+
     RagChatTransport.Completion exchange(long heldNanoUsd, Runnable requireCurrent,
                                          RagChatTransport.Observation observation) throws IOException {
         if (!used.compareAndSet(false,true)) throw new IOException("Slot already claimed");
