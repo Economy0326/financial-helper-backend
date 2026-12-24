@@ -91,7 +91,10 @@ final class DocumentRegistrationScenario {
                 System.out.printf("Synthetic document %s: %d chunks, %d..%d input tokens%n", name, stored.size(), min, max);
                 if (name.equals("01-bridge")) verifyChanges(input, id);
             }
-            concurrentRegistration(fixture("05-lamp"));
+            var duplicate = fixture("05-lamp");
+            expect(SourceReviewException.class, () -> service.register(duplicate, grant, null));
+            // Race two registrations of the same new edition, distinct from the cross-URL duplicate above.
+            concurrentRegistration(withHtml(duplicate, duplicate.html().replace("<h2>자격 기준</h2>", "<h2>동시 등록 시연</h2>")));
         } finally {
             SecurityContextHolder.clearContext();
         }
