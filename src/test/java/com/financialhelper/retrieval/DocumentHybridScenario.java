@@ -55,6 +55,11 @@ public final class DocumentHybridScenario {
                 options.remove("--app.rag.enabled=false");
                 options.addAll(List.of("--app.rag.enabled=true","--app.rag.endpoint="+peer.endpoint(),
                         "--app.rag.public-consultations-enabled=true","--app.rag.model=fixture","--app.rag.api-key=fixture"));
+                if ("1".equals(System.getenv("VERIFY_LOAD"))) {
+                    options.add("--app.rag.guidance-generation-model="+GuidancePricing.GENERATOR);
+                    // Match application-local.yml and application-prod.yml for pool occupancy measurements.
+                    options.add("--spring.jpa.open-in-view=false");
+                }
             }
             try(var ctx=SpringApplication.run(FinancialHelperBackendApplication.class,options.toArray(String[]::new))) {
             ctx.getBean(Flyway.class).validate();
@@ -109,6 +114,11 @@ public final class DocumentHybridScenario {
             }
             var security=SecurityContextHolder.getContext();
             var api=new GuidanceApiScenario(app,peer);
+            if ("1".equals(System.getenv("VERIFY_LOAD"))) {
+                for (String name:names) db.update("insert into public_document_version values(?)",activeDocument(inputs.get(name)));
+                new GuidanceLoadScenario(app,api,peer).run();
+                return;
+            }
             api.emptyAndQuota();
             for (String name:names) db.update("insert into public_document_version values(?)",activeDocument(inputs.get(name)));
             verifyDisabledEvidence();

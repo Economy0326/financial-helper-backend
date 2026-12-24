@@ -101,11 +101,17 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
         java_only = quality | {"QUALITY_CASES":str(output/"protocol/rubric.json")}
         (output/"run.json").write_text(json.dumps({k:v for k,v in quality.items()
                 if k.startswith("QUALITY_") and k!="QUALITY_CASES"},indent=2),encoding="utf8")
+    elif sys.argv[1:] == ["--load"]:
+        env.update(VERIFY_DOCUMENT_RAG="1", VERIFY_LOAD="1")
     elif sys.argv[1:] == ["--rag"]:
         env["VERIFY_DOCUMENT_RAG"] = "1"
     elif sys.argv[1:]:
         raise ValueError("expected no arguments or --rag")
     pg = Path(shutil.which("psql")).parent
+    free_native = sys.argv[1:] in (["--load"], ["--rag"])
+    load = bool(env.get("VERIFY_LOAD"))
+    if free_native and shutil.disk_usage(base).free < 384 * 2**20:
+        raise RuntimeError("Insufficient temporary space for a fresh native test")
     def run(binary, *args, **kwargs):
         return sp.run([str(pg/binary), *map(str,args)], env=env, check=True, **kwargs)
     def launch(log):
@@ -136,9 +142,11 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
     try:
         pw = base / "password"
         pw.write_text(password, encoding="ascii")
-        run("initdb","-D",data,"--username",user,"--pwfile",pw,"-A","scram-sha-256","--encoding=UTF8","--no-locale",stdout=sp.DEVNULL)
+        wal_args = ["--wal-segsize=1"] if free_native else []
+        run("initdb","-D",data,"--username",user,"--pwfile",pw,"-A","scram-sha-256","--encoding=UTF8","--no-locale",*wal_args,stdout=sp.DEVNULL)
         pw.unlink()
-        run("pg_ctl","-D",data,"-l",base/"pg.log","-o",f"-h 127.0.0.1 -p {dbport}","-w","start",stdout=sp.DEVNULL)
+        wal = " -c max_wal_size=32MB -c min_wal_size=4MB" if free_native else ""
+        run("pg_ctl","-D",data,"-l",base/"pg.log","-o",f"-h 127.0.0.1 -p {dbport}"+wal,"-w","start",stdout=sp.DEVNULL)
         started=True
         opts=["-h","127.0.0.1","-p",dbport,"-U",user]
         run("createdb",*opts,name)
@@ -167,10 +175,11 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
             shutil.copytree(saved/active,index/active)
             print("Verified restored corpus and active PLAID files",flush=True)
         jar, = [p for p in (ROOT/"build/libs").glob("*.jar") if not p.name.endswith("-plain.jar")]
-        with zipfile.ZipFile(jar) as z:
-            for entry in z.namelist():
-                if entry.startswith(("BOOT-INF/classes/","BOOT-INF/lib/")):
-                    z.extract(entry,base)
+        if not load:
+            with zipfile.ZipFile(jar) as z:
+                for entry in z.namelist():
+                    if entry.startswith(("BOOT-INF/classes/","BOOT-INF/lib/")):
+                        z.extract(entry,base)
         # Expose only the synthetic documents, never test Spring properties or DB initializers.
         fixtures=base/"fixtures"
         shutil.copytree(ROOT/"src/test/resources/document-chunks",fixtures/"document-chunks")
@@ -204,7 +213,12 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
             if quality and quality.get("QUALITY_PARENT"):
                 from document_quality import claim_continuation
                 claim_continuation(output.parent,quality["QUALITY_PARENT_MANIFEST"])
-            java=sp.Popen(["java","-Dfile.encoding=UTF-8","-cp",cp,scenario,
+            entrypoint = ["-cp",cp,scenario]
+            if load:
+                paths = ",".join(map(str, [ROOT/"build/classes/java/test", fixtures]))
+                entrypoint = [f"-Dloader.path={paths}", f"-Dloader.main={scenario}", "-cp", str(jar),
+                              "org.springframework.boot.loader.launch.PropertiesLauncher"]
+            java=sp.Popen(["java","-Dfile.encoding=UTF-8",*entrypoint,
                 "--spring.profiles.active=document-index-verification","--server.address=127.0.0.1","--server.port=0",
                 "--spring.jpa.hibernate.ddl-auto=validate","--app.guest-session.cookie.secure=true",
                 "--app.source-change.initial-delay-ms=86400000","--app.retrieval.kure.enabled=true",
@@ -218,6 +232,17 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
                 import psutil
                 peak = {"java": 0, "runtime": 0}
             while java.poll() is None:
+                if free_native and shutil.disk_usage(base).free < 96 * 2**20:
+                    raise RuntimeError("Free disk below the native test safety margin")
+                if env.get("VERIFY_LOAD") and (output/"sampling").is_file():
+                    import psutil
+                    with (output/"resources.csv").open("a", encoding="ascii") as samples:
+                        row = [time.monotonic()]
+                        for pid in (java.pid, runtime.pid):
+                            proc = psutil.Process(pid)
+                            cpu = proc.cpu_times()
+                            row.extend([cpu.user + cpu.system, proc.memory_info().rss])
+                        print(*row, sep=",", file=samples)
                 if (generation_study and output.parent.name == "consumer-generation-remaining"
                         and (output/"preflight-ready").is_file() and not (output/"snapshot.json").exists()):
                     snapshot = output/"snapshot"

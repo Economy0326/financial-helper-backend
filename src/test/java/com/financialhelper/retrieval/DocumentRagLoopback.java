@@ -13,6 +13,7 @@ import java.util.function.Function;
 /** Scripted test peer. Only synthetic requests in memory, never logged. */
 final class DocumentRagLoopback implements AutoCloseable {
     record HttpReply(int status, String requestId, String body) {}
+    record LateReply(Object value, long delayMillis) {}
     static final JsonMapper JSON = JsonMapper.builder().build();
     final List<JsonNode> formats = new CopyOnWriteArrayList<>();
     final List<JsonNode> requests = new CopyOnWriteArrayList<>();
@@ -23,8 +24,12 @@ final class DocumentRagLoopback implements AutoCloseable {
     private Map<String,Object> fixtureUsage;
     private volatile int expectedOutputLimit = 800;
     private final HttpServer server;
+    private final java.util.concurrent.ExecutorService concurrentHandlers;
     DocumentRagLoopback() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
+        concurrentHandlers = "1".equals(System.getenv("VERIFY_LOAD"))
+                ? java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor() : null;
+        if (concurrentHandlers != null) server.setExecutor(concurrentHandlers);
         server.createContext("/model", exchange -> {
             try (exchange) {
                 var bytesIn = exchange.getRequestBody().readAllBytes();
@@ -32,6 +37,11 @@ final class DocumentRagLoopback implements AutoCloseable {
                 var envelope = JSON.readTree(bytesIn);
                 var messages = envelope.get("messages");
                 var input = JSON.readTree(messages.get(1).get("content").asString());
+                boolean mixed = envelope.has("service_tier");
+                boolean review = input.has("draft");
+                int limit = mixed && !review && input.path("selections").isEmpty() ? 1200 : expectedOutputLimit;
+                if (mixed) check(envelope.path("model").asString().equals(review ? GuidancePricing.REVIEWER : GuidancePricing.GENERATOR)
+                        && envelope.path("service_tier").asString().equals("default"),"priced model and tier");
                 requests.add(input);
                 formats.add(envelope.get("response_format"));
                 check(messages.size()==2 && messages.get(0).get("role").asString().equals("system")
@@ -42,7 +52,7 @@ final class DocumentRagLoopback implements AutoCloseable {
                     check(!envelope.has("reasoning_effort"), "generation or legacy effort");
                 }
                 if (input.has("passages")) {
-                    check(envelope.path("n").asInt() == 1 && envelope.path("max_completion_tokens").asInt() == expectedOutputLimit,
+                    check(envelope.path("n").asInt() == 1 && envelope.path("max_completion_tokens").asInt() == limit,
                             "document RAG completion budget");
                     var format = envelope.path("response_format");
                     var schema = format.path("json_schema");
@@ -58,6 +68,11 @@ final class DocumentRagLoopback implements AutoCloseable {
                     }
                 }
                 var output = script.apply(input);
+                boolean late = output instanceof LateReply;
+                if (output instanceof LateReply delayed) {
+                    Thread.sleep(delayed.delayMillis());
+                    output = delayed.value();
+                }
                 if (output instanceof HttpReply raw) {
                     byte[] bytes = raw.body().getBytes(java.nio.charset.StandardCharsets.UTF_8);
                     exchange.getResponseHeaders().add("x-request-id",raw.requestId());
@@ -73,11 +88,19 @@ final class DocumentRagLoopback implements AutoCloseable {
                         input.has("passages") ? Map.of("result", output) : output);
                 outputBytes.add(content.getBytes(java.nio.charset.StandardCharsets.UTF_8).length);
                 var replyBody = new LinkedHashMap<String,Object>();
+                if (mixed) {
+                    replyBody.put("model",envelope.get("model"));
+                    replyBody.put("service_tier","default");
+                }
                 replyBody.put("choices",List.of(Map.of("finish_reason","stop","message",Map.of("content",content))));
                 if (fixtureUsage != null) replyBody.put("usage",fixtureUsage);
                 byte[] reply = JSON.writeValueAsBytes(replyBody);
-                exchange.sendResponseHeaders(200,reply.length);
-                exchange.getResponseBody().write(reply);
+                try {
+                    exchange.sendResponseHeaders(200,reply.length);
+                    exchange.getResponseBody().write(reply);
+                } catch (IOException closed) {
+                    if (!late) throw closed;
+                }
             } catch (Throwable t) {
                 failure = t;
             }
@@ -123,5 +146,8 @@ final class DocumentRagLoopback implements AutoCloseable {
         return Map.of("verdict",verdict,"checkedPoints",List.of(points));
     }
     static void check(boolean ok,String message) { if (!ok) throw new AssertionError(message); }
-    @Override public void close() { server.stop(0); }
+    @Override public void close() {
+        server.stop(0);
+        if (concurrentHandlers != null) concurrentHandlers.close();
+    }
 }

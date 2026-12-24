@@ -21,9 +21,9 @@ final class GuidanceApiScenario {
     private final String csrf;
     private final String cookieName;
     private final DocumentRagLoopback peer;
-    private static final String Q="솔다리 시연지원에서 접수 내역은 어떻게 확인하나요?";
-    private record User(UUID id,String token) {}
-    private record Reply(int code,JsonNode body) {}
+    static final String Q="솔다리 시연지원에서 접수 내역은 어떻게 확인하나요?";
+    record User(UUID id,String token) {}
+    record Reply(int code,JsonNode body) {}
 
     GuidanceApiScenario(ApplicationContext app,DocumentRagLoopback peer) throws Exception {
         db=app.getBean(JdbcTemplate.class);
@@ -36,12 +36,12 @@ final class GuidanceApiScenario {
         csrf=session.headers().firstValue("X-XSRF-TOKEN").orElseThrow();
     }
 
-    private User user() {
+    User user() {
         var session=accounts.createSession(AccountProvider.NAVER,UUID.randomUUID().toString(),"시연");
         return new User(session.account().getId(),session.rawToken());
     }
 
-    private Reply call(User user,String path,Object input) throws Exception {
+    Reply call(User user,String path,Object input) throws Exception {
         return request(user,path,input==null ? "GET" : "POST",input);
     }
 
@@ -57,8 +57,8 @@ final class GuidanceApiScenario {
         return new Reply(reply.statusCode(),reply.body().length==0?null:JSON.readTree(reply.body()));
     }
 
-    private static Map<String,Object> start(UUID key) { return Map.of("question",Q,"startKey",key,"consent",true); }
-    private int used(User user) throws Exception { return call(user,"guidance/usage",null).body().get("used").asInt(); }
+    static Map<String,Object> start(UUID key) { return Map.of("question",Q,"startKey",key,"consent",true); }
+    int used(User user) throws Exception { return call(user,"guidance/usage",null).body().get("used").asInt(); }
 
     private static Map<String,Object> startReplacing(UUID key,JsonNode existing) {
         var request=new HashMap<>(start(key));
@@ -406,7 +406,18 @@ final class GuidanceApiScenario {
             try(var executor=Executors.newSingleThreadExecutor()) {
                 var response=executor.submit(() -> call(owner,"guidance/"+id+"/answers",selection));
                 try {
-                    check(entered.await(60,TimeUnit.SECONDS),"pre-funded followup dispatched");
+                    if (!entered.await(60,TimeUnit.SECONDS)) {
+                        String result="pending";
+                        if (response.isDone()) {
+                            var reply=response.get();
+                            result=reply.code()+"/"+reply.body().path("state").asString("")+"/"
+                                    +reply.body().at("/error/code").asString("");
+                        }
+                        throw new AssertionError("pre-funded followup missing at peer: "+result+", sent slots="
+                                +db.queryForObject("select count(sent_at) from guidance_call_budget where session_id=?",Integer.class,id)
+                                +", held="+db.queryForObject("select coalesce(sum(reserved_nano_usd),0) from guidance_reserved_call",Long.class)
+                                +", in-flight="+db.queryForObject("select count(*) from document_guidance_session where processing_until>clock_timestamp()",Integer.class));
+                    }
                     policy(10*four,10*four,1);
                     check(call(other,"guidance",start(UUID.randomUUID())).code()==503 && used(other)==0,
                             "no charge when concurrent turn occupies the only slot");
