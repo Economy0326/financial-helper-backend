@@ -81,7 +81,8 @@ class DocumentQualityTest {
             });
             var timeout = new RagChatTransport.Observation();
             try {
-                assertThatThrownBy(() -> transport.exchange("test",Map.of(),timeout)).hasMessage("TIMEOUT");
+                GuidanceDeadline.start(java.time.Duration.ofSeconds(2)).during(() ->
+                        assertThatThrownBy(() -> transport.exchange("test",Map.of(),timeout)).hasMessage("TIMEOUT"));
                 assertThat(timeout.fields).containsEntry("attempted",true).containsEntry("responseReceived",false);
             } finally { release.countDown(); }
         }

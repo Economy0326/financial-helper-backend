@@ -212,6 +212,7 @@ public class DocumentHybridSearch {
         ConsultationInputPrivacy.requireSafe(question);
         for (int attempt=0;attempt<2;attempt++) {
             Snapshot snapshot=read.execute(tx -> {
+                GuidanceDeadline.boundCurrentSql(db);
                 UUID id=active();
                 if (id==null && publishedOnly) return null;
                 if (id==null) throw new IllegalStateException("No active document search index");
@@ -247,6 +248,7 @@ public class DocumentHybridSearch {
             var fused=ReciprocalRankFusion.fuse(semantic,keywords,limit);
             long fusionTime=System.nanoTime()-start;
             Result result=read.execute(tx -> {
+                GuidanceDeadline.boundCurrentSql(db);
                 if (!snapshot.index().equals(active())) return null;
                 var current=publishedOnly ? corpus.read(snapshot.index(),null,true) : corpus.read(snapshot.index());
                 var hits=fused.stream().filter(h -> current.containsKey(h.sourceChunkId()))

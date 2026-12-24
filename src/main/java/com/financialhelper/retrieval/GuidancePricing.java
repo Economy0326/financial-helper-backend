@@ -42,7 +42,12 @@ final class GuidancePricing {
         }
 
         long reserve() {
-            // Chat Completions has no provider-enforced max_input_tokens. Include long-context pricing.
+            // Input and output share the context. In both tiers output costs more per token.
+            // The legacy mini-only profile retains its existing four-slot reservation contract.
+            return cost(mixed ? context() - outputLimit : context(), 0, outputLimit);
+        }
+
+        long previousReserve() {
             return cost(context(), 0, outputLimit);
         }
     }

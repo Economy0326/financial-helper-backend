@@ -129,8 +129,8 @@ final class GuidanceLoadScenario {
     private void verifyUnknownAndBudget() throws Exception {
         var account=api.user();
         var start=GuidanceApiScenario.start(UUID.randomUUID());
-        // The product read timeout is 10 seconds. Deliver a well-formed generation too late.
-        peer.respond(input->new DocumentRagLoopback.LateReply(GuidanceSessionScenario.reply(input,1),11_500));
+        // Deliver a well-formed generation after the product read timeout.
+        peer.respond(input->new DocumentRagLoopback.LateReply(GuidanceSessionScenario.reply(input,1),31_500));
         db.update("update guidance_budget_policy set daily_nano_usd=154200000 where singleton");
         check(api.call(account,"guidance",start).code()==503 && api.used(account)==0,"no partial session admission");
         peer.calls(0);
@@ -141,13 +141,75 @@ final class GuidanceLoadScenario {
         var session=UUID.fromString(failed.body().get("id").asString());
         check(db.queryForObject("""
                 select count(*) from guidance_call_budget where session_id=? and slot=1
-                and sent_at is not null and cost_nano_usd is null and reserved_nano_usd=5277000000
+                and sent_at is not null and cost_nano_usd is null and reserved_nano_usd=5271000000
                 """,Integer.class,session)==1,"unknown flagship dispatch retains full hold");
         check(db.queryForObject("select count(*) from guidance_reserved_call where session_id=?",Integer.class,session)==0,
                 "unused slots released after failure");
         check(api.call(account,"guidance",start).body().equals(failed.body()) && api.used(account)==1,"failed key replays without charge");
         peer.calls(1);
-        report.put("unknownGenerationReserveNanoUsd",5277000000L);
+        report.put("unknownGenerationReserveNanoUsd",5271000000L);
+    }
+
+    void deadlines() throws Exception {
+        var dir=Path.of(System.getenv("VERIFY_REPORT")).getParent();
+        peer.fixtureUsage(Map.of("prompt_tokens",100,"completion_tokens",20,
+                "prompt_tokens_details",Map.of("cached_tokens",20)));
+        // Warm the same searcher used in the previous load study once.
+        check(!app.getBean(DocumentHybridSearch.class).searchPublic(Q).passages().isEmpty(),"warmup");
+        report.put("lostResponse",GuidanceDisconnectScenario.run(api,peer,db));
+        verifyUnknownAndBudget();
+        var owner=api.user();
+        var key=UUID.randomUUID();
+        peer.respond(input -> new DocumentRagLoopback.LateReply(GuidanceSessionScenario.reply(input,1),
+                input.has("draft") ? 0 : 11_000));
+        var first=timed("overTenSeconds",owner,"guidance",GuidanceApiScenario.start(key)).body();
+        check("CHOOSING".equals(first.path("state").asString("")),"slow initial completed");
+        peer.calls(2);
+        var id=UUID.fromString(first.get("id").asString());
+        var path="guidance/"+id;
+        var q=first.get("questions").get(0);
+        var choices=Map.of("choices",List.of(Map.of("questionId",q.get("id").asString(),
+                "optionId",q.at("/options/0/id").asString())));
+        // Simulate an already-admitted follow-up from the preceding version; keep its larger holds intact.
+        db.update("update guidance_call_budget set reserved_nano_usd=case slot when 3 then 5268000000 else 303600000 end where session_id=? and slot>=3",id);
+        var late=new CountDownLatch(1);
+        peer.respond(input -> {
+            var reply=GuidanceSessionScenario.reply(input,0);
+            if (!input.has("draft")) return new DocumentRagLoopback.LateReply(reply,23_000);
+            try { Thread.sleep(23_000); }
+            catch (InterruptedException e) { throw new AssertionError(e); }
+            late.countDown();
+            return new DocumentRagLoopback.LateReply(reply,5);
+        });
+        long start=System.nanoTime();
+        var fallback=timed("turnDeadline",owner,path+"/answers",choices).body();
+        long ms=TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-start);
+        check(ms>=40_000 && ms<46_000,"shared 42-second deadline: "+ms);
+        check("FALLBACK".equals(fallback.path("state").asString("")) && fallback.get("guide").equals(first.get("guide")),"verified guide preserved");
+        check(late.await(15,TimeUnit.SECONDS),"peer finished late");
+        check(api.call(owner,path+"/answers",choices).body().equals(fallback),"late reply and duplicate submission fenced");
+        check(api.call(owner,path+"/report",Map.of()).code()==200 && api.used(owner)==1,"save fallback without recharge");
+        peer.calls(2);
+        check(db.queryForObject("select count(*) from guidance_call_budget where session_id=? and slot=4 and sent_at is not null and cost_nano_usd is null and reserved_nano_usd=303600000",
+                Integer.class,id)==1,"unknown review retains its original pre-upgrade hold");
+        var poolStats=pool.getHikariPoolMXBean();
+        check(poolStats.getActiveConnections()==0 && poolStats.getThreadsAwaitingConnection()==0,"connections released");
+        var clientField=RagChatTransport.class.getDeclaredField("http");
+        clientField.setAccessible(true);
+        var client=(okhttp3.OkHttpClient)clientField.get(app.getBean(RagChatTransport.class));
+        check(client.dispatcher().runningCallsCount()==0 && client.dispatcher().queuedCallsCount()==0,
+                "no outstanding model work");
+        var workersField=PublicDocumentSearch.class.getDeclaredField("workers");
+        workersField.setAccessible(true);
+        var workers=(ThreadPoolExecutor)workersField.get(app.getBean(PublicDocumentSearch.class));
+        check(workers.getActiveCount()==0 && workers.getQueue().isEmpty(),"no outstanding public search work");
+        report.put("modelRunningQueued",List.of(client.dispatcher().runningCallsCount(),client.dispatcher().queuedCallsCount()));
+        report.put("publicWorkersActiveQueued",List.of(workers.getActiveCount(),workers.getQueue().size()));
+        report.put("milliseconds",times);
+        report.put("activeConnectionsAfter",poolStats.getActiveConnections());
+        report.put("waitingConnectionsAfter",poolStats.getThreadsAwaitingConnection());
+        Files.write(dir.resolve("deadlines.json"),JSON.writerWithDefaultPrettyPrinter().writeValueAsBytes(report));
+        System.out.println("VERIFIED read timeout, shared turn deadline, late follow-up, old reservations and recovery");
     }
 
     private void turns() throws Exception {

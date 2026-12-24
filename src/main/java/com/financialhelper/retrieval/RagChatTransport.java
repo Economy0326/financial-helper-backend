@@ -38,8 +38,10 @@ class RagChatTransport {
     private final URI endpoint;
     private final String model;
     private final String key;
+    private static final Duration CALL_TIMEOUT = Duration.ofSeconds(38);
     private final OkHttpClient http = new OkHttpClient.Builder()
-            .callTimeout(Duration.ofSeconds(15)).connectTimeout(Duration.ofSeconds(3))
+            .callTimeout(CALL_TIMEOUT).connectTimeout(Duration.ofSeconds(3))
+            .writeTimeout(Duration.ofSeconds(10)).readTimeout(Duration.ofSeconds(30))
             .followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false)
             .addNetworkInterceptor(chain -> {
                 var sent = chain.request().tag(AtomicBoolean.class);
@@ -134,6 +136,9 @@ class RagChatTransport {
                 Map.of("role", "system", "content", instructions), Map.of("role", "user", "content", input))));
         if (DocumentResponseFormat.isReview(responseFormat)) body.put("reasoning_effort", "low");
         if (mixed) {
+            if (!"127.0.0.1".equals(endpoint.getHost())
+                    && !URI.create("https://api.openai.com/v1/chat/completions").equals(endpoint))
+                throw new IllegalArgumentException("Unpriced guidance endpoint");
             if (rate.generation() == DocumentResponseFormat.isReview(responseFormat))
                 throw new IllegalArgumentException("Budget slot does not match response format");
             body.put("service_tier", "default");
@@ -144,8 +149,10 @@ class RagChatTransport {
                 .tag(AtomicBoolean.class, new AtomicBoolean())
                 .post(RequestBody.create(wire, MediaType.get("application/json"))).build();
         var fields = observation.fields;
+        var call = http.newCall(request);
+        call.timeout().timeout(GuidanceDeadline.limit(CALL_TIMEOUT).toNanos(), java.util.concurrent.TimeUnit.NANOSECONDS);
         observation.attempted = true;
-        try (var response = http.newCall(request).execute()) {
+        try (var response = call.execute()) {
             int status = response.code();
             fields.put("httpStatus",status);
             String requestId = response.header("x-request-id");

@@ -66,6 +66,7 @@ class GuidanceBudget {
 
     @Transactional
     public Dispatch dispatch(UUID session, UUID attempt, int slot) {
+        GuidanceDeadline.boundCurrentSql(db);
         var rate=pricing.slot(slot);
         var valid = db.queryForList("""
                 select id from document_guidance_session where id=? and attempt=? and processing_until>clock_timestamp()
@@ -76,9 +77,9 @@ class GuidanceBudget {
         var calls = db.queryForList("""
                 update guidance_call_budget b set sent_at=clock_timestamp()
                 from document_guidance_session s where b.session_id=s.id and s.id=? and s.attempt=?
-                    and s.processing_until>clock_timestamp() and b.slot=? and b.reserved_nano_usd=?
+                    and s.processing_until>clock_timestamp() and b.slot=? and b.reserved_nano_usd in (?,?)
                     and b.sent_at is null returning b.id
-                """, Long.class, session, attempt, slot,rate.reserve());
+                """, Long.class, session, attempt, slot,rate.reserve(),rate.previousReserve());
         if (calls.size()!=1) throw limited();
         return new Dispatch(calls.getFirst(),rate);
     }
@@ -93,7 +94,8 @@ class GuidanceBudget {
             cached=0;
         }
         if (input!=null && output!=null && cached!=null && cached>=0 && cached<=input
-                && input<=call.rate().context() && output>=0 && output<=call.rate().outputLimit()) {
+                && input<=call.rate().context() && output>=0 && output<=call.rate().outputLimit()
+                && (!call.rate().mixed() || (long)input+output<=call.rate().context())) {
             long cost=call.rate().cost(input,cached,output);
             db.update("""
                     update guidance_call_budget set finished_at=clock_timestamp(),input_tokens=?,cached_tokens=?,

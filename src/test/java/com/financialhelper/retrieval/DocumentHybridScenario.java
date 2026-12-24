@@ -59,6 +59,8 @@ public final class DocumentHybridScenario {
                     options.add("--app.rag.guidance-generation-model="+GuidancePricing.GENERATOR);
                     // Match application-local.yml and application-prod.yml for pool occupancy measurements.
                     options.add("--spring.jpa.open-in-view=false");
+                    if ("1".equals(System.getenv("VERIFY_DEADLINES")))
+                        options.add("--app.rag.guidance-turn-timeout=42s");
                 }
             }
             try(var ctx=SpringApplication.run(FinancialHelperBackendApplication.class,options.toArray(String[]::new))) {
@@ -116,7 +118,9 @@ public final class DocumentHybridScenario {
             var api=new GuidanceApiScenario(app,peer);
             if ("1".equals(System.getenv("VERIFY_LOAD"))) {
                 for (String name:names) db.update("insert into public_document_version values(?)",activeDocument(inputs.get(name)));
-                new GuidanceLoadScenario(app,api,peer).run();
+                var scenario=new GuidanceLoadScenario(app,api,peer);
+                if ("1".equals(System.getenv("VERIFY_DEADLINES"))) scenario.deadlines();
+                else scenario.run();
                 return;
             }
             api.emptyAndQuota();

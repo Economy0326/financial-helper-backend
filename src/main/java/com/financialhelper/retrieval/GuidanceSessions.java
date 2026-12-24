@@ -9,6 +9,8 @@ import org.springframework.http.HttpStatus;
 import com.financialhelper.account.AccountSessionService;
 import com.financialhelper.consultation.ConsultationInputPrivacy;
 import java.time.OffsetDateTime;
+import java.time.Duration;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -41,10 +43,15 @@ class GuidanceSessions {
     private final Optional<GuidanceTurn> turns;
     private final PublicDocumentCatalog evidence;
     private final JsonMapper json;
+    private final Duration turnLimit;
 
     GuidanceSessions(JdbcTemplate db,PlatformTransactionManager transactions,AccountSessionService accounts,
                      Optional<GuidanceTurn> turns,PublicDocumentCatalog evidence,JsonMapper json,AccountRepository accountRows,
-                     GuidanceAllowance allowance, GuidanceBudget budget) {
+                     GuidanceAllowance allowance, GuidanceBudget budget,
+                     @Value("${app.rag.guidance-turn-timeout:90s}") Duration turnLimit) {
+        if (turnLimit.toMillis() < 1 || turnLimit.compareTo(GuidanceDeadline.MAX_TURN) > 0)
+            throw new IllegalArgumentException("Invalid guidance turn timeout");
+        this.turnLimit=turnLimit;
         this.budget=budget;
         this.accountRows=accountRows;
         this.allowance=allowance;
@@ -65,6 +72,7 @@ class GuidanceSessions {
     record Replacement(UUID id, State state) {}
 
     public View start(UUID key,String question,boolean consent,Replacement replacement) {
+        var deadline=GuidanceDeadline.start(turnLimit);
         UUID owner=owner();
         if (!consent || key==null || question==null || question.isBlank() || question.length()>1500)
             throw GuidanceApiException.invalid();
@@ -73,6 +81,7 @@ class GuidanceSessions {
         UUID candidate=UUID.randomUUID(), attempt=UUID.randomUUID();
         String requestHash=SourceHashing.sha256(key+"\n"+original+(replacement==null ? "" : "\n"+replacement.id()+"\n"+replacement.state()));
         UUID session=tx.execute(t -> {
+            deadline.boundSql(db);
             accountRows.findForUpdate(owner).filter(a -> a.getStatus()==AccountStatus.ACTIVE)
                     .orElseThrow(AccountAuthenticationException::required);
             var existing=db.queryForList("select id from document_guidance_session where account_id=? and start_key=?",
@@ -95,14 +104,15 @@ class GuidanceSessions {
             int inserted=db.update("""
                     insert into document_guidance_session(id,account_id,start_key,question,state,attempt,expires_at,
                         charge_day,daily_slot,request_hash,processing_until,retain_until)
-                    select ?,?,?,?,'INITIAL',?,?,?,?,?,clock_timestamp()+interval '2 minutes',? where clock_timestamp()<?
+                    select ?,?,?,?,'INITIAL',?,?,?,?,?,statement_timestamp()+? * interval '1 millisecond',? where clock_timestamp()<?
                     """,candidate,owner,key,original,attempt,day.midnight(),day.date(),used+1,requestHash,
-                    day.midnight(),day.midnight());
+                    deadline.remaining().toMillis(),day.midnight(),day.midnight());
             if (inserted!=1) throw conflict();
             budget.admit(candidate,true);
+            deadline.remaining();
             return candidate;
         });
-        if (candidate.equals(session)) execute(owner,new Work(session,attempt,original,List.of(),List.of()));
+        if (candidate.equals(session)) deadline.during(() -> execute(owner,new Work(session,attempt,original,List.of(),List.of()),deadline));
         return view(session);
     }
 
@@ -180,6 +190,7 @@ class GuidanceSessions {
     }
 
     public View submit(UUID id,List<Choice> choices) {
+        var deadline=GuidanceDeadline.start(turnLimit);
         UUID owner=owner();
         if (choices==null || choices.isEmpty() || choices.size()>5) throw conflict();
         var ids=new TreeMap<UUID,UUID>();
@@ -189,6 +200,7 @@ class GuidanceSessions {
         }
         String selection=json.writeValueAsString(ids);
         Work work=tx.execute(t -> {
+            deadline.boundSql(db);
             Row row=lock(id,owner);
             if (row.state()==State.EXPIRED) return null;
             if (row.submitted()!=null && json.readTree(selection).equals(json.readTree(row.submitted()))) return null;
@@ -208,25 +220,33 @@ class GuidanceSessions {
             if (turns.isEmpty()) throw GuidanceApiException.unavailable();
             int claimed=db.update("""
                     update document_guidance_session set state='FOLLOWUP',attempt=?,submitted=?::jsonb,
-                        processing_until=clock_timestamp()+interval '2 minutes'
+                        processing_until=statement_timestamp()+? * interval '1 millisecond'
                     where id=? and account_id=? and expires_at>clock_timestamp()
-                    """,attempt,selection,id,owner);
+                    """,attempt,selection,deadline.remaining().toMillis(),id,owner);
             if (claimed!=1) throw new GuidanceApiException(HttpStatus.GONE,"FOLLOWUP_CLOSED","추가질문 제출 기한이 지났습니다.");
             budget.admit(id,false);
+            deadline.remaining();
             return new Work(id,attempt,row.question(),List.copyOf(answers),row.verified().basis());
         });
-        if (work!=null) execute(owner,work);
+        if (work!=null) deadline.during(() -> execute(owner,work,deadline));
         return view(id);
     }
 
-    private void execute(UUID owner,Work w) {
+    private void execute(UUID owner,Work w,GuidanceDeadline deadline) {
         try {
-            var verified=turns.orElseThrow().run(w.question(),w.choices(),w.prior(),() -> ownsAttempt(owner,w),
+            var verified=turns.orElseThrow().run(w.question(),w.choices(),w.prior(),() -> {
+                deadline.remaining();
+                return ownsAttempt(owner,w);
+            },
                     new GuidanceTurn.Billing(w.id(),w.attempt()));
             boolean initial=w.choices().isEmpty();
             String next=verified.draft().questions().isEmpty()?"READY":"CHOOSING";
             tx.executeWithoutResult(t -> {
+                deadline.boundSql(db);
+                db.queryForObject("select id from document_guidance_session where id=? and account_id=? for update",
+                        UUID.class,w.id(),owner);
                 if (!evidence.current(verified.basis())) throw conflict();
+                deadline.remaining();
                 String destination=initial ? "verified" : "final_verified";
                 db.update("""
                         update document_guidance_session set state=case when ?='CHOOSING' and expires_at<=clock_timestamp() then 'READY' else ? end,
@@ -272,10 +292,13 @@ class GuidanceSessions {
     // NEVER excludes an outer database transaction, but Spring can still synchronize JDBC/JPA
     // resources until the turn returns. Finish both reads before waiting on HTTP.
     private boolean ownsAttempt(UUID owner, Work work) {
-        return Boolean.TRUE.equals(tx.execute(status -> db.queryForObject("""
+        return Boolean.TRUE.equals(tx.execute(status -> {
+            GuidanceDeadline.boundCurrentSql(db);
+            return db.queryForObject("""
                 select exists(select from document_guidance_session s join account a on a.id=s.account_id
                 where s.id=? and s.account_id=? and a.status='ACTIVE' and s.attempt=? and s.processing_until>clock_timestamp())
-                """,Boolean.class,work.id(),owner,work.attempt())));
+                """,Boolean.class,work.id(),owner,work.attempt());
+        }));
     }
 
     private UUID owner() {

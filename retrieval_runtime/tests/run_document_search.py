@@ -101,14 +101,16 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
         java_only = quality | {"QUALITY_CASES":str(output/"protocol/rubric.json")}
         (output/"run.json").write_text(json.dumps({k:v for k,v in quality.items()
                 if k.startswith("QUALITY_") and k!="QUALITY_CASES"},indent=2),encoding="utf8")
-    elif sys.argv[1:] == ["--load"]:
+    elif sys.argv[1:] in (["--load"], ["--deadlines"]):
         env.update(VERIFY_DOCUMENT_RAG="1", VERIFY_LOAD="1")
+        if sys.argv[1:] == ["--deadlines"]:
+            env["VERIFY_DEADLINES"] = "1"
     elif sys.argv[1:] == ["--rag"]:
         env["VERIFY_DOCUMENT_RAG"] = "1"
     elif sys.argv[1:]:
         raise ValueError("expected no arguments or --rag")
     pg = Path(shutil.which("psql")).parent
-    free_native = sys.argv[1:] in (["--load"], ["--rag"])
+    free_native = sys.argv[1:] in (["--load"], ["--rag"], ["--deadlines"])
     load = bool(env.get("VERIFY_LOAD"))
     if free_native and shutil.disk_usage(base).free < 384 * 2**20:
         raise RuntimeError("Insufficient temporary space for a fresh native test")

@@ -57,6 +57,7 @@ class DocumentRagEvidence {
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public List<Evidence> read(DocumentHybridSearch.Result search) {
+        GuidanceDeadline.boundCurrentSql(db);
         if (!Objects.equals(search.indexId(), db.queryForObject(
                 "select active_id from document_search_pointer where singleton", UUID.class))) return List.of();
         var members = corpus.read(search.indexId(), search.passages().stream()

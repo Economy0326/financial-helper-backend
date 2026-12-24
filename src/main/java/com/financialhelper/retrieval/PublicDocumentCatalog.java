@@ -82,6 +82,7 @@ class PublicDocumentCatalog {
 
     public boolean current(List<DocumentRagEvidence.Reference> basis) {
         if (basis.isEmpty()) return true;
+        GuidanceDeadline.boundCurrentSql(db);
         var ids=basis.stream().map(DocumentRagEvidence.Reference::chunk).distinct().toList();
         int published=db.query("select count(*) from source_chunk c join public_document_version p "+
                 "on p.document_id=c.source_document_id where c.id=any(?)",

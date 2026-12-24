@@ -333,7 +333,7 @@ final class GuidanceApiScenario {
         check(call(fallbackOwner,fallbackPath+"/answers",selected).body().equals(fallback.body()) && used(fallbackOwner)==1,"followup failure cannot retry");
         peer.calls(1);
         check(call(fallbackOwner,fallbackPath+"/report",Map.of()).code()==200,"initial verified fallback can be saved");
-        // A worker may return after another request fenced it at the two-minute deadline.
+        // A worker may return after another request fenced its expired attempt.
         peer.respond(i -> GuidanceSessionScenario.reply(i,1));
         var late=call(fallbackOwner,"guidance",start(UUID.randomUUID())).body();
         String lateId=late.get("id").asString();
