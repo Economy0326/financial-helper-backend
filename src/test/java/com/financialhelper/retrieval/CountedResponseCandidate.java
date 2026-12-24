@@ -67,16 +67,25 @@ final class CountedResponseCandidate {
 
     RagChatTransport.Completion exchange(long heldNanoUsd, Runnable requireCurrent,
                                          RagChatTransport.Observation observation) throws IOException {
+        return exchange(heldNanoUsd, requireCurrent, observation, this::post);
+    }
+
+    interface Sender {
+        JsonNode send(String suffix, byte[] body, Duration limit, RagChatTransport.Observation paid) throws IOException;
+    }
+
+    RagChatTransport.Completion exchange(long heldNanoUsd, Runnable requireCurrent,
+                                         RagChatTransport.Observation observation, Sender sender) throws IOException {
         if (!used.compareAndSet(false,true)) throw new IOException("Slot already claimed");
         requireCurrent.run();
-        var count=post("/input_tokens",countBody,Duration.ofSeconds(5),null);
+        var count=sender.send("/input_tokens",countBody,Duration.ofSeconds(5),null);
         int tokens=integer(count.path("input_tokens"));
         if (!"response.input_tokens".equals(count.path("object").asString("")) || tokens<1 || tokens>18_000)
             throw new IOException("Invalid input count");
         long maximum=rate.cost(tokens,0,rate.outputLimit());
         if (maximum>heldNanoUsd) throw new IOException("Insufficient reservation");
         requireCurrent.run();
-        var response=post("",createBody,Duration.ofSeconds(38),observation);
+        var response=sender.send("",createBody,Duration.ofSeconds(38),observation);
         if (!"response".equals(response.path("object").asString("")) || !rate.model().equals(response.path("model").asString(""))
                 || !"default".equals(response.path("service_tier").asString(""))) throw new IOException("Unconfirmed rate");
         var usage=response.path("usage");

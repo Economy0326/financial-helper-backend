@@ -55,7 +55,19 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
         paid_output = Path(os.environ["CONSUMER_CAMPAIGN_OUTPUT"]).resolve()
         if paid_output.name != ("consumer-generation-v1" if generation_study else "consumer-paid-natural-v1"):
             raise ValueError("Unexpected paired campaign directory")
-    if consumer_preflight or paid_output or natural_search:
+    responses_trial = sys.argv[1:] in (["--responses-preflight"], ["--responses-followup"])
+    if responses_trial:
+        live = sys.argv[1:] == ["--responses-followup"]
+        output = ROOT/"build/reports/responses-followup-v1" if live else output
+        if live:
+            if (ROOT/"scripts/evaluation/guidance-responses-paid-results.json").is_file():
+                raise RuntimeError("This paid trial is closed; its receipt is already archived")
+            output.mkdir(exist_ok=False)
+        env.update(RESPONSES_TRIAL_OUTPUT=str(output), RESPONSES_TRIAL_MODE="live" if live else "preflight")
+        scenario = "com.financialhelper.retrieval.ResponsesFollowupTrial"
+        if live:
+            java_only = {"OPENAI_API_KEY": os.environ["OPENAI_API_KEY"]}
+    elif consumer_preflight or paid_output or natural_search:
         scenario = "com.financialhelper.retrieval.ConsumerRagPreflight"
         if natural_search:
             scenario = "com.financialhelper.retrieval.ConsumerNaturalSearch"
@@ -157,8 +169,9 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
         if Path(identity[0]).resolve()!=data.resolve() or identity[1:]!=[user,name,dbport]:
             raise RuntimeError("isolation mismatch before Flyway")
         print("Verified fresh PostgreSQL target",flush=True)
-        if generation_study and output.parent.name in ("consumer-generation-final", "consumer-generation-closeout", "consumer-minimal", "consumer-final-retrieval"):
-            source = output.parent.parent/"consumer-generation-remaining"/output.name
+        if responses_trial or generation_study and output.parent.name in ("consumer-generation-final", "consumer-generation-closeout", "consumer-minimal", "consumer-final-retrieval"):
+            source = (ROOT/"build/reports/consumer-generation-remaining/consumer-generation-v1" if responses_trial
+                      else output.parent.parent/"consumer-generation-remaining"/output.name)
             receipt = json.loads((source/"snapshot.json").read_bytes())
             active = str(uuid.UUID(receipt["generation"]))
             saved = source/"snapshot"
@@ -177,7 +190,7 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
             shutil.copytree(saved/active,index/active)
             print("Verified restored corpus and active PLAID files",flush=True)
         jar, = [p for p in (ROOT/"build/libs").glob("*.jar") if not p.name.endswith("-plain.jar")]
-        if not load:
+        if not load and not responses_trial:
             with zipfile.ZipFile(jar) as z:
                 for entry in z.namelist():
                     if entry.startswith(("BOOT-INF/classes/","BOOT-INF/lib/")):
@@ -216,7 +229,13 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
                 from document_quality import claim_continuation
                 claim_continuation(output.parent,quality["QUALITY_PARENT_MANIFEST"])
             entrypoint = ["-cp",cp,scenario]
-            if load:
+            if responses_trial:
+                cp = (ROOT/"build/responses-trial-classpath.txt").read_text(encoding="utf-8")
+                # Java's argument file also avoids the Windows command line length limit.
+                argfile = base/"trial-classpath.args"
+                argfile.write_text('-cp\n"' + cp.replace('\\','/') + '"\n' + scenario + '\n', encoding="utf-8")
+                entrypoint = ["@"+str(argfile)]
+            elif load:
                 paths = ",".join(map(str, [ROOT/"build/classes/java/test", fixtures]))
                 entrypoint = [f"-Dloader.path={paths}", f"-Dloader.main={scenario}", "-cp", str(jar),
                               "org.springframework.boot.loader.launch.PropertiesLauncher"]
@@ -225,9 +244,9 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
                 "--spring.jpa.hibernate.ddl-auto=validate","--app.guest-session.cookie.secure=true",
                 "--app.source-change.initial-delay-ms=86400000","--app.retrieval.kure.enabled=true",
                 f"--app.retrieval.kure.endpoint=http://127.0.0.1:{kport}","--app.law-open-api.enabled=false",
-                *(["--app.rag.enabled=true","--app.rag.public-consultations-enabled="+("true" if paired else "false"),
+                *(["--app.rag.enabled=true","--app.rag.public-consultations-enabled="+("true" if paired or responses_trial else "false"),
                    "--app.rag.endpoint=http://127.0.0.1:1","--app.rag.api-key=inert",
-                   "--app.rag.model=gpt-5.4-mini-2026-03-17"] if paid_output else ["--app.rag.enabled=false"]),
+                  "--app.rag.model=gpt-5.4-mini-2026-03-17"] if paid_output or responses_trial else ["--app.rag.enabled=false"]),
                 "--logging.level.root=WARN"],env=env | java_only,stdout=jlog,stderr=jlog)
             deadline=time.monotonic()+(7200 if consumer_preflight or paid_output or natural_search else 1200)
             if natural_search:
