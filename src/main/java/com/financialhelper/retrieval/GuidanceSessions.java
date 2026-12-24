@@ -221,10 +221,8 @@ class GuidanceSessions {
 
     private void execute(UUID owner,Work w) {
         try {
-            var verified=turns.orElseThrow().run(w.question(),w.choices(),w.prior(),() -> Boolean.TRUE.equals(db.queryForObject("""
-                    select exists(select from document_guidance_session s join account a on a.id=s.account_id
-                    where s.id=? and s.account_id=? and a.status='ACTIVE' and s.attempt=? and s.processing_until>clock_timestamp())
-                    """,Boolean.class,w.id(),owner,w.attempt())),new GuidanceTurn.Billing(w.id(),w.attempt()));
+            var verified=turns.orElseThrow().run(w.question(),w.choices(),w.prior(),() -> ownsAttempt(owner,w),
+                    new GuidanceTurn.Billing(w.id(),w.attempt()));
             boolean initial=w.choices().isEmpty();
             String next=verified.draft().questions().isEmpty()?"READY":"CHOOSING";
             tx.executeWithoutResult(t -> {
@@ -271,7 +269,18 @@ class GuidanceSessions {
         db.update("update document_guidance_session set state='FAILED',verified=null,final_verified=null,attempt=null,processing_until=null where id=? and account_id=?",id,owner);
     }
 
-    private UUID owner() { return accounts.currentAccountId().orElseThrow(AccountAuthenticationException::required); }
+    // NEVER excludes an outer database transaction, but Spring can still synchronize JDBC/JPA
+    // resources until the turn returns. Finish both reads before waiting on HTTP.
+    private boolean ownsAttempt(UUID owner, Work work) {
+        return Boolean.TRUE.equals(tx.execute(status -> db.queryForObject("""
+                select exists(select from document_guidance_session s join account a on a.id=s.account_id
+                where s.id=? and s.account_id=? and a.status='ACTIVE' and s.attempt=? and s.processing_until>clock_timestamp())
+                """,Boolean.class,work.id(),owner,work.attempt())));
+    }
+
+    private UUID owner() {
+        return tx.execute(status -> accounts.currentAccountId().orElseThrow(AccountAuthenticationException::required));
+    }
     private static GuidanceApiException missing() {
         return new GuidanceApiException(HttpStatus.NOT_FOUND,"GUIDANCE_NOT_FOUND","상담을 찾을 수 없습니다.");
     }
