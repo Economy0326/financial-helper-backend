@@ -25,6 +25,7 @@ import java.util.*;
 @Service
 @Transactional(propagation=Propagation.NEVER)
 class GuidanceSessions {
+    private static final org.slf4j.Logger LOG=org.slf4j.LoggerFactory.getLogger(GuidanceSessions.class);
     enum State { INITIAL, CHOOSING, FOLLOWUP, READY, FALLBACK, FAILED, EXPIRED }
     record Choice(UUID questionId,UUID optionId) {}
     record View(UUID id,State state,FinancialGuidance.Guide guide,List<FinancialGuidance.Question> questions,
@@ -233,30 +234,42 @@ class GuidanceSessions {
     }
 
     private void execute(UUID owner,Work w,GuidanceDeadline deadline) {
+        var billing=new GuidanceTurn.Billing(w.id(),w.attempt());
+        var trace=billing.trace();
         try {
             var verified=turns.orElseThrow().run(w.question(),w.choices(),w.prior(),() -> {
                 deadline.remaining();
                 return ownsAttempt(owner,w);
             },
-                    new GuidanceTurn.Billing(w.id(),w.attempt()));
+                    billing);
             boolean initial=w.choices().isEmpty();
             String next=verified.draft().questions().isEmpty()?"READY":"CHOOSING";
+            trace.stage=GuidanceTrace.Stage.SAVE;
             tx.executeWithoutResult(t -> {
                 deadline.boundSql(db);
                 db.queryForObject("select id from document_guidance_session where id=? and account_id=? for update",
                         UUID.class,w.id(),owner);
+                trace.stage=GuidanceTrace.Stage.FINAL_EVIDENCE;
                 if (!evidence.current(verified.basis())) throw conflict();
+                trace.stage=GuidanceTrace.Stage.SAVE;
                 deadline.remaining();
                 String destination=initial ? "verified" : "final_verified";
-                db.update("""
+                int saved=db.update("""
                         update document_guidance_session set state=case when ?='CHOOSING' and expires_at<=clock_timestamp() then 'READY' else ? end,
                             %s=?::jsonb,attempt=null,processing_until=null,
                             retain_until=case when expires_at<=statement_timestamp()
                                 then statement_timestamp()+interval '10 minutes' else expires_at end
                         where id=? and account_id=? and attempt=? and processing_until>clock_timestamp()
                         """.formatted(destination),next,next,json.writeValueAsString(verified),w.id(),owner,w.attempt());
+                if (saved!=1) {
+                    trace.stage=GuidanceTrace.Stage.STALE_ATTEMPT;
+                    throw conflict();
+                }
             });
         } catch (IOException | RuntimeException unavailable) {
+            LOG.warn(
+                    "guidance_failure stage={} code={} blocks={} checked={}",
+                    trace.stage, trace.code(unavailable,deadline), trace.blocks, trace.checked);
             db.update("""
                     update document_guidance_session set state=case when state='FOLLOWUP' then 'READY' else 'FAILED' end,
                         attempt=null,processing_until=null where id=? and account_id=? and attempt=?
@@ -286,6 +299,7 @@ class GuidanceSessions {
     }
 
     private void fail(UUID id,UUID owner) {
+        LOG.warn("guidance_failure stage=STORED_EVIDENCE code=RECHECK_FAILED blocks=0 checked=0");
         db.update("update document_guidance_session set state='FAILED',verified=null,final_verified=null,attempt=null,processing_until=null where id=? and account_id=?",id,owner);
     }
 

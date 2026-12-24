@@ -159,6 +159,40 @@ class FinancialGuidanceTest {
         peer.calls(2);
     }
 
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+            "REJECT,REVIEW_REJECTED,REJECT", "BROKEN,REVIEW_JSON,INVALID_JSON",
+            "WRONG_STATUS,REVIEW_SCHEMA,INVALID_SCHEMA", "MISSING,REVIEW_BLOCKS,BLOCK_MISMATCH",
+            "OUTSIDE,REVIEW_BLOCKS,BLOCK_MISMATCH", "EXTRA,REVIEW_SCHEMA,INVALID_SCHEMA"})
+    void recordsOnlyTheFailedReviewBoundary(String fault, String stage, String code) {
+        peer.respond(input -> {
+            if (!input.has("draft")) return full("합성 안내입니다.");
+            return switch (fault) {
+                case "REJECT" -> review("REJECT");
+                case "BROKEN" -> "{";
+                case "WRONG_STATUS" -> review("PARTIAL",1);
+                case "MISSING" -> review("FULL");
+                case "OUTSIDE" -> review("FULL",2);
+                case "EXTRA" -> review("REJECT",1);
+                default -> throw new AssertionError();
+            };
+        });
+        Exception error=org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class,this::initial);
+        assertThat(billing.trace().stage.name()).isEqualTo(stage);
+        assertThat(billing.trace().code(error,GuidanceDeadline.start(java.time.Duration.ofSeconds(5)))).isEqualTo(code);
+        assertThat(billing.trace().blocks).isOne();
+        peer.calls(2);
+    }
+
+    @Test void finalEvidenceLossIsDistinctFromAReviewRejection() {
+        when(catalog.current(List.of(basis))).thenReturn(true,true,false);
+        peer.respond(input -> input.has("draft") ? review("FULL",1) : full("합성 안내입니다."));
+        assertThatThrownBy(this::initial).isInstanceOf(IllegalStateException.class);
+        assertThat(billing.trace().stage).isEqualTo(GuidanceTrace.Stage.FINAL_EVIDENCE);
+        assertThat(billing.trace().checked).isOne();
+        peer.calls(2);
+    }
+
     @ParameterizedTest @ValueSource(strings={"six","duplicate-question","duplicate-option","wrong-type",
             "missing-option","invented-id","html","invalid-alias","invalid-quote","ragged-table","extra-set"})
     void invalidDraftIsBlockedBeforeReview(String fault) {

@@ -60,7 +60,9 @@ class GuidanceTurn {
         this.budget=budget;
     }
 
-    record Billing(UUID session, UUID attempt) {}
+    record Billing(UUID session, UUID attempt, GuidanceTrace trace) {
+        Billing(UUID session, UUID attempt) { this(session,attempt,new GuidanceTrace()); }
+    }
 
     private String complete(Billing billing, int slot, String prompt, Map<String,?> input, Map<String,?> format) throws IOException {
         var observation=new RagChatTransport.Observation();
@@ -80,7 +82,9 @@ class GuidanceTurn {
         for (var s:selections) query.append('\n').append(s.prompt()).append(' ').append(s.label());
         require(query.length()<=2000);
         ConsultationInputPrivacy.requireSafe(query.toString());
-        check(prior,ownsAttempt);
+        var trace=billing.trace();
+        trace.stage=GuidanceTrace.Stage.SEARCH;
+        check(prior,ownsAttempt,trace);
         var hits=search.searchPublic(query.toString());
         if (hits.passages().isEmpty()) {
             var guide=new FinancialGuidance.Guide(Status.INSUFFICIENT,List.of(),List.of());
@@ -94,9 +98,12 @@ class GuidanceTurn {
         var refs=new LinkedHashSet<>(prior);
         offered.values().forEach(e -> refs.add(evidence.reference(e)));
         var basis=List.copyOf(refs);
-        check(basis,ownsAttempt);
-        var draft=result(complete(billing,initial?1:3,GENERATE+(initial?INITIAL:"후속 최종 안내다. 추가질문을 생성하지 않는다."),
-                input,initial?FinancialGuidance.INITIAL:FinancialGuidance.FINAL));
+        check(basis,ownsAttempt,trace);
+        trace.stage=GuidanceTrace.Stage.GENERATE;
+        String rawDraft=complete(billing,initial?1:3,GENERATE+(initial?INITIAL:"후속 최종 안내다. 추가질문을 생성하지 않는다."),
+                input,initial?FinancialGuidance.INITIAL:FinancialGuidance.FINAL);
+        trace.stage=GuidanceTrace.Stage.DRAFT_CONTRACT;
+        var draft=result(rawDraft);
         var parsed=FinancialGuidance.parse(draft,offered,initial,json);
         int maxQuery=question.length();
         for (var q:parsed.questions()) maxQuery+=2+q.prompt().length()+q.options().stream()
@@ -104,15 +111,21 @@ class GuidanceTurn {
         require(maxQuery<=2000);
         input.put("draft",draft);
         require(json.writeValueAsString(input).length()<=12000);
-        check(basis,ownsAttempt);
-        var review=result(complete(billing,initial?2:4,REVIEW,input,DocumentResponseFormat.guidanceReview(parsed.guide().status())));
-        require(approved(review,parsed.guide().status(),parsed.guide().blocks().size()));
-        check(basis,ownsAttempt);
+        trace.stage=GuidanceTrace.Stage.PRE_REVIEW_EVIDENCE;
+        check(basis,ownsAttempt,trace);
+        trace.stage=GuidanceTrace.Stage.REVIEW_REQUEST;
+        String rawReview=complete(billing,initial?2:4,REVIEW,input,DocumentResponseFormat.guidanceReview(parsed.guide().status()));
+        trace.verify(rawReview,parsed.guide().status(),parsed.guide().blocks().size());
+        trace.stage=GuidanceTrace.Stage.FINAL_EVIDENCE;
+        check(basis,ownsAttempt,trace);
         return new Verified(parsed,basis);
     }
 
-    private void check(List<DocumentRagEvidence.Reference> basis,BooleanSupplier ownsAttempt) {
-        if (!ownsAttempt.getAsBoolean() || !catalog.current(basis))
-            throw new IllegalStateException("Consultation or evidence is no longer current");
+    private void check(List<DocumentRagEvidence.Reference> basis,BooleanSupplier ownsAttempt,GuidanceTrace trace) {
+        if (!ownsAttempt.getAsBoolean()) {
+            trace.stage=GuidanceTrace.Stage.STALE_ATTEMPT;
+            throw new IllegalStateException("Consultation is no longer current");
+        }
+        if (!catalog.current(basis)) throw new IllegalStateException("Evidence is no longer current");
     }
 }

@@ -107,12 +107,9 @@ try {
             & powershell.exe -NoLogo -NoProfile
             $result = $LASTEXITCODE
         } elseif ($FullSuite) {
-            & .\gradlew.bat test --no-daemon
+            # Run the suite once against this fresh fixture. Build already depends on test.
+            & .\gradlew.bat build --no-daemon --rerun-tasks
             $result = $LASTEXITCODE
-            if ($result -eq 0) {
-                & .\gradlew.bat build --no-daemon
-                $result = $LASTEXITCODE
-            }
         } elseif ($DepositPdf) {
             & .\gradlew.bat test --no-daemon --rerun-tasks `
                 --tests 'com.financialhelper.source.DepositPdfPersistencePreflightIntegrationTest'
