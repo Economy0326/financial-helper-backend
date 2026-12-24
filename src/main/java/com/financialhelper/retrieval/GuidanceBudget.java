@@ -12,11 +12,11 @@ import java.util.UUID;
 class GuidanceBudget {
     // Standard GPT-5.4 mini in nano-USD per token. Reserve its context ceiling rather
     // than inferring provider token counts from Korean characters or serialized bytes.
-    static final String MODEL = "gpt-5.4-mini-2026-03-17";
     static final long CALL_MAX = 400_000L * 750 + RagChatTransport.MAX_COMPLETION_TOKENS * 4500L;
     private final JdbcTemplate db;
+    private final GuidancePricing pricing;
 
-    GuidanceBudget(JdbcTemplate db) { this.db = db; }
+    GuidanceBudget(JdbcTemplate db, GuidancePricing pricing) { this.db = db; this.pricing = pricing; }
 
     private record Policy(long daily, long monthly, int capacity) {}
     private Policy policy() {
@@ -41,8 +41,9 @@ class GuidanceBudget {
                 """, Integer.class, session, session);
         if (occupied >= policy.capacity()) throw limited();
         if (initial) {
-            db.update("insert into guidance_call_budget(session_id,slot,reserved_nano_usd) select ?,n,? from generate_series(1,4) n",
-                    session, CALL_MAX);
+            for (int slot=1;slot<=4;slot++)
+                db.update("insert into guidance_call_budget(session_id,slot,reserved_nano_usd) values(?,?,?)",
+                        session,slot,pricing.slot(slot).reserve());
         }
         if (db.queryForObject("select count(*) from guidance_reserved_call where session_id=?",
                 Integer.class,session) != (initial ? 4 : 2)) {
@@ -61,8 +62,11 @@ class GuidanceBudget {
     }
 
     /** Commit the single-use permission before network I/O. A crash leaves the full reservation charged. */
+    public record Dispatch(long id, GuidancePricing.Call rate) {}
+
     @Transactional
-    public long dispatch(UUID session, UUID attempt, int slot) {
+    public Dispatch dispatch(UUID session, UUID attempt, int slot) {
+        var rate=pricing.slot(slot);
         var valid = db.queryForList("""
                 select id from document_guidance_session where id=? and attempt=? and processing_until>clock_timestamp()
                     and state=? for update
@@ -72,14 +76,15 @@ class GuidanceBudget {
         var calls = db.queryForList("""
                 update guidance_call_budget b set sent_at=clock_timestamp()
                 from document_guidance_session s where b.session_id=s.id and s.id=? and s.attempt=?
-                    and s.processing_until>clock_timestamp() and b.slot=? and b.sent_at is null returning b.id
-                """, Long.class, session, attempt, slot);
+                    and s.processing_until>clock_timestamp() and b.slot=? and b.reserved_nano_usd=?
+                    and b.sent_at is null returning b.id
+                """, Long.class, session, attempt, slot,rate.reserve());
         if (calls.size()!=1) throw limited();
-        return calls.getFirst();
+        return new Dispatch(calls.getFirst(),rate);
     }
 
     @Transactional
-    public void finish(long call, RagChatTransport.Observation observation) {
+    public void finish(Dispatch call, RagChatTransport.Observation observation) {
         var usage = observation.usage;
         Integer input=usage.inputTokens(), output=usage.outputTokens(), cached=usage.cachedInputTokens();
         if (!observation.attempted) {
@@ -87,15 +92,16 @@ class GuidanceBudget {
             output=0;
             cached=0;
         }
-        if (input!=null && output!=null && cached!=null && cached<=input) {
-            long cost=(input-cached)*750L + cached*75L + output*4500L;
+        if (input!=null && output!=null && cached!=null && cached>=0 && cached<=input
+                && input<=call.rate().context() && output>=0 && output<=call.rate().outputLimit()) {
+            long cost=call.rate().cost(input,cached,output);
             db.update("""
                     update guidance_call_budget set finished_at=clock_timestamp(),input_tokens=?,cached_tokens=?,
                         output_tokens=?,cost_nano_usd=? where id=? and finished_at is null
-                    """, input,cached,output,cost,call);
+                    """, input,cached,output,cost,call.id());
         } else {
             // Unknown usage stays at the reserved ceiling, including errors or an incomplete response.
-            db.update("update guidance_call_budget set finished_at=clock_timestamp() where id=? and finished_at is null",call);
+            db.update("update guidance_call_budget set finished_at=clock_timestamp() where id=? and finished_at is null",call.id());
         }
     }
 

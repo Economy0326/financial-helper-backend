@@ -22,16 +22,18 @@ class GuidanceAllowance {
     private final JdbcTemplate db;
     private final AccountSessionService accounts;
     private final boolean enabled;
+    private final GuidancePricing pricing;
 
     GuidanceAllowance(JdbcTemplate db, AccountSessionService accounts, @Value("${app.rag.enabled:false}") boolean enabled,
                       @Value("${app.rag.public-consultations-enabled:false}") boolean published,
-                      @Value("${app.rag.endpoint:}") String endpoint, @Value("${app.rag.model:}") String model) {
+                      @Value("${app.rag.endpoint:}") String endpoint, GuidancePricing pricing) {
         this.db = db;
         this.accounts = accounts;
+        this.pricing = pricing;
         // Live operation still requires a separate cutover. Only priced, local test traffic is enabled.
         var target=java.net.URI.create(endpoint);
         this.enabled = enabled && published && "http".equals(target.getScheme()) && "127.0.0.1".equals(target.getHost())
-                && (GuidanceBudget.MODEL.equals(model) || "fixture".equals(model));
+                && pricing.supported();
     }
 
     boolean admitsPublicTurns() { return enabled; }
@@ -51,7 +53,7 @@ class GuidanceAllowance {
         int used = used(owner, day);
         boolean available=enabled && used<LIMIT && Boolean.TRUE.equals(db.queryForObject(
                 "select daily_nano_usd>=? and monthly_nano_usd>=? and concurrent_turns>0 from guidance_budget_policy where singleton",
-                Boolean.class,4*GuidanceBudget.CALL_MAX,4*GuidanceBudget.CALL_MAX));
+                Boolean.class,pricing.sessionReserve(),pricing.sessionReserve()));
         return new Usage(LIMIT,used,LIMIT-used,used==LIMIT ? day.midnight() : null,available);
     }
 }

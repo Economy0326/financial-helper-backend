@@ -64,8 +64,9 @@ class GuidanceTurn {
 
     private String complete(Billing billing, int slot, String prompt, Map<String,?> input, Map<String,?> format) throws IOException {
         var observation=new RagChatTransport.Observation();
-        long call=budget.dispatch(billing.session(),billing.attempt(),slot);
+        var call=budget.dispatch(billing.session(),billing.attempt(),slot);
         try {
+            observation.rate=call.rate();
             return model.exchange(prompt,input,observation,format).content();
         } finally {
             budget.finish(call,observation);

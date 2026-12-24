@@ -32,6 +32,8 @@ class RagChatTransport {
     private static final JsonMapper JSON = JsonMapper.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
     private static final int MAX_RESPONSE_BYTES = 32_768;
+    private static final int MIXED_REQUEST_MAX_BYTES = 18_000;
+    private static final int MIXED_INPUT_TOKEN_BUDGET = 18_000;
     static final int MAX_COMPLETION_TOKENS = 800;
     private final URI endpoint;
     private final String model;
@@ -68,6 +70,7 @@ class RagChatTransport {
 
     // One observation per exchange. Only explicitly permitted protocol metadata leaves the transport.
     static final class Observation {
+        GuidancePricing.Call rate;
         final Map<String,Object> fields = new LinkedHashMap<>();
         Completion usage = new Completion(null,null,null,null);
         boolean attempted;
@@ -123,13 +126,23 @@ class RagChatTransport {
         observation.fields.put("mentionsJson",instructions.toLowerCase(Locale.ROOT).contains("json")
                 || input.toLowerCase(Locale.ROOT).contains("json"));
         if (input.length() > 12_000) throw new IllegalArgumentException("RAG input exceeds budget");
-        var body = new LinkedHashMap<String, Object>(Map.of("model", model, "max_completion_tokens", MAX_COMPLETION_TOKENS, "n", 1,
+        var rate = observation.rate;
+        boolean mixed = rate != null && rate.mixed();
+        var body = new LinkedHashMap<String, Object>(Map.of("model", rate == null ? model : rate.model(),
+                "max_completion_tokens", rate == null ? MAX_COMPLETION_TOKENS : rate.outputLimit(), "n", 1,
                 "response_format", responseFormat, "messages", List.of(
                 Map.of("role", "system", "content", instructions), Map.of("role", "user", "content", input))));
         if (DocumentResponseFormat.isReview(responseFormat)) body.put("reasoning_effort", "low");
+        if (mixed) {
+            if (rate.generation() == DocumentResponseFormat.isReview(responseFormat))
+                throw new IllegalArgumentException("Budget slot does not match response format");
+            body.put("service_tier", "default");
+        }
+        byte[] wire = JSON.writeValueAsBytes(body);
+        if (mixed && wire.length > MIXED_REQUEST_MAX_BYTES) throw new IllegalArgumentException("Serialized guidance request too large");
         var request = new Request.Builder().url(endpoint.toString()).header("Authorization", "Bearer " + key)
                 .tag(AtomicBoolean.class, new AtomicBoolean())
-                .post(RequestBody.create(JSON.writeValueAsBytes(body), MediaType.get("application/json"))).build();
+                .post(RequestBody.create(wire, MediaType.get("application/json"))).build();
         var fields = observation.fields;
         observation.attempted = true;
         try (var response = http.newCall(request).execute()) {
@@ -152,9 +165,23 @@ class RagChatTransport {
             var envelope = JSON.readTree(bytes);
             if (envelope == null || !envelope.isObject()) throw observation.failure((String)fields.getOrDefault("failure","INVALID_ENVELOPE"));
             var usage = envelope.path("usage");
+            if (mixed && (!rate.model().equals(envelope.path("model").asString(""))
+                    || !"default".equals(envelope.path("service_tier").asString(""))))
+                throw observation.failure("UNCONFIRMED_RATE");
             var counts = new Completion(null,count(usage.path("prompt_tokens")),count(usage.path("completion_tokens")),
                     count(usage.path("prompt_tokens_details").path("cached_tokens")));
+            var details = usage.path("completion_tokens_details");
+            if (details.has("reasoning_tokens") && !details.path("reasoning_tokens").isNull()) {
+                Integer reasoning = count(details.path("reasoning_tokens"));
+                if (reasoning == null || counts.outputTokens() == null || reasoning > counts.outputTokens())
+                    throw observation.failure("INVALID_REASONING_USAGE");
+                fields.put("reasoningTokens",reasoning);
+            }
             observation.usage = counts;
+            if (mixed && (counts.inputTokens()==null || counts.cachedInputTokens()==null || counts.outputTokens()==null
+                    || counts.cachedInputTokens()>counts.inputTokens() || counts.inputTokens()>MIXED_INPUT_TOKEN_BUDGET
+                    || counts.outputTokens()>rate.outputLimit()))
+                throw observation.failure("USAGE_LIMIT_OR_UNKNOWN");
             fields.put("usageStatus",counts.inputTokens()!=null && counts.outputTokens()!=null && counts.cachedInputTokens()!=null
                     && counts.cachedInputTokens()<=counts.inputTokens() ? "COMPLETE" : usage.isObject() ? "INVALID_OR_PARTIAL" : "MISSING");
             var choices = envelope.path("choices");
