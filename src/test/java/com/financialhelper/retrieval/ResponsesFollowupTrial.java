@@ -134,7 +134,7 @@ public final class ResponsesFollowupTrial extends RagChatTransport {
         check(rate.generation()==(slot%2==1) && rate.outputLimit()==(slot==1?1200:800));
         var adapter=new CountedResponseCandidate(1,rate,prompt,payload,format);
         try {
-            return adapter.exchange(rate.cost(18_000,0,rate.outputLimit()),this::recheck,obs,(suffix,body,limit,paid)->{
+            var completion=adapter.exchange(rate.cost(18_000,0,rate.outputLimit()),this::recheck,obs,(suffix,body,limit,paid)->{
                 check(live);
                 boolean counting=paid==null;
                 String kind=counting?"count":"generate";
@@ -171,6 +171,24 @@ public final class ResponsesFollowupTrial extends RagChatTransport {
                     return result;
                 }
             });
+            if (!rate.generation()) {
+                // Record only closed-vocabulary decisions and bounded structural counts.
+                var draft=params.path("draft");
+                String verdict="INVALID";
+                int checked=0;
+                try {
+                    var review=DocumentRagService.result(completion.content());
+                    String tag=review.path("verdict").asString("");
+                    if (Set.of("REJECT","FULL","PARTIAL","INSUFFICIENT").contains(tag)) verdict=tag;
+                    checked=review.path("checkedPoints").size();
+                } catch (RuntimeException invalid) {
+                    // The product parser classifies and withholds an invalid response.
+                }
+                record(slot+"-review",Map.of("verdict",verdict,"checked",checked,
+                        "draftStatus",draft.path("status").asString(),"blocks",draft.path("blocks").size(),
+                        "questions",draft.path("questions").size()));
+            }
+            return completion;
         } catch (Exception e) {
             var reason=Objects.toString(e.getMessage(),"");
             failure=Set.of("Meter discrepancy","Unconfirmed rate","OUTPUT_LIMIT","REFUSAL","Response did not complete",
@@ -229,7 +247,8 @@ public final class ResponsesFollowupTrial extends RagChatTransport {
         });
         GuidanceStudy.field(GuidanceTurn.class,"search").set(turn,trace.getProxy());
         db.update("update guidance_budget_policy set daily_nano_usd=?,monthly_nano_usd=?,concurrent_turns=1 where singleton",CAP,CAP);
-        owner=app.getBean(AccountSessionService.class).createSession(AccountProvider.NAVER,UUID.randomUUID().toString(),"fixture").account().getId();
+        var login=app.getBean(AccountSessionService.class).createSession(AccountProvider.NAVER,UUID.randomUUID().toString(),"fixture");
+        owner=login.account().getId();
         SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
                 new AccountPrincipal(owner,AccountProvider.NAVER,"fixture"),null,List.of()));
         var api=app.getBean(DocumentApiController.class);
@@ -260,6 +279,22 @@ public final class ResponsesFollowupTrial extends RagChatTransport {
         check(reports.save(last.id()).equals(last.id()) && reports.save(last.id()).equals(last.id()) &&
                 reports.read(last.id()).guide().equals(last.guide()));
         record("saved",Map.of("dbMs",ms(start),"used",api.usage().used(),"slots",slot));
+        if (out.getFileName().toString().equals("responses-diagnostic-v2")) {
+            var browser=new ProcessBuilder("node",DATA.resolve("guidance-trial-print.cjs").toString())
+                    .redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD);
+            browser.environment().keySet().removeIf(k->!Set.of("PATH","SYSTEMROOT","TEMP","TMP","USERPROFILE",
+                    "LOCALAPPDATA","APPDATA","WINDIR","COMSPEC","PATHEXT").contains(k.toUpperCase(Locale.ROOT)));
+            var process=browser.start();
+            try {
+                try (var pipe=process.getOutputStream()) {
+                    pipe.write(json.writeValueAsBytes(Map.of("port",app.getEnvironment().getRequiredProperty("local.server.port"),
+                            "id",last.id(),"cookieName",app.getBean(AccountProperties.class).cookieName(),
+                            "token",login.rawToken(),"frontend",System.getenv("RESPONSES_TRIAL_UI"))));
+                }
+                check(process.waitFor(90,TimeUnit.SECONDS) && process.exitValue()==0 && slot==4);
+                record("print",Map.of("verified",true,"slots",slot,"used",api.usage().used()));
+            } finally { process.destroyForcibly(); }
+        }
     }
     public static void main(String[] args) throws Exception {
         DocumentHybridScenario.verifyIsolation();

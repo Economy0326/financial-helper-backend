@@ -5,6 +5,7 @@ Run Gradle testClasses and bootJar first. Requires PostgreSQL native binaries on
 import json
 import hashlib
 import os
+import re
 from pathlib import Path
 import secrets
 import shutil
@@ -27,6 +28,32 @@ def port():
         return sock.getsockname()[1]
 
 
+def review_synthetic_choices(run, dbport, user, name):
+    # Admission starts with an empty call ledger in this disposable database.
+    sql = ("select s.verified->'draft' from document_guidance_session s join guidance_call_budget b "
+           "on b.session_id=s.id and b.slot=2 where s.state='CHOOSING' and b.finished_at is not null")
+    view = run("psql","-XAtq","-h","127.0.0.1","-p",dbport,"-U",user,"-d",name,
+               "-c",sql,stdout=sp.PIPE).stdout
+    draft = json.loads(view)
+    rows = [{"field":"status","text":draft["guide"]["status"]}]
+    for block in draft["guide"]["blocks"]:
+        rows.append({"field":"answer","text":json.dumps(
+            {k:v for k,v in block.items() if k not in ("citations","kind")},ensure_ascii=False)})
+        rows.extend({"field":"quote","text":c["quote"]} for c in block["citations"])
+    rows.extend({"field":"missing","text":s} for s in draft["guide"]["missing"])
+    for i,q in enumerate(draft["questions"]):
+        rows.append({"field":f"question {i}","text":q["prompt"]})
+        rows.extend({"field":f"option {i}.{j}","text":v["label"]} for j,v in enumerate(q["options"]))
+    viewer = sp.Popen(["powershell","-NoProfile","-Command",
+        "[Console]::InputEncoding=[Text.UTF8Encoding]::new($false); "
+        "[Console]::In.ReadToEnd() | ConvertFrom-Json | ForEach-Object { $_ } | "
+        "Out-GridView -Title 'G05 synthetic trial review' -Wait"],stdin=sp.PIPE,
+        stdout=sp.DEVNULL,stderr=sp.DEVNULL,env={k:v for k,v in os.environ.items() if k.upper() in {"PATH","SYSTEMROOT","TEMP","TMP","USERPROFILE","LOCALAPPDATA","APPDATA","WINDIR"}})
+    viewer.stdin.write(json.dumps(rows,ensure_ascii=False).encode("utf-8"))
+    viewer.stdin.close()
+    return viewer
+
+
 def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_output=None, natural_search=False):
     data = base / "pg"
     index = base / "indexes"
@@ -47,6 +74,7 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
                VERIFY_DB=name, VERIFY_DATA=str(data), VERIFY_SYNC=str(base), VERIFY_REPORT=str(output/"trace.json"),
                SPRING_DATASOURCE_PASSWORD=password, SPRING_DATASOURCE_USERNAME=user,
                SPRING_DATASOURCE_URL=f"jdbc:postgresql://127.0.0.1:{dbport}/{name}")
+    viewer = None
     java_only = {}
     scenario = "com.financialhelper.retrieval.DocumentHybridScenario"
     generation_study = sys.argv[1:] == ["--consumer-generation-study"]
@@ -55,15 +83,20 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
         paid_output = Path(os.environ["CONSUMER_CAMPAIGN_OUTPUT"]).resolve()
         if paid_output.name != ("consumer-generation-v1" if generation_study else "consumer-paid-natural-v1"):
             raise ValueError("Unexpected paired campaign directory")
-    responses_trial = sys.argv[1:] in (["--responses-preflight"], ["--responses-followup"])
+    diagnostic_trial = sys.argv[1:] == ["--responses-diagnostic-trial"]
+    responses_trial = diagnostic_trial or sys.argv[1:] in (["--responses-preflight"], ["--responses-followup"])
     if responses_trial:
-        live = sys.argv[1:] == ["--responses-followup"]
-        output = ROOT/"build/reports/responses-followup-v1" if live else output
+        live = diagnostic_trial or sys.argv[1:] == ["--responses-followup"]
         if live:
-            if (ROOT/"scripts/evaluation/guidance-responses-paid-results.json").is_file():
+            name_tag = "responses-diagnostic-v2" if diagnostic_trial else "responses-followup-v1"
+            output = ROOT/"build/reports"/name_tag
+            receipt_name = "guidance-responses-diagnostic-results.json" if diagnostic_trial else "guidance-responses-paid-results.json"
+            if (ROOT/"scripts/evaluation"/receipt_name).is_file():
                 raise RuntimeError("This paid trial is closed; its receipt is already archived")
             output.mkdir(exist_ok=False)
-        env.update(RESPONSES_TRIAL_OUTPUT=str(output), RESPONSES_TRIAL_MODE="live" if live else "preflight")
+        env.update(PGCLIENTENCODING="UTF8", RESPONSES_TRIAL_OUTPUT=str(output), RESPONSES_TRIAL_MODE="live" if live else "preflight")
+        if diagnostic_trial:
+            env["RESPONSES_TRIAL_UI"] = os.environ["RESPONSES_TRIAL_UI"]
         scenario = "com.financialhelper.retrieval.ResponsesFollowupTrial"
         if live:
             java_only = {"OPENAI_API_KEY": os.environ["OPENAI_API_KEY"]}
@@ -249,10 +282,18 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
                   "--app.rag.model=gpt-5.4-mini-2026-03-17"] if paid_output or responses_trial else ["--app.rag.enabled=false"]),
                 "--logging.level.root=WARN"],env=env | java_only,stdout=jlog,stderr=jlog)
             deadline=time.monotonic()+(7200 if consumer_preflight or paid_output or natural_search else 1200)
+            showed_choices = False
             if natural_search:
                 import psutil
                 peak = {"java": 0, "runtime": 0}
             while java.poll() is None:
+                # The reviewer sees only the synthetic case's verified guide and real options in a
+                # local display. Never put a conversation, cookie or provider response in the trace.
+                if diagnostic_trial and not showed_choices and (output/"initial.json").is_file():
+                    initial = json.loads((output/"initial.json").read_bytes())
+                    showed_choices = True
+                    if initial["state"] == "CHOOSING" and initial["choices"] > 0:
+                        viewer = review_synthetic_choices(run, dbport, user, name)
                 if free_native and shutil.disk_usage(base).free < 96 * 2**20:
                     raise RuntimeError("Free disk below the native test safety margin")
                 if env.get("VERIFY_LOAD") and (output/"sampling").is_file():
@@ -305,6 +346,11 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
         if natural_search:
             (output/"peak-process-rss-bytes.json").write_text(json.dumps(peak))
         for line in (base/"java.log").read_text("utf-8",errors="replace").splitlines():
+            if diagnostic_trial:
+                marker = re.search(r"guidance_failure stage=([A-Z_]+) code=([A-Z_]+) blocks=(\d+) checked=(\d+)$", line)
+                if marker:
+                    with (output/"diagnostic.jsonl").open("a",encoding="ascii") as receipt:
+                        receipt.write(json.dumps(dict(zip(("stage","code","blocks","checked"),marker.groups())))+"\n")
             if line.startswith("VERIFIED") or (java.returncode and any(s in line for s in
                   ("Caused by:", "Exception in thread", "DocumentHybrid", "DocumentSearchCorpus","DocumentRag","AssertionError"))):
                 print(line.replace(password,"<redacted>")[:350],flush=True)
@@ -324,6 +370,7 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
                 cumulative_report(output,output.parent/quality["QUALITY_PARENT"],quality)
             print("Synthetic quality report:",output/"comparison.md",flush=True)
     finally:
+        stop(viewer)
         stop(java)
         stop(runtime)
         if started: run("pg_ctl","-D",data,"-m","fast","-w","stop",stdout=sp.DEVNULL)
