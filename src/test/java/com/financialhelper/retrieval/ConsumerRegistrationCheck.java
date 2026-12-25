@@ -37,6 +37,11 @@ public class ConsumerRegistrationCheck {
         DocumentHybridScenario.verifyIsolation();
         var editions=JSON.readTree(Files.readAllBytes(FIXTURES.resolve("consumer-initial-editions.json")));
         var catalog=JSON.readTree(Files.readAllBytes(FIXTURES.resolve("consumer-initial-search-results.json"))).path("catalog");
+        Set<String> allowed=null;
+        if(System.getenv("REHEARSAL_EDITION_LIST")!=null) {
+            allowed=Set.copyOf(Files.readAllLines(Path.of(System.getenv("REHEARSAL_EDITION_LIST"))));
+            if(allowed.size()!=8) throw new IllegalStateException("Expected the approved eight URL list");
+        }
         var output=Path.of(System.getenv("CONSUMER_EVALUATION_OUTPUT")).resolve("registration.json");
         try(var ctx=SpringApplication.run(FinancialHelperBackendApplication.class,args)) {
             var db=ctx.getBean(JdbcTemplate.class);
@@ -49,6 +54,7 @@ public class ConsumerRegistrationCheck {
             var rows=new ArrayList<Map<String,Object>>();
             for(var edition:editions.path("editions")) {
                 var url=edition.path("url").asString();
+                if(allowed!=null && !allowed.contains(url)) continue;
                 var row=new LinkedHashMap<String,Object>();
                 rows.add(row);
                 row.put("url",url);
@@ -109,6 +115,26 @@ public class ConsumerRegistrationCheck {
                     row.put("publicSearchFound",hits.valueStream().anyMatch(hit->url.equals(hit.path("document").path("url").asString())));
                     row.put("aiEvidenceFound",evidence.read(search.searchPublic(question)).stream().anyMatch(e->e.source().url().equals(url)));
                 }
+            }
+            if(allowed!=null) {
+                if(!publicDocs.equals(allowed) || !aiDocs.equals(allowed) || members.size()!=32 || rows.size()!=allowed.size())
+                    throw new IllegalStateException("Candidate publication inventory mismatch");
+                for(var row:rows) for(String key:List.of("matchesEdition","matchesOffsets","publicSearchFound","aiEvidenceFound"))
+                    if(!Boolean.TRUE.equals(row.get(key))) throw new IllegalStateException("Candidate check failed: "+key);
+                var managed=client.request(ADMIN+"?page=0",null,true);
+                var adminUrls=new HashSet<String>();
+                for(var doc:managed.path("items")) if(doc.path("searchable").asBoolean()) adminUrls.add(doc.path("url").asString());
+                if(!adminUrls.equals(allowed) || managed.path("hasNext").asBoolean()) throw new IllegalStateException("Unexpected managed inventory");
+                var first=rows.getFirst();
+                String url=(String)first.get("url");
+                try {
+                    client.request(ADMIN,Map.of("url",url,"basisUrl",url,"rightsConfirmed",true,"reason",editions.path("basis").asString()),true);
+                    throw new IllegalStateException("Duplicate accepted");
+                } catch(IllegalStateException failure) {
+                    if(!failure.getMessage().endsWith("HTTP 409 DOCUMENT_ALREADY_MANAGED")) throw failure;
+                }
+                if(!generation.equals(db.queryForObject("select active_id from document_search_pointer where singleton",UUID.class)))
+                    throw new IllegalStateException("Duplicate changed generation");
             }
             Files.writeString(output,JSON.writerWithDefaultPrettyPrinter().writeValueAsString(Map.of("generation",generation,"members",members.size(),"editions",rows)));
             System.out.println("VERIFIED registration report "+output);

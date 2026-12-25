@@ -1,0 +1,586 @@
+{
+  "target": "127.0.0.1:5432/financial_helper",
+  "backupDirectory": "var/private-db-backups/20261225T055831Z",
+  "backupBytes": 1567408,
+  "backupSha256": "5280e7918780fe97228122d927497c675fba18e51c9d077e68841436612c2a78",
+  "postgres": "18.6",
+  "locale": "Korean_Korea.949",
+  "extensions": [
+    "plpgsql:1.0"
+  ],
+  "sourceTables": {
+    "account": 1,
+    "account_identity": 1,
+    "account_session": 1,
+    "document_guidance_session": 0,
+    "document_search_build": 0,
+    "document_search_member": 0,
+    "document_search_pointer": 1,
+    "flyway_schema_history": 78,
+    "guest_session": 1,
+    "managed_official_document": 0,
+    "oauth_login_state": 0,
+    "official_source_domain": 9,
+    "public_document_version": 0,
+    "retired_document_search_index": 0,
+    "saved_guidance_report": 0,
+    "source_chunk": 117,
+    "source_chunk_configuration": 2,
+    "source_document": 13,
+    "source_document_usage_review": 0,
+    "source_registry": 18,
+    "source_reviewer_grant": 0,
+    "source_text_registration": 0
+  },
+  "sourceIndexes": [
+    "account_identity_pkey",
+    "account_pkey",
+    "account_session_pkey",
+    "document_guidance_expiry",
+    "document_guidance_session_account_id_start_key_key",
+    "document_guidance_session_pkey",
+    "document_search_build_pkey",
+    "document_search_keywords",
+    "document_search_member_pkey",
+    "document_search_pointer_pkey",
+    "flyway_schema_history_pk",
+    "flyway_schema_history_s_idx",
+    "guest_session_pkey",
+    "guidance_daily_unique",
+    "guidance_payload_expiry",
+    "guidance_pending_deadline",
+    "idx_account_identity_account",
+    "idx_account_session_account",
+    "idx_account_session_expiry",
+    "idx_account_status",
+    "idx_document_usage_review",
+    "idx_guest_session_account",
+    "idx_source_chunk_document",
+    "idx_source_chunk_keyword_search_vector_approved",
+    "idx_source_chunk_review",
+    "idx_source_document_content_sha256",
+    "idx_source_document_status",
+    "managed_official_document_pkey",
+    "oauth_login_state_pkey",
+    "official_source_domain_pkey",
+    "public_document_version_pkey",
+    "retired_document_search_index_pkey",
+    "saved_guidance_report_owner",
+    "saved_guidance_report_pkey",
+    "source_chunk_configuration_pkey",
+    "source_chunk_pkey",
+    "source_document_pkey",
+    "source_document_usage_review_pkey",
+    "source_registry_pkey",
+    "source_reviewer_grant_pkey",
+    "source_text_registration_pkey",
+    "uk_account_identity_primary",
+    "uk_account_identity_provider_subject",
+    "uk_account_session_token_hash",
+    "uk_guest_session_token_hash",
+    "uk_oauth_login_state_hash",
+    "uk_official_source_domain_organization",
+    "uk_source_chunk_document_config_sequence",
+    "uk_source_chunk_id_document",
+    "uk_source_document_id_raw_hash",
+    "uk_source_document_one_active",
+    "uk_source_document_version",
+    "uk_source_registry_canonical_url",
+    "uk_source_registry_source_key",
+    "uk_usage_review_identity",
+    "uk_usage_review_successor"
+  ],
+  "sourceViews": [
+    "buildable_document_search_chunk",
+    "eligible_document_search_chunk",
+    "reviewed_document_search_chunk"
+  ],
+  "sourceFunctions": [
+    "prohibit_source_text_registration_mutation()",
+    "prohibit_source_usage_review_mutation()"
+  ],
+  "sourceForeignKeys": [
+    {
+      "name": "document_guidance_session_account_id_fkey",
+      "child": "document_guidance_session",
+      "parent": "account",
+      "child_cols": [
+        "account_id"
+      ],
+      "parent_cols": [
+        "id"
+      ],
+      "valid": true
+    },
+    {
+      "name": "document_search_member_chunk_id_fkey",
+      "child": "document_search_member",
+      "parent": "source_chunk",
+      "child_cols": [
+        "chunk_id"
+      ],
+      "parent_cols": [
+        "id"
+      ],
+      "valid": true
+    },
+    {
+      "name": "fk_account_identity_account",
+      "child": "account_identity",
+      "parent": "account",
+      "child_cols": [
+        "account_id"
+      ],
+      "parent_cols": [
+        "id"
+      ],
+      "valid": true
+    },
+    {
+      "name": "fk_account_session_account",
+      "child": "account_session",
+      "parent": "account",
+      "child_cols": [
+        "account_id"
+      ],
+      "parent_cols": [
+        "id"
+      ],
+      "valid": true
+    },
+    {
+      "name": "fk_guest_session_account",
+      "child": "guest_session",
+      "parent": "account",
+      "child_cols": [
+        "account_id"
+      ],
+      "parent_cols": [
+        "id"
+      ],
+      "valid": true
+    },
+    {
+      "name": "fk_source_chunk_configuration",
+      "child": "source_chunk",
+      "parent": "source_chunk_configuration",
+      "child_cols": [
+        "chunk_config_version"
+      ],
+      "parent_cols": [
+        "config_version"
+      ],
+      "valid": true
+    },
+    {
+      "name": "fk_source_chunk_document",
+      "child": "source_chunk",
+      "parent": "source_document",
+      "child_cols": [
+        "source_document_id"
+      ],
+      "parent_cols": [
+        "id"
+      ],
+      "valid": true
+    },
+    {
+      "name": "fk_source_document_registry",
+      "child": "source_document",
+      "parent": "source_registry",
+      "child_cols": [
+        "source_registry_id"
+      ],
+      "parent_cols": [
+        "id"
+      ],
+      "valid": true
+    },
+    {
+      "name": "fk_source_registry_official_domain",
+      "child": "source_registry",
+      "parent": "official_source_domain",
+      "child_cols": [
+        "official_domain",
+        "organization_name"
+      ],
+      "parent_cols": [
+        "domain",
+        "organization_name"
+      ],
+      "valid": true
+    },
+    {
+      "name": "fk_usage_review_predecessor",
+      "child": "source_document_usage_review",
+      "parent": "source_document_usage_review",
+      "child_cols": [
+        "previous_review_id",
+        "source_document_id",
+        "document_version",
+        "raw_sha256"
+      ],
+      "parent_cols": [
+        "id",
+        "source_document_id",
+        "document_version",
+        "raw_sha256"
+      ],
+      "valid": true
+    },
+    {
+      "name": "managed_official_document_blocked_version_fkey",
+      "child": "managed_official_document",
+      "parent": "source_document",
+      "child_cols": [
+        "blocked_version"
+      ],
+      "parent_cols": [
+        "id"
+      ],
+      "valid": true
+    },
+    {
+      "name": "managed_official_document_registry_id_fkey",
+      "child": "managed_official_document",
+      "parent": "source_registry",
+      "child_cols": [
+        "registry_id"
+      ],
+      "parent_cols": [
+        "id"
+      ],
+      "valid": true
+    },
+    {
+      "name": "managed_official_document_standing_review_fkey",
+      "child": "managed_official_document",
+      "parent": "source_document_usage_review",
+      "child_cols": [
+        "standing_review"
+      ],
+      "parent_cols": [
+        "id"
+      ],
+      "valid": true
+    },
+    {
+      "name": "public_document_version_document_id_fkey",
+      "child": "public_document_version",
+      "parent": "source_document",
+      "child_cols": [
+        "document_id"
+      ],
+      "parent_cols": [
+        "id"
+      ],
+      "valid": true
+    },
+    {
+      "name": "saved_guidance_report_account_id_fkey",
+      "child": "saved_guidance_report",
+      "parent": "account",
+      "child_cols": [
+        "account_id"
+      ],
+      "parent_cols": [
+        "id"
+      ],
+      "valid": true
+    },
+    {
+      "name": "source_document_usage_review_reviewer_account_id_fkey",
+      "child": "source_document_usage_review",
+      "parent": "account",
+      "child_cols": [
+        "reviewer_account_id"
+      ],
+      "parent_cols": [
+        "id"
+      ],
+      "valid": true
+    },
+    {
+      "name": "source_document_usage_review_source_document_id_raw_sha256_fkey",
+      "child": "source_document_usage_review",
+      "parent": "source_document",
+      "child_cols": [
+        "source_document_id",
+        "raw_sha256"
+      ],
+      "parent_cols": [
+        "id",
+        "raw_sha256"
+      ],
+      "valid": true
+    },
+    {
+      "name": "source_reviewer_grant_account_id_fkey",
+      "child": "source_reviewer_grant",
+      "parent": "account",
+      "child_cols": [
+        "account_id"
+      ],
+      "parent_cols": [
+        "id"
+      ],
+      "valid": true
+    },
+    {
+      "name": "source_text_registration_registered_by_fkey",
+      "child": "source_text_registration",
+      "parent": "account",
+      "child_cols": [
+        "registered_by"
+      ],
+      "parent_cols": [
+        "id"
+      ],
+      "valid": true
+    },
+    {
+      "name": "source_text_registration_source_document_id_fkey",
+      "child": "source_text_registration",
+      "parent": "source_document",
+      "child_cols": [
+        "source_document_id"
+      ],
+      "parent_cols": [
+        "id"
+      ],
+      "valid": true
+    },
+    {
+      "name": "source_text_registration_usage_review_id_source_document_i_fkey",
+      "child": "source_text_registration",
+      "parent": "source_document_usage_review",
+      "child_cols": [
+        "usage_review_id",
+        "source_document_id",
+        "document_version",
+        "stored_text_sha256"
+      ],
+      "parent_cols": [
+        "id",
+        "source_document_id",
+        "document_version",
+        "raw_sha256"
+      ],
+      "valid": true
+    }
+  ],
+  "sourceColumnsIncludingViews": 224,
+  "sourceConstraints": 229,
+  "unvalidatedSourceConstraints": 0,
+  "sourceOrphans": 0,
+  "sourceVersion": 78,
+  "upgradedVersion": 83,
+  "appliedOnlyOnClone": [
+    "V79__one_current_guidance_session.sql",
+    "V80__guidance_model_budget.sql",
+    "V81__review_linked_pdf_editions.sql",
+    "V82__record_syndicated_text_license.sql",
+    "V83__bind_editorial_scope_review.sql"
+  ],
+  "postUpgradeForeignKeys": 22,
+  "postUpgradeOrphans": 0,
+  "restoredSourceInventoryMatches": true,
+  "originalRowsAfterUpgradeMatch": true,
+  "freshAndUpgradedDdlWithOwnerAclMatch": true,
+  "canonicalFinalDdlSha256": "2ddd04cf8b1317f6a83274d250d32fe6d52846a753b1fce2dd447954a104a73a",
+  "liveReadOnlyPostcheckMatchesBackup": true,
+  "legacyRollbackProbe": {
+    "rawHashMismatches": 0,
+    "normalizedHashMismatches": 0,
+    "chunkHashMismatches": 0,
+    "utf16OffsetMismatches": 0,
+    "chunksChecked": 117,
+    "candidateEditionUrlOverlap": 0,
+    "candidateRegistryUrlOverlap": 0,
+    "candidateBodyHashOverlap": 0,
+    "legacyChunksDeletedInProbe": 117,
+    "legacyEditionsDeletedInProbe": 13,
+    "rollbackRestoredInventory": true
+  },
+  "isolatedProductRegistration": {
+    "editions": [
+      {
+        "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156578771",
+        "title": "[보도자료] 오프라인에서도, 금융회사 영업시간 외에도, 본인계좌 일괄지급정지를 신청할 수 있습니다.",
+        "organization_name": "금융위원회",
+        "published_at": "2023-07-04",
+        "document_version": 1,
+        "content_sha256": "a540c6b45c1de7eb715cc8f2fd86b5611daed5677f6c41b0ac18863d1837641a",
+        "matchesEdition": true,
+        "chunkHashesByUtf16": {
+          "0-793": "d01741471cfbf1ac4b5b8d7fd4ae1b8e81385a86dbb4f67881e6c1b27d9efd9b",
+          "794-1007": "1e1ea03e891d7350cfcceab00da2611ebf93b4ca4f35478bbc6ea5e7411d95b7"
+        },
+        "matchesOffsets": true,
+        "publicListed": true,
+        "aiListed": true,
+        "publicSearchFound": true,
+        "aiEvidenceFound": true
+      },
+      {
+        "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160",
+        "title": "[보도자료] 대출을 갚기 어려운 개인채무자의 상환 및 독촉 부담을 완화하여 빠르게 재기할 수 있게 됩니다.",
+        "organization_name": "금융위원회",
+        "published_at": "2024-10-16",
+        "document_version": 1,
+        "content_sha256": "1fc575a0221dd3d16dae1211a7b5922d6cada2231c729633a37d5c1a57e08b1a",
+        "matchesEdition": true,
+        "chunkHashesByUtf16": {
+          "0-548": "49ad9c8c47bc6dc8a763bbfc6e5840b66060c3f037bc44559d44a2d6257d3c78",
+          "1142-1984": "fb4b91a48cd6f213fb806fe6b9134f0d8a3dacd609e6ef40555e0c197e246516",
+          "1985-2304": "325df55b2a58e32a4eb38d96adb5ca7d2a2ec87ac3302cf718210de9d9b0a4ba",
+          "2305-2821": "7ad0fd8ed0e177ef06a1d3a387e3bc54fa89d62bf05fa50f54af87a36929b5a4",
+          "2822-2857": "f2135daa6c53774a280ca67a4f9b4b3675cb046b6d0a111498caac56ace18cb5",
+          "2858-3427": "9fddf5a9cd5caf6f3f8da1bdbe48dd33ba1ec78ec141e7726c1d5609949a3239",
+          "3428-4215": "63e4d6e66a237ec004a7e8a97e37a89e6b26815f51402e5ac899f032608ed03e",
+          "4216-4671": "5b9277755f6640d7e8bf3015085472cc35c08ca13ce2ea733504b4b133124f31",
+          "4672-4855": "c6be5e4ff39bc591d3f12d9d5830fe66be1882b7ebea842ef34e5dd43c70b036",
+          "4856-5296": "eeb3263696bd926553306139dc6b8914cc393ef942c82b7c7325ee90d997516e",
+          "549-1141": "ae3cb00202a241aa56d606a240ea77e1bf01e042a0e90d0a4a1acebbb8039e67"
+        },
+        "matchesOffsets": true,
+        "publicListed": true,
+        "aiListed": true,
+        "publicSearchFound": true,
+        "aiEvidenceFound": true
+      },
+      {
+        "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156682253",
+        "title": "[보도자료] 개인채무자보호법 계도기간은 종료('25.4.16일)하되, 새로운 제도가 현장에 뿌리내릴 수 있도록 지속적으로 지원하겠습니다.",
+        "organization_name": "금융위원회",
+        "published_at": "2025-04-02",
+        "document_version": 1,
+        "content_sha256": "1a35b344605a7fae7df1bf970e7627d4cf4af5668ffbe3ff4b0ee22a2acbe2d6",
+        "matchesEdition": true,
+        "chunkHashesByUtf16": {
+          "0-639": "bf3be69cdd13831d016b3ecdd6b28f78af9a24cbfd565b9c70057af37aecf4ef",
+          "1330-1734": "d831adfdfe70f57a0750593fb75d9eb566d04718f90ad026e2c4c4f6b10cde5c",
+          "640-1329": "404e57fee181804e116dcefe8223fe6de9f5bb8f9a28403e00c1d8147424a400"
+        },
+        "matchesOffsets": true,
+        "publicListed": true,
+        "aiListed": true,
+        "publicSearchFound": true,
+        "aiEvidenceFound": true
+      },
+      {
+        "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+        "title": "[보도자료] '25.9.1일부터 예금을 1억원까지 보호합니다.",
+        "organization_name": "금융위원회",
+        "published_at": "2025-07-22",
+        "document_version": 1,
+        "content_sha256": "e4832abd8b3fe37367b968449fbdad4075cd0182e784225a3db71e6c53275a2c",
+        "matchesEdition": true,
+        "chunkHashesByUtf16": {
+          "0-553": "cd50d23716b244e10ec9071867925c6a85273d2f4c5db7fc8ba4698bdeb6e67b",
+          "1008-1474": "b9215409436a37abf851035d352b061d381ef6c6e4f924cab9df7ee2614bce9d",
+          "1475-1723": "cf8d1c6e840c65d76adc60007b757a19774fd428d960270d0593a7e373ee94eb",
+          "1724-1752": "003137d0c7cb71f908263745385192fb9c466000db9befe845d107d2755a9e24",
+          "554-741": "aae1351e577b3f9a828ddc2e5555856c875ff6d49344b4d4c75b48c2cac67eff",
+          "742-1007": "dabcc55defb627bc2fbcc81b82aaadca8ebe06a92d63e5e128d1a06b5e5d788e"
+        },
+        "matchesOffsets": true,
+        "publicListed": true,
+        "aiListed": true,
+        "publicSearchFound": true,
+        "aiEvidenceFound": true
+      },
+      {
+        "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554",
+        "title": "오늘부터 새로운 예금보호한도 1억원 시대가 열립니다.",
+        "organization_name": "금융위원회",
+        "published_at": "2025-09-01",
+        "document_version": 1,
+        "content_sha256": "d80539d3d87ca6abb0a019bc2656a2059a44d45d4777f36516b2b99650dd1199",
+        "matchesEdition": true,
+        "chunkHashesByUtf16": {
+          "0-271": "f04c2ae47911aa49506e9e41fe70200413eda3766bc1edd33d21f42a22688b9d",
+          "272-566": "c4a13ad08aecf35c6c485513e5f9a92036e46be99723472663471af385d5e304",
+          "567-882": "c63606f64ee0179b3ff306da28f03181ebb26dd4411056feb535b4fb9bda02f1",
+          "883-1579": "74e27e7077ba7d25cd73a0f52b7912103c4108436349e1bbaf4ade1b42765c9d"
+        },
+        "matchesOffsets": true,
+        "publicListed": true,
+        "aiListed": true,
+        "publicSearchFound": true,
+        "aiEvidenceFound": true
+      },
+      {
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148961691",
+        "excludedFigures": 1,
+        "title": "청년·금융취약계층 대상 3개 미소금융 대출상품 31일 출시",
+        "organization_name": "금융위원회",
+        "published_at": "2026-03-30",
+        "document_version": 1,
+        "content_sha256": "fb95d5835e156d0cf25a7185d9f5759e15fb087170637654c76d8c460790a38f",
+        "matchesEdition": true,
+        "chunkHashesByUtf16": {
+          "0-837": "c79cf036379a55afe3f41f8853d37872de3c93f9504bfb987197b450bd2af307",
+          "838-1526": "87fc3e24bc8f732223f2bad8988109c536d1997d64119f895438bb517e3c9223"
+        },
+        "matchesOffsets": true,
+        "publicListed": true,
+        "aiListed": true,
+        "publicSearchFound": true,
+        "aiEvidenceFound": true
+      },
+      {
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148967724",
+        "excludedFigures": 1,
+        "title": "숨은보험금 10조 3000억 원 찾아준다…이달부터 집중 안내",
+        "organization_name": "금융위원회",
+        "published_at": "2026-07-07",
+        "document_version": 1,
+        "content_sha256": "a525ebaaf2a3bd5000105bb3e54681a31e4b97111f93d146e5cbd777ef181be0",
+        "matchesEdition": true,
+        "chunkHashesByUtf16": {
+          "0-714": "a525ebaaf2a3bd5000105bb3e54681a31e4b97111f93d146e5cbd777ef181be0"
+        },
+        "matchesOffsets": true,
+        "publicListed": true,
+        "aiListed": true,
+        "publicSearchFound": true,
+        "aiEvidenceFound": true
+      },
+      {
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+        "excludedFigures": 1,
+        "title": "불법사금융 피해 지원, 센터 방문 없이 온라인 신청 가능",
+        "organization_name": "금융위원회",
+        "published_at": "2026-11-16",
+        "document_version": 1,
+        "content_sha256": "bf383a7669c14a3380067720a617a5b615f4e98536c2ba1b1394dd869ed7144e",
+        "matchesEdition": true,
+        "chunkHashesByUtf16": {
+          "0-812": "9502598e23b9165ce0ad2a48656fe99db2604fd7ff736550cb8279de9d23a65f",
+          "1678-1930": "a2f0e4fd2dfd954eb86ee23670dcdf60188097a393f411df22c3aadc021ddd86",
+          "813-1677": "32cd0bc5cc7990caea9a2bb284f33dffab228f8b2a3ed269b1d9a78c5b09e663"
+        },
+        "matchesOffsets": true,
+        "publicListed": true,
+        "aiListed": true,
+        "publicSearchFound": true,
+        "aiEvidenceFound": true
+      }
+    ],
+    "members": 32,
+    "generation": "12e9542a-19e0-4243-afac-a8033d169aa9"
+  },
+  "all32ChunkHashesMatchPriorEvidence": true,
+  "duplicateRegistration": {
+    "httpStatus": 409,
+    "errorCode": "DOCUMENT_ALREADY_MANAGED",
+    "retainedActiveGeneration": true
+  },
+  "registrationFirstReceiptToFinalResultSeconds": 1215.65,
+  "backendTests": {
+    "passed": 293,
+    "skipped": 5,
+    "failed": 0
+  }
+}

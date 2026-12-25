@@ -85,6 +85,14 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
             raise ValueError("Unexpected paired campaign directory")
     diagnostic_trial = sys.argv[1:] == ["--responses-diagnostic-trial"]
     responses_trial = diagnostic_trial or sys.argv[1:] in (["--responses-preflight"], ["--responses-followup"])
+    audit_only = sys.argv[1:] == ["--restored-audit"]
+    rehearsal = audit_only or sys.argv[1:] == ["--restored-registration"]
+    if rehearsal:
+        sys.path.insert(0,str(ROOT/"scripts/local"))
+        import db_rehearsal
+        env["PGCLIENTENCODING"] = "UTF8"
+        saved = db_rehearsal.verified_backup()
+        db_rehearsal.protect(base)
     if responses_trial:
         live = diagnostic_trial or sys.argv[1:] == ["--responses-followup"]
         if live:
@@ -150,7 +158,7 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
         env.update(VERIFY_DOCUMENT_RAG="1", VERIFY_LOAD="1")
         if sys.argv[1:] == ["--deadlines"]:
             env["VERIFY_DEADLINES"] = "1"
-    elif sys.argv[1:] == ["--registration-check"]:
+    elif rehearsal or sys.argv[1:] == ["--registration-check"]:
         scenario = "com.financialhelper.retrieval.ConsumerRegistrationCheck"
         env["CONSUMER_EVALUATION_OUTPUT"] = str(output)
     elif sys.argv[1:] in (["--managed-check"], ["--registration-race"]):
@@ -205,7 +213,8 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
         run("pg_ctl","-D",data,"-l",base/"pg.log","-o",f"-h 127.0.0.1 -p {dbport}"+wal,"-w","start",stdout=sp.DEVNULL)
         started=True
         opts=["-h","127.0.0.1","-p",dbport,"-U",user]
-        run("createdb",*opts,name)
+        creation = db_rehearsal.creation_options(saved) if rehearsal else []
+        run("createdb",*opts,*creation,name)
         identity=run("psql",*opts,"-d",name,"-Atc","select current_setting('data_directory'),current_user,current_database(),inet_server_port()",
                      capture_output=True,text=True).stdout.strip().split("|")
         if Path(identity[0]).resolve()!=data.resolve() or identity[1:]!=[user,name,dbport]:
@@ -241,6 +250,11 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
         fixtures=base/"fixtures"
         shutil.copytree(ROOT/"src/test/resources/document-chunks",fixtures/"document-chunks")
         cp=os.pathsep.join(map(str,[base/"BOOT-INF/classes",base/"BOOT-INF/lib/*",ROOT/"build/classes/java/test",fixtures]))
+        if rehearsal:
+            db_rehearsal.restore_and_compare(saved, env, opts, name, cp, data, base, output, run)
+            if audit_only:
+                db_rehearsal.legacy_probe(env, opts+["-d",name], name, data, output)
+                return
         if consumer_preflight or paid_output or natural_search:
             cp=os.pathsep.join(map(str,[base/"BOOT-INF/classes",base/"BOOT-INF/lib/*",fixtures,ROOT/"build/classes/java/test"]))
             sources = ["ConsumerRagPreflight"]
@@ -290,8 +304,9 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
                    "--app.rag.historical-chat-fixture=true","--app.rag.responses-endpoint=http://127.0.0.1:1/v1/responses",
                    "--app.rag.endpoint=http://127.0.0.1:1","--app.rag.api-key=inert",
                   "--app.rag.model=gpt-5.4-mini-2026-03-17"] if paid_output or responses_trial else ["--app.rag.enabled=false"]),
+                *(["--app.managed-documents.check-cron=-"] if rehearsal else []),
                 "--logging.level.root=WARN"],env=env | java_only,stdout=jlog,stderr=jlog)
-            deadline=time.monotonic()+(7200 if sys.argv[1:] == ["--registration-check"] or consumer_preflight or paid_output or natural_search else 1200)
+            deadline=time.monotonic()+(7200 if rehearsal or sys.argv[1:] == ["--registration-check"] or consumer_preflight or paid_output or natural_search else 1200)
             showed_choices = False
             if natural_search:
                 import psutil
