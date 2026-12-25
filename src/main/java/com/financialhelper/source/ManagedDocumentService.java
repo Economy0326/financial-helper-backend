@@ -17,7 +17,7 @@ import java.util.UUID;
 @Service
 @Transactional(propagation=Propagation.NEVER)
 public class ManagedDocumentService {
-    record Row(UUID id, long revision, boolean enabled, String url, String title, UUID documentId, Integer version,
+    record Row(UUID id, long revision, boolean enabled, String url, String title, String organization, java.time.LocalDate published, UUID documentId, Integer version,
                OffsetDateTime checkedAt, OffsetDateTime changedAt, UUID reviewId, String decision, String scopes,
                String basisUrl, boolean standing, boolean reactivating, boolean held, boolean retryPaused, boolean wantsPublication, boolean requiresReview, boolean searchable, String operation, String error, String attachmentUrl) {}
     record Review(long revision, UUID documentId, UUID reviewId, String basisUrl, String reason,
@@ -53,7 +53,7 @@ public class ManagedDocumentService {
         params.add(OfficialDocumentAttachments.POLICY+"-"+chunks.configVersion());
         params.addAll(java.util.Arrays.asList(args));
         return db.query("""
-            select r.id,m.revision,r.enabled,r.canonical_url,d.title,d.id as doc,d.document_version,
+            select r.id,m.revision,r.enabled,r.canonical_url,d.title,d.organization_name,d.published_at,d.id as doc,d.document_version,
                 (select t.attachment_url from source_text_registration t where t.source_document_id=d.id) as attachment_url,
                 d.last_checked_at,case when d.document_version>1 then d.retrieved_at end as changed,
                 u.id as review,u.decision,u.allowed_scope,u.basis_url,m.standing_review=u.id as standing,
@@ -73,7 +73,7 @@ public class ManagedDocumentService {
                 and not exists(select from source_document_usage_review n where n.previous_review_id=u.id)
                 ) u on u.leaves=1
             """+tail,(rs,n)->new Row(rs.getObject("id",UUID.class),rs.getLong("revision"),rs.getBoolean("enabled"),
-                rs.getString("canonical_url"),rs.getString("title"),rs.getObject("doc",UUID.class),rs.getObject("document_version",Integer.class),
+                rs.getString("canonical_url"),rs.getString("title"),rs.getString("organization_name"),rs.getObject("published_at",java.time.LocalDate.class),rs.getObject("doc",UUID.class),rs.getObject("document_version",Integer.class),
                 rs.getObject("last_checked_at",OffsetDateTime.class),rs.getObject("changed",OffsetDateTime.class),
                 rs.getObject("review",UUID.class),rs.getString("decision"),rs.getString("allowed_scope"),rs.getString("basis_url"),
                 rs.getBoolean("standing"),rs.getBoolean("reactivating"),rs.getBoolean("held"),rs.getBoolean("retry_paused"),
