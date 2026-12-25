@@ -86,7 +86,8 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
     diagnostic_trial = sys.argv[1:] == ["--responses-diagnostic-trial"]
     responses_trial = diagnostic_trial or sys.argv[1:] in (["--responses-preflight"], ["--responses-followup"])
     audit_only = sys.argv[1:] == ["--restored-audit"]
-    rehearsal = audit_only or sys.argv[1:] == ["--restored-registration"]
+    baseline_mode = sys.argv[1] if sys.argv[1:] in (["--baseline-export"], ["--baseline-check"]) else None
+    rehearsal = baseline_mode or audit_only or sys.argv[1:] == ["--restored-registration"]
     if rehearsal:
         sys.path.insert(0,str(ROOT/"scripts/local"))
         import db_rehearsal
@@ -251,7 +252,11 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
         shutil.copytree(ROOT/"src/test/resources/document-chunks",fixtures/"document-chunks")
         cp=os.pathsep.join(map(str,[base/"BOOT-INF/classes",base/"BOOT-INF/lib/*",ROOT/"build/classes/java/test",fixtures]))
         if rehearsal:
-            db_rehearsal.restore_and_compare(saved, env, opts, name, cp, data, base, output, run)
+            fresh = db_rehearsal.restore_and_compare(saved, env, opts, name, cp, data, base, output, run)
+            if baseline_mode:
+                import baseline_check
+                baseline_check.verify(baseline_mode, fresh, name, saved, env, opts, cp, output, run)
+                return
             if audit_only:
                 db_rehearsal.legacy_probe(env, opts+["-d",name], name, data, output)
                 return

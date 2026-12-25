@@ -21,7 +21,7 @@ class GuidanceCutoverIntegrationTest {
     @Test
     void preservesChargesAndSavedReportAndClosesOlderPayloads() {
         String schema="guidance_"+UUID.randomUUID().toString().replace("-","");
-        var migrations=Flyway.configure().dataSource(source).schemas(schema).defaultSchema(schema);
+        var migrations=Flyway.configure().locations("classpath:db/historical-versions").dataSource(source).schemas(schema).defaultSchema(schema);
         var db=new JdbcTemplate(source);
         String table=schema+".document_guidance_session";
         UUID owner=UUID.randomUUID();

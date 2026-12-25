@@ -20,7 +20,7 @@ class DocumentSearchHoldMigrationIntegrationTest {
     @Test
     void v76CarriesChangeAndIncomparableHoldsToTheirOwnDocumentVersions() {
         String schema = "upgrade_" + UUID.randomUUID().toString().replace("-", "");
-        var migration = Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema);
+        var migration = Flyway.configure().locations("classpath:db/historical-versions").dataSource(dataSource).schemas(schema).defaultSchema(schema);
         var jdbc = new JdbcTemplate(dataSource);
         try {
             migration.target("75").load().migrate();

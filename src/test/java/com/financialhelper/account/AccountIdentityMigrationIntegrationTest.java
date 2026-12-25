@@ -22,7 +22,7 @@ class AccountIdentityMigrationIntegrationTest {
     @Test
     void refusesCrossOwnerKeysThenPreservesPrimaryAliasAndLegacyOwner() {
         String schema = "identity_" + UUID.randomUUID().toString().replace("-", "");
-        var flyway = Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema);
+        var flyway = Flyway.configure().locations("classpath:db/historical-versions").dataSource(dataSource).schemas(schema).defaultSchema(schema);
         var jdbc = new JdbcTemplate(dataSource);
         UUID owner = UUID.randomUUID();
         UUID legacy = UUID.randomUUID();

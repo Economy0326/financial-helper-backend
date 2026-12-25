@@ -1,4 +1,6 @@
 spring:
+  flyway:
+    locations: classpath:db/historical-versions
   datasource:
     url: ${E2E_DB_URL}
     username: ${E2E_DB_USERNAME}

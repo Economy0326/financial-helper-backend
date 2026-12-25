@@ -26,7 +26,7 @@ class InformationReportMigrationIntegrationTest {
     @Test
     void v40AddsExplanationsWhilePreservingV39EvidenceAndOwnership() {
         String schema = "upgrade_" + UUID.randomUUID().toString().replace("-", "");
-        Flyway v39 = Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema)
+        Flyway v39 = Flyway.configure().locations("classpath:db/historical-versions").dataSource(dataSource).schemas(schema).defaultSchema(schema)
                 .target("39").load();
         try {
             v39.migrate();
@@ -47,7 +47,7 @@ class InformationReportMigrationIntegrationTest {
             jdbc.update("INSERT INTO " + schema + ".information_report (id, consultation_id, case_input_revision, follow_up_answer_revision, retrieval_generation_id, candidates_json, snapshot_json, selected_evidence_json, generated_at) VALUES (?, ?, 0, 0, ?, ?, ?, ?, now())",
                     report, consultation, generation, candidates, snapshot, evidence);
             assertThat(jdbc.queryForObject("SELECT count(*) FROM " + schema + ".information_report", Integer.class)).isEqualTo(1);
-            Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).target("40").load().migrate();
+            Flyway.configure().locations("classpath:db/historical-versions").dataSource(dataSource).schemas(schema).defaultSchema(schema).target("40").load().migrate();
             var row = jdbc.queryForMap("SELECT id, consultation_id, retrieval_generation_id, candidates_json, snapshot_json, selected_evidence_json, explanations_json FROM " + schema + ".information_report WHERE id = ?", report);
             assertThat(row.get("id")).isEqualTo(report);
             assertThat(row.get("consultation_id")).isEqualTo(consultation);

@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import subprocess as sp
+import shutil
 import sys
 from datetime import datetime, timezone
 from urllib.parse import urlsplit
@@ -93,14 +94,20 @@ def checksums(history):
     if sorted(files)!=list(range(1,max(files)+1)):
         raise RuntimeError("Nonsequential migration files")
     versions = [int(item["version"]) for item in history]
-    if versions != list(range(1, len(versions) + 1)):
+    baseline = None
+    if history and re.fullmatch(r"B\d+__\w+\.sql", history[0]["script"]):
+        baseline = MIGRATIONS/history[0]["script"]
+        if not baseline.is_file() or baseline.name.split("__")[0] != "B"+str(versions[0]):
+            raise RuntimeError("Unknown installed baseline")
+    start = versions[0] if baseline else 1
+    if versions != list(range(start, start + len(versions))):
         raise RuntimeError("Applied migration history is not a consecutive prefix")
-    for item in history:
-        f=files[int(item["version"])]
+    for i,item in enumerate(history):
+        f=baseline if i == 0 and baseline else files[int(item["version"])]
         crc=zlib.crc32(b"".join(f.read_text(encoding="utf-8-sig").encode().splitlines()))
         if f.name!=item["script"] or not item["success"] or crc!=item["checksum"]%2**32:
             raise RuntimeError("Migration mismatch: "+f.name)
-    return [f.name for n,f in sorted(files.items()) if n not in {int(r["version"]) for r in history}]
+    return [f.name for n,f in sorted(files.items()) if not versions or n > versions[-1]]
 
 
 def source_connection():
@@ -225,10 +232,16 @@ def restore_and_compare(saved,env,opts,name,cp,data,base,output,run):
     print("VERIFIED restored schema, owners, ACL, history, sequences and complete row-set digests",flush=True)
     fresh="fh_doc_"+os.urandom(8).hex()
     run("createdb",*opts,*creation_options(saved),"--owner",config["owner"],fresh)
+    # A fresh reference must always traverse V1..V83 even when B83 is packaged.
+    reference_scripts = base/"versioned"
+    reference_scripts.mkdir()
+    for migration in MIGRATIONS.glob("V*__*.sql"):
+        shutil.copyfile(migration, reference_scripts/migration.name)
     for database in [fresh,name]:
         fixture_env=env | {"VERIFY_DB":database,"VERIFY_DATABASE_OWNER":config["owner"],
                            "SPRING_DATASOURCE_URL":f"jdbc:postgresql://127.0.0.1:{identity[2]}/{database}"}
-        result=sp.run(["java","-cp",cp,"com.financialhelper.retrieval.RestoreMigrationCheck"],env=fixture_env,capture_output=True)
+        args = [str(reference_scripts)] if database == fresh else []
+        result=sp.run(["java","-cp",cp,"com.financialhelper.retrieval.RestoreMigrationCheck",*args],env=fixture_env,capture_output=True)
         if result.returncode:
             raise RuntimeError("Isolated Flyway migrate/validate failed for "+("fresh" if database==fresh else "restored")+" database")
     schema(env,current,base/"upgraded.sql")
@@ -268,6 +281,7 @@ def restore_and_compare(saved,env,opts,name,cp,data,base,output,run):
             "sourceFunctions":expect["functions"],"historicalIndexDropProbe":"isolated transaction rolled back"}
     write(output/"restore-summary.json",result)
     print("VERIFIED empty install and restored upgrade, prior data, equivalent final schema. Report:",output,flush=True)
+    return fresh
 
 
 def legacy_probe(env, opts, name, data, output):
