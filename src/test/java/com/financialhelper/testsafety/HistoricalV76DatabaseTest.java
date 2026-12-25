@@ -28,7 +28,7 @@ public abstract class HistoricalV76DatabaseTest {
 
     @BeforeAll
     void migrateHistoricalSchema() {
-        Flyway.configure().locations("classpath:db/historical-versions").dataSource(dataSource).schemas(schema).defaultSchema(schema)
+        Flyway.configure().locations("classpath:db/migration-history").dataSource(dataSource).schemas(schema).defaultSchema(schema)
                 .target("76").load().migrate();
     }
 

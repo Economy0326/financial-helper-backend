@@ -32,7 +32,8 @@ public final class CountedBudgetScenario {
         var source = new DriverManagerDataSource(System.getenv("SPRING_DATASOURCE_URL"),
                 System.getenv("SPRING_DATASOURCE_USERNAME"), System.getenv("SPRING_DATASOURCE_PASSWORD"));
         var scenario = new CountedBudgetScenario(source);
-        var migrations = Flyway.configure().dataSource(source).load();
+        var migrations = Flyway.configure().locations("classpath:db/migration", "classpath:db/migration-history")
+                .dataSource(source).load();
         if (List.of(args).equals(List.of("--write"))) {
             assertThat(migrations.info().current()).isNull();
             migrations.migrate();

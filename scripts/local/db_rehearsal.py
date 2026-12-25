@@ -15,6 +15,7 @@ import zlib
 
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATIONS = ROOT / "src/main/resources/db/migration"
+HISTORY = MIGRATIONS.with_name("migration-history")
 BACKUPS = ROOT / "var/private-db-backups"
 
 
@@ -86,7 +87,7 @@ def schema(env, opts, path, snapshot=None):
 
 def checksums(history):
     files = {}
-    for file in MIGRATIONS.glob("V*__*.sql"):
+    for file in (*HISTORY.glob("V*__*.sql"), *MIGRATIONS.glob("V*__*.sql")):
         version = int(file.name.split("__")[0][1:])
         if version in files:
             raise RuntimeError("Duplicate migration version")
@@ -235,7 +236,7 @@ def restore_and_compare(saved,env,opts,name,cp,data,base,output,run):
     # A fresh reference must always traverse V1..V83 even when B83 is packaged.
     reference_scripts = base/"versioned"
     reference_scripts.mkdir()
-    for migration in MIGRATIONS.glob("V*__*.sql"):
+    for migration in (*HISTORY.glob("V*__*.sql"), *MIGRATIONS.glob("V*__*.sql")):
         shutil.copyfile(migration, reference_scripts/migration.name)
     for database in [fresh,name]:
         fixture_env=env | {"VERIFY_DB":database,"VERIFY_DATABASE_OWNER":config["owner"],

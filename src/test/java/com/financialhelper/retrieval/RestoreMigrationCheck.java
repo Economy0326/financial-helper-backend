@@ -8,7 +8,8 @@ public final class RestoreMigrationCheck {
         DocumentHybridScenario.verifyIsolation();
         String owner = System.getenv("VERIFY_DATABASE_OWNER");
         if (owner == null || owner.isBlank()) throw new IllegalStateException("Missing restore owner");
-        var config=Flyway.configure().dataSource(System.getenv("SPRING_DATASOURCE_URL"),
+        var config=Flyway.configure().locations("classpath:db/migration", "classpath:db/migration-history")
+                .dataSource(System.getenv("SPRING_DATASOURCE_URL"),
                 System.getenv("SPRING_DATASOURCE_USERNAME"), System.getenv("SPRING_DATASOURCE_PASSWORD"))
                 .initSql("SET ROLE \"" + owner.replace("\"", "\"\"") + "\"");
         if (args.length == 1 && !args[0].equals("smoke")) config.locations("filesystem:" + args[0]);

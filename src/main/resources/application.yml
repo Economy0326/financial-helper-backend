@@ -1,6 +1,8 @@
 # 모든 환경에서 공통으로 사용하는 기본 설정
 
 spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/migration-history
   application:
     name: financial-helper-backend
 
