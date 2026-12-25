@@ -17,6 +17,9 @@ import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.FutureTask;
 
 /** Native integration with a synthetic origin, real PostgreSQL, KURE and a private PLAID directory. */
 public class ManagedDocumentScenario {
@@ -38,6 +41,8 @@ public class ManagedDocumentScenario {
     private final DocumentHybridSearch search;
     private static final AtomicInteger revision=new AtomicInteger();
     private static boolean offline;
+    private static final boolean registrationRace="1".equals(System.getenv("VERIFY_REGISTRATION_RACE"));
+    private static final CountDownLatch fetching=new CountDownLatch(1), releaseFetch=new CountDownLatch(1);
     private static final String PDF_PAGE="https://www.fsc.go.kr/po040200/900001";
     private static final String PDF_FILE="https://www.fsc.go.kr/comm/getFile?srvcId=BBSTY1&upperNo=900001&fileTy=ATTACH&fileNo=1";
     private static boolean changedPdf;
@@ -70,11 +75,16 @@ public class ManagedDocumentScenario {
                                 (URL.equals(source.canonicalUrl()) || CONFLICT_URLS.contains(source.canonicalUrl())),"registered fetch outside transaction");
                         String extra="<p>이 문서는 화면과 검색 흐름을 확인하기 위한 안내문입니다. 세부 설명과 예외를 함께 검토합니다.</p>".repeat(5);
                         int attempt=fetched.incrementAndGet();
+                        if(registrationRace) {
+                            fetching.countDown();
+                            try { check(releaseFetch.await(60,TimeUnit.SECONDS),"registration race deadline"); }
+                            catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new IllegalStateException(e); }
+                        }
                         if(offline) throw new SourceIngestionException("SOURCE_HTTP_ERROR","synthetic unavailable",503);
                         if(revision.get()>0) extra+="<p>확인된 판본 "+revision.get()+"의 합성 변경 안내입니다.</p>";
                         if(attempt>=4) extra+="<p>새 판본에서 문서 안내가 변경되었습니다.</p>";
                         String html=new String(fixture,StandardCharsets.UTF_8).replace("</ol>","</ol>"+extra+
-                                (attempt==1?"<iframe></iframe>":""));
+                                (attempt==1 && !registrationRace?"<iframe></iframe>":""));
                         return new SourceIngestionData.Fetched(source.canonicalUrl(),"text/html",null,null,html.getBytes(StandardCharsets.UTF_8),OffsetDateTime.now(),200);
                     }));
         }));
@@ -141,6 +151,10 @@ public class ManagedDocumentScenario {
         call(PATH,null,403);
         call(PATH,registration(URL),403);
         db.update("insert into source_reviewer_grant(account_id,granted_by) values (?,'synthetic')",account);
+        if(registrationRace) {
+            checkConcurrentRegistration();
+            return;
+        }
         String retired = "source-review/document-claims/" + UUID.randomUUID();
         call(retired + "/version-comparison", null, 403);
         call(retired + "/change-decisions", null, 403);
@@ -301,6 +315,52 @@ public class ManagedDocumentScenario {
             System.out.println("VERIFIED one-step explicit service rights, publication and continued protection for limited versions");
             verifyAttachmentEdition();
         }
+    }
+
+    private void checkConcurrentRegistration() throws Exception {
+        String url=CONFLICT_URLS.getFirst();
+        var first=new FutureTask<>(()->call(PATH,registration(url),200));
+        Thread.ofPlatform().start(first);
+        try {
+            check(fetching.await(60,TimeUnit.SECONDS),"first registration reached source");
+            var conflict=call(PATH,registration(url),409);
+            check("DOCUMENT_BUSY".equals(conflict.path("error").path("code").asString()),"concurrent registration rejected before second fetch");
+            check(call("official-documents",null,200).path("documents").isEmpty(),"in-flight candidate hidden");
+        } finally {
+            releaseFetch.countDown();
+        }
+        var completed=managed(first.get(240,TimeUnit.SECONDS).asString());
+        check(fetched.get()==1 && completed.path("searchable").asBoolean(),"single fetch and publication");
+        check(call(PATH,null,200).path("items").size()==1 && call(PATH+"?page=1",null,200).path("items").isEmpty(),"one managed record");
+        check(db.queryForObject("select count(*) from source_document where canonical_url=?",Integer.class,url)==1,"single edition");
+        var publicRow=call("official-documents",null,200).path("documents").get(0);
+        for(var field:List.of("title","organization","published","url"))
+            check(publicRow.path(field).equals(completed.path(field)),"admin and public metadata agree: "+field);
+        System.out.println("VERIFIED concurrent registration, unpublished work hidden, one edition, metadata and pagination");
+        checkSavedEdition(completed);
+    }
+
+    private void checkSavedEdition(JsonNode original) throws Exception {
+        var selected=evidence.read(search.searchPublic("접수 내역")).getFirst();
+        var quote=selected.model().body().text();
+        var citation=GuidanceContract.locate(selected,quote);
+        var guide=Map.of("status","FULL","blocks",List.of(Map.of("kind","PARAGRAPH","text","합성 안내","citations",List.of(citation))),"missing",List.of());
+        UUID report=UUID.randomUUID();
+        // Fixture represents an already saved report. Exercise the product read route around a real edition change.
+        db.update("insert into saved_guidance_report(id,account_id,question,guide,basis) values(?,?,?,?::jsonb,?::jsonb)",
+                report,account,"합성 확인",json.writeValueAsString(guide),json.writeValueAsString(List.of(evidence.reference(selected))));
+        String detail="guidance/reports/"+report;
+        var before=call(detail,null,200).path("guide");
+        String path=PATH+"/"+original.path("id").asString()+"/";
+        revision.incrementAndGet();
+        call(path+"collect",Map.of("revision",original.path("revision").asLong(),"permission",permission),204);
+        var updated=row();
+        check(updated.path("version").asInt()==original.path("version").asInt()+1,"new revision created");
+        check(before.equals(call(detail,null,200).path("guide")),"saved historical citation and offsets preserved");
+        call(path+"disable",Map.of("revision",updated.path("revision").asLong()),204);
+        check(!call(detail,null,409).has("guide") && db.queryForObject("select count(*) from saved_guidance_report where id=?",Integer.class,report)==1,
+                "disabled source withholds the guide without deleting its historical record");
+        System.out.println("VERIFIED saved report after new edition, original citation and restricted read after deactivation");
     }
 
     private static byte[] samplePdf() throws java.io.IOException {

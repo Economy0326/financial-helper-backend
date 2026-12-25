@@ -150,6 +150,13 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
         env.update(VERIFY_DOCUMENT_RAG="1", VERIFY_LOAD="1")
         if sys.argv[1:] == ["--deadlines"]:
             env["VERIFY_DEADLINES"] = "1"
+    elif sys.argv[1:] == ["--registration-check"]:
+        scenario = "com.financialhelper.retrieval.ConsumerRegistrationCheck"
+        env["CONSUMER_EVALUATION_OUTPUT"] = str(output)
+    elif sys.argv[1:] in (["--managed-check"], ["--registration-race"]):
+        if sys.argv[1:] == ["--registration-race"]:
+            env["VERIFY_REGISTRATION_RACE"] = "1"
+        scenario = "com.financialhelper.retrieval.ManagedDocumentScenario"
     elif sys.argv[1:] == ["--responses-session"]:
         env.update(VERIFY_DOCUMENT_RAG="1", VERIFY_RESPONSES_SESSION="1")
     elif sys.argv[1:] == ["--rag"]:
@@ -284,7 +291,7 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
                    "--app.rag.endpoint=http://127.0.0.1:1","--app.rag.api-key=inert",
                   "--app.rag.model=gpt-5.4-mini-2026-03-17"] if paid_output or responses_trial else ["--app.rag.enabled=false"]),
                 "--logging.level.root=WARN"],env=env | java_only,stdout=jlog,stderr=jlog)
-            deadline=time.monotonic()+(7200 if consumer_preflight or paid_output or natural_search else 1200)
+            deadline=time.monotonic()+(7200 if sys.argv[1:] == ["--registration-check"] or consumer_preflight or paid_output or natural_search else 1200)
             showed_choices = False
             if natural_search:
                 import psutil
