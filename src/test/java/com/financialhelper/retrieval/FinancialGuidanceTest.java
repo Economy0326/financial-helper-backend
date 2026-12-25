@@ -37,7 +37,7 @@ class FinancialGuidanceTest {
     @BeforeEach void open() throws Exception {
         peer = new DocumentRagLoopback();
         var budget = mock(GuidanceBudget.class);
-        var pricing = new GuidancePricing("fixture");
+        var pricing = new HistoricalGuidancePricing("fixture");
         when(budget.dispatch(eq(billing.session()), eq(billing.attempt()), anyInt()))
                 .thenAnswer(call -> new GuidanceBudget.Dispatch(1L, pricing.slot(call.getArgument(2))));
         turns = new GuidanceTurn(search,reader,new RagChatTransport(peer.endpoint(),"fixture","fixture"),JSON,catalog,budget);

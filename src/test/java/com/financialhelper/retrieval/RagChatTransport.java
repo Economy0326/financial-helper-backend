@@ -26,9 +26,10 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Operator-configured Chat Completions endpoint; no default host, model or credentials. */
+@org.springframework.context.annotation.Primary
 @Component
-@ConditionalOnProperty(name = "app.rag.enabled", havingValue = "true")
-class RagChatTransport {
+@ConditionalOnProperty(name = "app.rag.historical-chat-fixture", havingValue = "true")
+class RagChatTransport implements GuidanceModel {
     private static final JsonMapper JSON = JsonMapper.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
     private static final int MAX_RESPONSE_BYTES = 32_768;
@@ -68,21 +69,6 @@ class RagChatTransport {
         return exchange(instructions, payload, new Observation(), format).content();
     }
 
-    record Completion(String content, Integer inputTokens, Integer outputTokens, Integer cachedInputTokens) {}
-
-    // One observation per exchange. Only explicitly permitted protocol metadata leaves the transport.
-    static final class Observation {
-        GuidancePricing.Call rate;
-        final Map<String,Object> fields = new LinkedHashMap<>();
-        Completion usage = new Completion(null,null,null,null);
-        boolean attempted;
-
-        private IOException failure(String kind) {
-            fields.put("failure",kind);
-            return new IOException(kind);
-        }
-    }
-
     private static final Set<String> ERROR_LABELS = Set.of("invalid_request_error","authentication_error",
             "permission_error","rate_limit_error","rate_limit_exceeded","insufficient_quota","invalid_api_key",
             "server_error","internal_server_error","model_not_found","context_length_exceeded","invalid_value",
@@ -97,7 +83,7 @@ class RagChatTransport {
         return exchange(instructions, payload, observation, Map.of("type", "json_object"));
     }
 
-    Completion exchange(String instructions, Map<String, ?> payload, Observation observation,
+    @Override public Completion exchange(String instructions, Map<String, ?> payload, Observation observation,
                         Map<String, ?> responseFormat) throws IOException {
         var fields = observation.fields;
         fields.put("startedAt",Instant.now().toString());

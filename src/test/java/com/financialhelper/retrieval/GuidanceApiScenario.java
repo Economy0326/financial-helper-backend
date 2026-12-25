@@ -66,6 +66,33 @@ final class GuidanceApiScenario {
         return request;
     }
 
+    /** Product beans, real search and ledger; only OpenAI is a synthetic HTTP peer. */
+    void countedSession() throws Exception {
+        var owner=user();
+        var key=UUID.randomUUID();
+        policy(200_000_000L,1_000_000_000L,1);
+        peer.respond(input -> GuidanceSessionScenario.reply(input,1));
+        var first=call(owner,"guidance",start(key)).body();
+        check("CHOOSING".equals(first.path("state").asString("")),"verified synthetic first turn");
+        UUID id=UUID.fromString(first.get("id").asString());
+        String path="guidance/"+id;
+        check(call(owner,"guidance/start-status",Map.of("startKey",key)).body().equals(first),"recover verified choice");
+        var q=first.get("questions").get(0);
+        var selected=Map.of("choices",List.of(Map.of("questionId",q.get("id"),"optionId",q.at("/options/0/id"))));
+        var last=call(owner,path+"/answers",selected).body();
+        check("READY".equals(last.path("state").asString("")) && last.get("guide").get("blocks").size()==3,"verified follow-up");
+        check(call(owner,path+"/answers",selected).body().equals(last),"idempotent follow-up");
+        check(call(owner,path+"/report",Map.of()).code()==200 && call(owner,path+"/report",Map.of()).code()==200,"idempotent save");
+        check(call(owner,"guidance/reports/"+id,null).body().get("guide").equals(last.get("guide")),"saved citations and publication");
+        check(used(owner)==1 && peer.inputCounts.get()==4 && peer.requests.size()==4,"four counts, four creates, one charge");
+        check(peer.requests.get(2).at("/selections/0/label").equals(q.at("/options/0/label")),"server-restored selection");
+        check(Boolean.TRUE.equals(db.queryForObject("""
+                select count(*)=4 and count(cost_nano_usd)=4 and sum(reserved_nano_usd)=154200000
+                    and sum(cost_nano_usd)=1313000 from guidance_call_budget where session_id=?
+                """,Boolean.class,id)),"four bounded and settled slots");
+        System.out.println("VERIFIED Responses controller, real hybrid follow-up, saved citations, recovery and counted ledger");
+    }
+
     void emptyAndQuota() throws Exception {
         peer.respond(i -> { throw new AssertionError("empty corpus called model"); });
         var a=user();
@@ -355,7 +382,7 @@ final class GuidanceApiScenario {
     }
 
     private void budgetProtection() throws Exception {
-        long four=4*GuidanceBudget.CALL_MAX;
+        long four=4*HistoricalGuidancePricing.MINI_RESERVE;
         long oneActual=151500L; // 80 standard + 20 cached input tokens, 20 output tokens
         var owners=List.of(user(),user());
         var requests=List.of(start(UUID.randomUUID()),start(UUID.randomUUID()));
@@ -432,7 +459,7 @@ final class GuidanceApiScenario {
             check(failed.body().get("state").asString().equals("FAILED"),"unknown provider usage");
             UUID failedId=UUID.fromString(failed.body().get("id").asString());
             check(db.queryForObject("select reserved_nano_usd from guidance_call_budget where session_id=? and finished_at is not null and cost_nano_usd is null",
-                    Long.class,failedId)==GuidanceBudget.CALL_MAX,"uncertain response charged at full ceiling");
+                    Long.class,failedId)==HistoricalGuidancePricing.MINI_RESERVE,"uncertain response charged at full ceiling");
             check(db.queryForObject("select count(*) from guidance_reserved_call where session_id=?",Integer.class,failedId)==0,
                     "never dispatched slots released");
             check(call(other,"guidance",requests.get(1-winner)).body().equals(failed.body()) && used(other)==1,"uncertain response not retried");

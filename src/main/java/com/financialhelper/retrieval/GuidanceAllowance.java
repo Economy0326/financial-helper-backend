@@ -26,7 +26,7 @@ class GuidanceAllowance {
 
     GuidanceAllowance(JdbcTemplate db, AccountSessionService accounts, @Value("${app.rag.enabled:false}") boolean enabled,
                       @Value("${app.rag.public-consultations-enabled:false}") boolean published,
-                      @Value("${app.rag.endpoint:}") String endpoint, GuidancePricing pricing) {
+                      @Value("${app.rag.responses-endpoint:https://api.openai.com/v1/responses}") String endpoint, GuidancePricing pricing) {
         this.db = db;
         this.accounts = accounts;
         this.pricing = pricing;

@@ -4,7 +4,7 @@ import java.io.InterruptedIOException;
 import org.springframework.dao.DataAccessException;
 import org.springframework.transaction.TransactionException;
 
-import static com.financialhelper.retrieval.DocumentRagService.*;
+import static com.financialhelper.retrieval.GuidanceContract.*;
 
 /** In-memory failure location for a single turn. No user, evidence or generated text is retained. */
 final class GuidanceTrace {
@@ -17,7 +17,7 @@ final class GuidanceTrace {
     void verify(String response, Status status, int blockCount) {
         blocks=blockCount;
         stage=Stage.REVIEW_JSON;
-        var wrapper=RagChatTransport.parseDecision(response);
+        var wrapper=parseDecision(response);
         stage=Stage.REVIEW_SCHEMA;
         fields(wrapper,"result");
         var review=wrapper.get("result");

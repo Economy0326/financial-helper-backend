@@ -156,7 +156,7 @@ public final class DocumentReasoningStudy {
         Map<String,?> payload=JSON.convertValue(input,LinkedHashMap.class);
         var offered=evidence(input.get("passages"));
         var draft=review ? parse(input.get("draft"),offered) : null;
-        var format=review ? DocumentResponseFormat.REVIEW : DocumentResponseFormat.GENERATION;
+        var format=review ? HistoricalDocumentFormats.REVIEW : HistoricalDocumentFormats.GENERATION;
         String prompt=(String)Objects.requireNonNull(ReflectionTestUtils.getField(DocumentRagService.class,review?"REVIEW":"GENERATE"));
         if (input.toString().length()>(review?12000:8500)) throw new IllegalStateException("Input exceeds production limit");
         peer.respond(ignored -> {

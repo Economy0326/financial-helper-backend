@@ -9,22 +9,11 @@ import java.util.TreeMap;
 final class DocumentResponseFormat {
     private static final Map<String, ?> TEXT = Map.of("type", "string");
     static final Map<String, ?> CITATIONS = array(object(Map.of("id", TEXT, "quote", TEXT)), 1, 5);
-    private static final Map<String, ?> POINTS = array(object(Map.of("explanation", TEXT, "citations", CITATIONS)), 1, 8);
-
-    static final Map<String, ?> GENERATION = format("document_answer", List.of(
-            object(Map.of("status", values("FULL"), "points", POINTS)),
-            object(Map.of("status", values("PARTIAL"), "points", POINTS, "missing", array(TEXT, 1, 8))),
-            object(Map.of("status", values("INSUFFICIENT"))),
-            object(Map.of("status", values("CLARIFICATION"), "clarification", TEXT))));
-
     private static final String REVIEW_NAME = "document_review";
-    static final Map<String, ?> REVIEW = format(REVIEW_NAME, List.of(
-            checkedVerdict("FULL", "PARTIAL"),
-            object(Map.of("verdict", values("CLARIFICATION", "INSUFFICIENT", "REJECT")))));
 
     private DocumentResponseFormat() {}
 
-    static Map<String, ?> guidanceReview(DocumentRagService.Status draftStatus) {
+    static Map<String, ?> guidanceReview(GuidanceContract.Status draftStatus) {
         var approval = switch (draftStatus) {
             case FULL, PARTIAL -> checkedVerdict(draftStatus.name());
             case INSUFFICIENT -> object(Map.of("verdict", values(draftStatus.name())));
@@ -33,7 +22,7 @@ final class DocumentResponseFormat {
         return format(REVIEW_NAME, List.of(approval, object(Map.of("verdict", values("REJECT")))));
     }
 
-    private static Map<String, ?> checkedVerdict(String... statuses) {
+    static Map<String, ?> checkedVerdict(String... statuses) {
         return object(Map.of("verdict", values(statuses), "checkedPoints", array(Map.of("type", "integer"), 1, 8)));
     }
 

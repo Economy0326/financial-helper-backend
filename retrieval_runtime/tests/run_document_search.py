@@ -150,12 +150,14 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
         env.update(VERIFY_DOCUMENT_RAG="1", VERIFY_LOAD="1")
         if sys.argv[1:] == ["--deadlines"]:
             env["VERIFY_DEADLINES"] = "1"
+    elif sys.argv[1:] == ["--responses-session"]:
+        env.update(VERIFY_DOCUMENT_RAG="1", VERIFY_RESPONSES_SESSION="1")
     elif sys.argv[1:] == ["--rag"]:
         env["VERIFY_DOCUMENT_RAG"] = "1"
     elif sys.argv[1:]:
         raise ValueError("expected no arguments or --rag")
     pg = Path(shutil.which("psql")).parent
-    free_native = sys.argv[1:] in (["--load"], ["--rag"], ["--deadlines"])
+    free_native = sys.argv[1:] in (["--load"], ["--rag"], ["--deadlines"], ["--responses-session"])
     load = bool(env.get("VERIFY_LOAD"))
     if free_native and shutil.disk_usage(base).free < 384 * 2**20:
         raise RuntimeError("Insufficient temporary space for a fresh native test")
@@ -278,6 +280,7 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
                 "--app.source-change.initial-delay-ms=86400000","--app.retrieval.kure.enabled=true",
                 f"--app.retrieval.kure.endpoint=http://127.0.0.1:{kport}","--app.law-open-api.enabled=false",
                 *(["--app.rag.enabled=true","--app.rag.public-consultations-enabled="+("true" if paired or responses_trial else "false"),
+                   "--app.rag.historical-chat-fixture=true","--app.rag.responses-endpoint=http://127.0.0.1:1/v1/responses",
                    "--app.rag.endpoint=http://127.0.0.1:1","--app.rag.api-key=inert",
                   "--app.rag.model=gpt-5.4-mini-2026-03-17"] if paid_output or responses_trial else ["--app.rag.enabled=false"]),
                 "--logging.level.root=WARN"],env=env | java_only,stdout=jlog,stderr=jlog)

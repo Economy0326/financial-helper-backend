@@ -5,7 +5,7 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.util.*;
-import static com.financialhelper.retrieval.DocumentRagService.*;
+import static com.financialhelper.retrieval.GuidanceContract.*;
 import static com.financialhelper.retrieval.DocumentResponseFormat.*;
 
 /** Wire drafts use evidence aliases. Only server-resolved citations and choice IDs leave this contract. */
@@ -46,7 +46,7 @@ final class FinancialGuidance {
         var questions = new ArrayList<Question>();
         if (status == Status.FULL || status == Status.PARTIAL) {
             keys.add("blocks");
-            for (var block : DocumentRagService.array(draft,"blocks",8)) blocks.add(resolve(block,offered,json));
+            for (var block : GuidanceContract.array(draft,"blocks",8)) blocks.add(resolve(block,offered,json));
             require(!blocks.isEmpty());
         } else require(status == Status.INSUFFICIENT);
         if (status == Status.PARTIAL) {
@@ -56,7 +56,7 @@ final class FinancialGuidance {
         if (initial) {
             keys.add("questions");
             var prompts = new HashSet<String>();
-            for (var q : DocumentRagService.array(draft,"questions",5)) {
+            for (var q : GuidanceContract.array(draft,"questions",5)) {
                 fields(q,"prompt","options");
                 String prompt = plain(q.get("prompt"),200);
                 require(prompts.add(prompt));
@@ -84,14 +84,14 @@ final class FinancialGuidance {
             case "TABLE" -> {
                 fields(block,"kind","columns","rows","citations");
                 int width = strings(block.get("columns"),2,6,100).size();
-                var rows = DocumentRagService.array(block,"rows",8);
+                var rows = GuidanceContract.array(block,"rows",8);
                 require(!rows.isEmpty());
                 for (var row : rows) strings(row,width,width,200);
             }
             default -> throw new IllegalArgumentException("Unknown guidance block");
         }
         var citations = new LinkedHashSet<Citation>();
-        for (var ref : DocumentRagService.array(block,"citations",5)) {
+        for (var ref : GuidanceContract.array(block,"citations",5)) {
             fields(ref,"id","quote");
             var evidence = offered.get(string(ref,"id",8));
             require(evidence != null && citations.add(locate(evidence,string(ref,"quote",600))));

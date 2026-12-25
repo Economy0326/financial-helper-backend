@@ -77,7 +77,7 @@ final class GuidanceStudyMeter extends RagChatTransport {
         Files.writeString(out.resolve(name+".jsonl"),JSON.writeValueAsString(data)+"\n",StandardOpenOption.CREATE,StandardOpenOption.APPEND);
     }
 
-    @Override Completion exchange(String prompt,Map<String,?> payload,Observation observed,Map<String,?> format) throws IOException {
+    @Override public Completion exchange(String prompt,Map<String,?> payload,Observation observed,Map<String,?> format) throws IOException {
         if (budget.stop) throw new IOException("Study already stopped");
         boolean review=payload.containsKey("draft");
         call=new LinkedHashMap<>();

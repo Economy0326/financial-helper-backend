@@ -271,7 +271,7 @@ final class GuidanceStudy {
         try {
             String prompt=variant.equals("baseline") ? (String)field(GuidanceTurn.class,"REVIEW").get(null)
                     : promptText("review.txt");
-            var raw=meter.complete(prompt,payload,DocumentResponseFormat.REVIEW);
+            var raw=meter.complete(prompt,payload,HistoricalDocumentFormats.REVIEW);
             var result=DocumentRagService.result(raw);
             var status=DocumentRagService.Status.valueOf(draft.get("status").asString());
             var valid=Boolean.TRUE.equals(meter.calls.getLast().get("schemaValid"));

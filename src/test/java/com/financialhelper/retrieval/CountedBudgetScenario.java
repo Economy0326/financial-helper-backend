@@ -46,16 +46,8 @@ public final class CountedBudgetScenario {
     }
 
     private void checkBudgets() {
-        var chatPrices = new GuidancePricing(GuidancePricing.GENERATOR);
-        var countedPrices = mock(GuidancePricing.class);
-        for (int slot = 1; slot <= 4; slot++) {
-            var normal = chatPrices.slot(slot);
-            var capped = spy(normal);
-            long reserve = normal.cost(18_000, 0, normal.outputLimit());
-            doReturn(reserve).when(capped).reserve();
-            doReturn(reserve).when(capped).previousReserve();
-            when(countedPrices.slot(slot)).thenReturn(capped);
-        }
+        var chatPrices = new HistoricalGuidancePricing(GuidancePricing.GENERATOR);
+        var countedPrices = new GuidancePricing(GuidancePricing.GENERATOR);
         var chat = new GuidanceBudget(db, chatPrices);
         var counted = new GuidanceBudget(db, countedPrices);
         var old = new Session();

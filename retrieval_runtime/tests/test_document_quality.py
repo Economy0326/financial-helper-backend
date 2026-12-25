@@ -2,6 +2,7 @@ import json
 import unittest
 import tempfile
 import shutil
+import subprocess
 from pathlib import Path
 from collections import Counter
 from unittest.mock import patch
@@ -11,6 +12,31 @@ from document_quality import MANIFEST, ORIGINAL_FREEZE, JSON_REVIEW_FREEZE, ROOT
 
 
 class DocumentQualityContracts(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # Verify the archived Chat protocol against the source revision named by its
+        # freeze. The executable runner still checks its actual tree at dispatch.
+        revision = "e8e3c27ebafdc5d9ca3df9e535879b2f0e325467"
+        directory = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(directory.cleanup)
+        cls.study_tree = Path(directory.name)
+        for manifest in (MANIFEST, MANIFEST.parent.with_name("document-quality-5d") / MANIFEST.name):
+            for line in manifest.read_text("ascii").splitlines():
+                _, name = line.split("  ")
+                if not name.startswith(("src/test/resources/", "src/main/")) or ".." in Path(name).parts:
+                    raise ValueError("Unexpected historical asset")
+                dest = cls.study_tree / name
+                if dest.exists():
+                    continue
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                if name.startswith("src/test/resources/"):
+                    shutil.copyfile(ROOT / name, dest)
+                else:
+                    dest.write_bytes(subprocess.check_output(["git","show",revision+":"+name], cwd=ROOT))
+        override = patch("document_quality.ROOT", cls.study_tree)
+        override.start()
+        cls.addClassCleanup(override.stop)
+
     def test_paired_study_freeze_cohorts_and_approval(self):
         from document_quality import STUDY_FREEZE, STUDY_LIMITS
         mode=["--quality","--study-5d"]
@@ -57,7 +83,7 @@ class DocumentQualityContracts(unittest.TestCase):
         historical = MANIFEST.with_name("freeze-5b.sha256")
         self.assertEqual(fingerprint(historical), JSON_REVIEW_FREEZE)
         old = historical.read_text("ascii")
-        service = ROOT/"src/main/java/com/financialhelper/retrieval/DocumentRagService.java"
+        service = self.study_tree/"src/main/java/com/financialhelper/retrieval/DocumentRagService.java"
         self.assertEqual(MANIFEST.with_name("freeze.sha256").read_text("ascii"), old.replace(
             "eef93b21357f853da39b903247eef195e094728d0966a671212b8018e8730655", "df17874ccafa1865a8dbe47a901a6b2195090c58fe4a8f86d0bcb50e80e63a7e"))
         self.assertIn(fingerprint(service), MANIFEST.read_text("ascii"))

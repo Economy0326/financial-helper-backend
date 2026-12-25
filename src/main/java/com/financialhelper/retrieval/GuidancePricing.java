@@ -3,19 +3,20 @@ package com.financialhelper.retrieval;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-/** Standard, text-only Chat Completions snapshots. Amounts are nano-USD per token. */
+/** Counted, default-tier Responses snapshots. Amounts are nano-USD per token. */
 @Component
-final class GuidancePricing {
+class GuidancePricing {
+    static final int INPUT_LIMIT = 18_000;
     static final String GENERATOR = "gpt-5.4-2026-03-05";
     static final String REVIEWER = "gpt-5.4-mini-2026-03-17";
     private final String configured;
 
-    GuidancePricing(@Value("${app.rag.guidance-generation-model:${app.rag.model:}}") String configured) {
+    GuidancePricing(@Value("${app.rag.guidance-generation-model:gpt-5.4-2026-03-05}") String configured) {
         this.configured = configured;
     }
 
     boolean supported() {
-        return GENERATOR.equals(configured) || REVIEWER.equals(configured) || "fixture".equals(configured);
+        return GENERATOR.equals(configured);
     }
 
     record Call(String model, int outputLimit, boolean mixed, boolean generation) {
@@ -42,13 +43,7 @@ final class GuidancePricing {
         }
 
         long reserve() {
-            // Input and output share the context. In both tiers output costs more per token.
-            // The legacy mini-only profile retains its existing four-slot reservation contract.
-            return cost(mixed ? context() - outputLimit : context(), 0, outputLimit);
-        }
-
-        long previousReserve() {
-            return cost(context(), 0, outputLimit);
+            return cost(INPUT_LIMIT, 0, outputLimit);
         }
     }
 
@@ -60,7 +55,9 @@ final class GuidancePricing {
         return new Call(model, mixed && slot == 1 ? 1200 : 800, mixed, generation);
     }
 
+    long reservation(int slot) { return slot(slot).reserve(); }
+
     long sessionReserve() {
-        return slot(1).reserve() + slot(2).reserve() + slot(3).reserve() + slot(4).reserve();
+        return reservation(1) + reservation(2) + reservation(3) + reservation(4);
     }
 }

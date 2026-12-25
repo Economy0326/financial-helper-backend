@@ -54,7 +54,7 @@ class DocumentQualityTest {
             peer.respond(i -> new DocumentRagLoopback.HttpReply(200,REQUEST_ID,"{"+USAGE+
                     ",\"choices\":[{\"finish_reason\":\"stop\",\"message\":{\"refusal\":\"declined\",\"content\":\"{}\"}}]}"));
             var refusal = new RagChatTransport.Observation();
-            assertThatThrownBy(() -> transport.exchange("test",Map.of(),refusal,DocumentResponseFormat.REVIEW))
+            assertThatThrownBy(() -> transport.exchange("test",Map.of(),refusal,HistoricalDocumentFormats.REVIEW))
                     .hasMessage("ABNORMAL_COMPLETION");
             assertThat(refusal.usage.inputTokens()).isEqualTo(20);
             peer.respond(i -> Map.of("verdict","REJECT"));

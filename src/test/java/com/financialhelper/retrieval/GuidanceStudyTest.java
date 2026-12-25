@@ -37,7 +37,7 @@ class GuidanceStudyTest {
             input.put("selections", List.of());
             boolean review = failure.equals("review-schema");
             if (review) input.put("draft", Map.of("status","INSUFFICIENT","questions",List.of()));
-            var schema = review ? DocumentResponseFormat.REVIEW : FinancialGuidance.INITIAL;
+            var schema = review ? HistoricalDocumentFormats.REVIEW : FinancialGuidance.INITIAL;
             if (!failure.equals("missing-usage")) peer.fixtureUsage(Map.of("prompt_tokens",12,"completion_tokens",9,
                     "prompt_tokens_details",Map.of("cached_tokens",2)));
             peer.respond(ignored -> switch (failure) {
@@ -81,7 +81,7 @@ class GuidanceStudyTest {
             peer.fixtureUsage(Map.of("prompt_tokens",12,"completion_tokens",9,"prompt_tokens_details",Map.of("cached_tokens",0)));
             peer.respond(input -> Map.of("verdict","REJECT"));
             for (int i=0; i<2; i++) {
-                var reply = meter.complete("JSON",Map.of("draft",Map.of(),"passages",List.of()),DocumentResponseFormat.REVIEW);
+                var reply = meter.complete("JSON",Map.of("draft",Map.of(),"passages",List.of()),HistoricalDocumentFormats.REVIEW);
                 assertThat(DocumentRagService.result(reply).path("verdict").asString()).isEqualTo("REJECT");
             }
             assertThat(meter.budget.stop).isFalse();

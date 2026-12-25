@@ -53,8 +53,12 @@ public final class DocumentHybridScenario {
             var options=new ArrayList<>(List.of(args));
             if (peer!=null) {
                 options.remove("--app.rag.enabled=false");
-                options.addAll(List.of("--app.rag.enabled=true","--app.rag.endpoint="+peer.endpoint(),
-                        "--app.rag.public-consultations-enabled=true","--app.rag.model=fixture","--app.rag.api-key=fixture"));
+                options.addAll(List.of("--app.rag.enabled=true","--app.rag.public-consultations-enabled=true",
+                        "--app.rag.responses-endpoint="+peer.endpoint().resolve("/v1/responses"),"--app.rag.api-key=fixture"));
+                if (!"1".equals(System.getenv("VERIFY_RESPONSES_SESSION"))) {
+                    options.addAll(List.of("--app.rag.historical-chat-fixture=true","--app.rag.endpoint="+peer.endpoint(),
+                            "--app.rag.model=fixture"));
+                }
                 if ("1".equals(System.getenv("VERIFY_LOAD"))) {
                     options.add("--app.rag.guidance-generation-model="+GuidancePricing.GENERATOR);
                     // Match application-local.yml and application-prod.yml for pool occupancy measurements.
@@ -116,6 +120,11 @@ public final class DocumentHybridScenario {
             }
             var security=SecurityContextHolder.getContext();
             var api=new GuidanceApiScenario(app,peer);
+            if ("1".equals(System.getenv("VERIFY_RESPONSES_SESSION"))) {
+                for (String name:names) db.update("insert into public_document_version values(?)",activeDocument(inputs.get(name)));
+                api.countedSession();
+                return;
+            }
             if ("1".equals(System.getenv("VERIFY_LOAD"))) {
                 for (String name:names) db.update("insert into public_document_version values(?)",activeDocument(inputs.get(name)));
                 var scenario=new GuidanceLoadScenario(app,api,peer);

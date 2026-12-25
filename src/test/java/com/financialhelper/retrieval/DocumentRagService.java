@@ -15,14 +15,10 @@ import java.util.stream.Stream;
 
 /** Internal only. A request carries user utterances, never previous model messages or citations. */
 @Service
-@ConditionalOnProperty(name = "app.rag.enabled", havingValue = "true")
+@ConditionalOnProperty(name = "app.rag.historical-chat-fixture", havingValue = "true")
 @Transactional(propagation = Propagation.NEVER)
-public class DocumentRagService {
-    public enum Status { FULL, PARTIAL, INSUFFICIENT, CLARIFICATION, BLOCKED, STALE, INVALID_RESPONSE,
-                         SEARCH_UNAVAILABLE, MODEL_UNAVAILABLE }
+public class DocumentRagService extends GuidanceContract {
     public record Request(String previousUserQuestion, String question, boolean allowExternalTransmission) {}
-    public record Citation(UUID chunkId, UUID documentId, int version, String url, String title,
-                           int start, int end, String quote) {}
     public record Point(String explanation, List<Citation> citations) {}
     public record Answer(Status status, List<Point> points, List<String> missing, String clarification, boolean reviewed) {
         static Answer local(Status status) { return new Answer(status, List.of(), List.of(), "", false); }
@@ -85,14 +81,14 @@ public class DocumentRagService {
             input.put("question", current);
             var offered = offer(input, eligible, json);
             if (offered.isEmpty()) return Answer.local(Status.BLOCKED);
-            String generation = model.complete(GENERATE, input, DocumentResponseFormat.GENERATION);
+            String generation = model.complete(GENERATE, input, HistoricalDocumentFormats.GENERATION);
             try {
                 JsonNode draft = result(generation);
                 Answer answer = parseDraft(draft, offered);
                 input.put("draft", draft);
                 if (json.writeValueAsString(input).length() > 12000) return Answer.local(Status.INVALID_RESPONSE);
                 if (!reader.read(hits).equals(eligible)) return Answer.local(Status.STALE);
-                String review = model.complete(REVIEW, input, DocumentResponseFormat.REVIEW);
+                String review = model.complete(REVIEW, input, HistoricalDocumentFormats.REVIEW);
                 if (!approved(result(review), answer.status(), answer.points().size())) return Answer.local(Status.INVALID_RESPONSE);
                 if (!reader.read(hits).equals(eligible)) return Answer.local(Status.STALE);
                 return new Answer(answer.status(), answer.points(), answer.missing(), answer.clarification(), true);
@@ -106,26 +102,6 @@ public class DocumentRagService {
         } catch (RuntimeException unavailable) {
             return Answer.local(Status.SEARCH_UNAVAILABLE);
         }
-    }
-
-    static JsonNode result(String response) {
-        var wrapper = RagChatTransport.parseDecision(response);
-        fields(wrapper, "result");
-        return wrapper.get("result");
-    }
-
-    static Map<String,DocumentRagEvidence.Evidence> offer(Map<String,Object> input,
-            List<DocumentRagEvidence.Evidence> eligible, JsonMapper json) {
-        var passages = new ArrayList<DocumentRagEvidence.ModelPassage>();
-        input.put("passages", passages);
-        var offered = new LinkedHashMap<String,DocumentRagEvidence.Evidence>();
-        // Reserve space for review and never truncate a table, condition or exception.
-        for (var e : eligible) {
-            passages.add(e.model());
-            if (json.writeValueAsString(input).length() > 8500) passages.removeLast();
-            else offered.put(e.model().id(), e);
-        }
-        return offered;
     }
 
     private static Answer parseDraft(JsonNode draft, Map<String,DocumentRagEvidence.Evidence> offered) {
@@ -172,55 +148,4 @@ public class DocumentRagService {
         return new Answer(status,List.copyOf(points),List.copyOf(missing),clarification,false);
     }
 
-    static Citation locate(DocumentRagEvidence.Evidence e, String quote) {
-        require(!quote.isBlank());
-        var locations = new HashSet<Integer>();
-        var m = e.model();
-        Stream.concat(Stream.of(m.body()), m.tableContext().stream()).forEach(span -> {
-            int pos = span.text().indexOf(quote);
-            if (pos >= 0) {
-                require(span.text().indexOf(quote,pos+1) < 0);
-                locations.add(span.start()+pos);
-            }
-        });
-        require(locations.size() == 1);
-        int start = locations.iterator().next();
-        var p = e.source();
-        return new Citation(p.chunkId(),p.documentId(),p.version(),p.url(),p.title(),start,start+quote.length(),quote);
-    }
-
-    static boolean approved(JsonNode review, Status status, int count) {
-        var verdict = string(review,"verdict",20);
-        if (!status.name().equals(verdict)) return false;
-        if (count == 0) {
-            fields(review, "verdict");
-            return true;
-        }
-        fields(review, "verdict", "checkedPoints");
-        var checked = array(review,"checkedPoints",8);
-        var seen = new HashSet<Integer>();
-        for (var id : checked) {
-            require(id.isInt() && id.asInt() >= 1 && id.asInt() <= count && seen.add(id.asInt()));
-        }
-        return seen.size() == count;
-    }
-
-    static String string(JsonNode obj,String key,int max) {
-        var n = obj.path(key);
-        require(n.isString() && n.asString().length() <= max);
-        ConsultationInputPrivacy.requireSafe(n.asString());
-        return n.asString();
-    }
-    static JsonNode array(JsonNode obj,String key,int max) {
-        var n = obj.path(key);
-        require(n.isArray() && n.size() <= max);
-        return n;
-    }
-    static void fields(JsonNode n,String... names) {
-        require(n != null && n.isObject() && n.size() == names.length);
-        for (String name : names) require(n.has(name));
-    }
-    static void require(boolean ok) {
-        if (!ok) throw new IllegalArgumentException("Invalid document RAG response");
-    }
 }

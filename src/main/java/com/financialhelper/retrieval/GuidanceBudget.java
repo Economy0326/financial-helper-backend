@@ -10,9 +10,6 @@ import java.util.UUID;
 
 @Service
 class GuidanceBudget {
-    // Standard GPT-5.4 mini in nano-USD per token. Reserve its context ceiling rather
-    // than inferring provider token counts from Korean characters or serialized bytes.
-    static final long CALL_MAX = 400_000L * 750 + RagChatTransport.MAX_COMPLETION_TOKENS * 4500L;
     private final JdbcTemplate db;
     private final GuidancePricing pricing;
 
@@ -43,7 +40,7 @@ class GuidanceBudget {
         if (initial) {
             for (int slot=1;slot<=4;slot++)
                 db.update("insert into guidance_call_budget(session_id,slot,reserved_nano_usd) values(?,?,?)",
-                        session,slot,pricing.slot(slot).reserve());
+                        session,slot,pricing.reservation(slot));
         }
         if (db.queryForObject("select count(*) from guidance_reserved_call where session_id=?",
                 Integer.class,session) != (initial ? 4 : 2)) {
@@ -77,15 +74,15 @@ class GuidanceBudget {
         var calls = db.queryForList("""
                 update guidance_call_budget b set sent_at=clock_timestamp()
                 from document_guidance_session s where b.session_id=s.id and s.id=? and s.attempt=?
-                    and s.processing_until>clock_timestamp() and b.slot=? and b.reserved_nano_usd in (?,?)
+                    and s.processing_until>clock_timestamp() and b.slot=? and b.reserved_nano_usd=?
                     and b.sent_at is null returning b.id
-                """, Long.class, session, attempt, slot,rate.reserve(),rate.previousReserve());
+                """, Long.class, session, attempt, slot,pricing.reservation(slot));
         if (calls.size()!=1) throw limited();
         return new Dispatch(calls.getFirst(),rate);
     }
 
     @Transactional
-    public void finish(Dispatch call, RagChatTransport.Observation observation) {
+    public void finish(Dispatch call, GuidanceModel.Observation observation) {
         var usage = observation.usage;
         Integer input=usage.inputTokens(), output=usage.outputTokens(), cached=usage.cachedInputTokens();
         if (!observation.attempted) {
@@ -94,7 +91,8 @@ class GuidanceBudget {
             cached=0;
         }
         if (input!=null && output!=null && cached!=null && cached>=0 && cached<=input
-                && input<=call.rate().context() && output>=0 && output<=call.rate().outputLimit()
+                && input>=0 && input<=call.rate().context() && output>=0 && output<=call.rate().outputLimit()
+                && call.rate().cost(input,cached,output)<=call.rate().reserve()
                 && (!call.rate().mixed() || (long)input+output<=call.rate().context())) {
             long cost=call.rate().cost(input,cached,output);
             db.update("""

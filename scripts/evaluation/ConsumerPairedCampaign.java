@@ -34,7 +34,7 @@ public final class ConsumerPairedCampaign {
                 HttpResponse.BodyHandlers.discarding()).headers().firstValue("X-XSRF-TOKEN").orElseThrow();
         int slots=out.getFileName().toString().equals("consumer-generation-v1")?56:40;
         require(campaign.db.update("update guidance_budget_policy set daily_nano_usd=?,monthly_nano_usd=?,concurrent_turns=1 where singleton and concurrent_turns=0",
-                slots*GuidanceBudget.CALL_MAX,slots*GuidanceBudget.CALL_MAX)==1,"Isolated admission policy mismatch");
+                slots*HistoricalGuidancePricing.MINI_RESERVE,slots*HistoricalGuidancePricing.MINI_RESERVE)==1,"Isolated admission policy mismatch");
     }
     void newAccount() {
         var account=campaign.app.getBean(AccountSessionService.class).createSession(AccountProvider.NAVER,UUID.randomUUID().toString(),"격리평가");

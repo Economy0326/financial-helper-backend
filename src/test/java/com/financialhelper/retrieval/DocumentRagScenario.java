@@ -7,7 +7,7 @@ import java.util.*;
 import java.util.function.Function;
 
 import static com.financialhelper.retrieval.DocumentRagLoopback.*;
-import static com.financialhelper.retrieval.DocumentRagService.Status.*;
+import static com.financialhelper.retrieval.GuidanceContract.Status.*;
 
 /** Invoked only after the native harness proves the disposable cluster identity. */
 final class DocumentRagScenario {

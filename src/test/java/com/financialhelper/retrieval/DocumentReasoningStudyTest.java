@@ -12,11 +12,11 @@ class DocumentReasoningStudyTest {
     }
 
     @Test void reportsStructuralAdherenceIndependentlyOfSemanticVerdict() {
-        var review=JSON.valueToTree(DocumentResponseFormat.REVIEW).path("json_schema").path("schema");
+        var review=JSON.valueToTree(HistoricalDocumentFormats.REVIEW).path("json_schema").path("schema");
         assertThat(DocumentReasoningStudy.matches(review,JSON.readTree("{\"result\":{\"verdict\":\"REJECT\"}}"))).isTrue();
         assertThat(DocumentReasoningStudy.matches(review,JSON.readTree("{\"result\":{\"verdict\":\"REJECT\",\"checkedPoints\":[]}}"))).isFalse();
         assertThat(DocumentReasoningStudy.matches(review,JSON.readTree("{\"result\":{\"verdict\":\"FULL\",\"checkedPoints\":[\"1\"]}}"))).isFalse();
-        var generation=JSON.valueToTree(DocumentResponseFormat.GENERATION).path("json_schema").path("schema");
+        var generation=JSON.valueToTree(HistoricalDocumentFormats.GENERATION).path("json_schema").path("schema");
         assertThat(DocumentReasoningStudy.matches(generation,JSON.readTree("{\"result\":{\"status\":\"INSUFFICIENT\"}}"))).isTrue();
     }
 }

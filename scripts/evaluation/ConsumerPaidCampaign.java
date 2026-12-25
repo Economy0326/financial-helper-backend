@@ -138,7 +138,7 @@ public final class ConsumerPaidCampaign {
         // Supply the existing admission policy only in this verified, disposable native fixture.
         // The external transport independently reserves each real request against the campaign ceiling.
         require(db.update("update guidance_budget_policy set daily_nano_usd=?,monthly_nano_usd=?,concurrent_turns=1 where singleton and concurrent_turns=0",
-                5*GuidanceBudget.CALL_MAX,5*GuidanceBudget.CALL_MAX)==1,"Unexpected fixture policy");
+                5*HistoricalGuidancePricing.MINI_RESERVE,5*HistoricalGuidancePricing.MINI_RESERVE)==1,"Unexpected fixture policy");
         try {
             for(var c:plan) {
                 meter.question++; meter.phase="initial"; meter.original=c.path("question").asString();

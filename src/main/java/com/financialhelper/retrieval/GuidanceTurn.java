@@ -11,7 +11,7 @@ import java.io.IOException;
 import java.util.*;
 import java.util.function.BooleanSupplier;
 
-import static com.financialhelper.retrieval.DocumentRagService.*;
+import static com.financialhelper.retrieval.GuidanceContract.*;
 
 @Component
 @ConditionalOnProperty(name="app.rag.enabled",havingValue="true")
@@ -45,12 +45,12 @@ class GuidanceTurn {
             """;
     private final DocumentHybridSearch search;
     private final DocumentRagEvidence evidence;
-    private final RagChatTransport model;
+    private final GuidanceModel model;
     private final JsonMapper json;
     private final PublicDocumentCatalog catalog;
     private final GuidanceBudget budget;
 
-    GuidanceTurn(DocumentHybridSearch search,DocumentRagEvidence evidence,RagChatTransport model,JsonMapper json,
+    GuidanceTurn(DocumentHybridSearch search,DocumentRagEvidence evidence,GuidanceModel model,JsonMapper json,
                  PublicDocumentCatalog catalog, GuidanceBudget budget) {
         this.search=search;
         this.evidence=evidence;
@@ -64,11 +64,12 @@ class GuidanceTurn {
         Billing(UUID session, UUID attempt) { this(session,attempt,new GuidanceTrace()); }
     }
 
-    private String complete(Billing billing, int slot, String prompt, Map<String,?> input, Map<String,?> format) throws IOException {
-        var observation=new RagChatTransport.Observation();
+    private String complete(Billing billing, int slot, String prompt, Map<String,?> input, Map<String,?> format, Runnable requireCurrent) throws IOException {
+        var observation=new GuidanceModel.Observation();
         var call=budget.dispatch(billing.session(),billing.attempt(),slot);
         try {
             observation.rate=call.rate();
+            observation.requireCurrent=requireCurrent;
             return model.exchange(prompt,input,observation,format).content();
         } finally {
             budget.finish(call,observation);
@@ -98,10 +99,11 @@ class GuidanceTurn {
         var refs=new LinkedHashSet<>(prior);
         offered.values().forEach(e -> refs.add(evidence.reference(e)));
         var basis=List.copyOf(refs);
-        check(basis,ownsAttempt,trace);
+        Runnable requireCurrent=() -> check(basis,ownsAttempt,trace);
+        requireCurrent.run();
         trace.stage=GuidanceTrace.Stage.GENERATE;
         String rawDraft=complete(billing,initial?1:3,GENERATE+(initial?INITIAL:"후속 최종 안내다. 추가질문을 생성하지 않는다."),
-                input,initial?FinancialGuidance.INITIAL:FinancialGuidance.FINAL);
+                input,initial?FinancialGuidance.INITIAL:FinancialGuidance.FINAL,requireCurrent);
         trace.stage=GuidanceTrace.Stage.DRAFT_CONTRACT;
         var draft=result(rawDraft);
         var parsed=FinancialGuidance.parse(draft,offered,initial,json);
@@ -114,7 +116,7 @@ class GuidanceTurn {
         trace.stage=GuidanceTrace.Stage.PRE_REVIEW_EVIDENCE;
         check(basis,ownsAttempt,trace);
         trace.stage=GuidanceTrace.Stage.REVIEW_REQUEST;
-        String rawReview=complete(billing,initial?2:4,REVIEW,input,DocumentResponseFormat.guidanceReview(parsed.guide().status()));
+        String rawReview=complete(billing,initial?2:4,REVIEW,input,DocumentResponseFormat.guidanceReview(parsed.guide().status()),requireCurrent);
         trace.verify(rawReview,parsed.guide().status(),parsed.guide().blocks().size());
         trace.stage=GuidanceTrace.Stage.FINAL_EVIDENCE;
         check(basis,ownsAttempt,trace);

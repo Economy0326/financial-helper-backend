@@ -23,6 +23,7 @@ final class DocumentRagLoopback implements AutoCloseable {
     private volatile Throwable failure;
     private Map<String,Object> fixtureUsage;
     private volatile int expectedOutputLimit = 800;
+    final java.util.concurrent.atomic.AtomicInteger inputCounts=new java.util.concurrent.atomic.AtomicInteger();
     private final HttpServer server;
     private final java.util.concurrent.ExecutorService concurrentHandlers;
     DocumentRagLoopback() throws IOException {
@@ -104,6 +105,28 @@ final class DocumentRagLoopback implements AutoCloseable {
             } catch (Throwable t) {
                 failure = t;
             }
+        });
+        server.createContext("/v1/responses", exchange -> {
+            try (exchange) {
+                var body=JSON.readTree(exchange.getRequestBody().readAllBytes());
+                Object result;
+                if (exchange.getRequestURI().getPath().equals("/v1/responses/input_tokens")) {
+                    inputCounts.incrementAndGet();
+                    result=Map.of("object","response.input_tokens","input_tokens",100);
+                } else {
+                    var input=JSON.readTree(body.get("input").asString());
+                    requests.add(input);
+                    var text=JSON.writeValueAsString(Map.of("result",script.apply(input)));
+                    result=Map.of("object","response","status","completed","model",body.get("model"),"service_tier","default",
+                            "usage",Map.of("input_tokens",100,"output_tokens",20,"input_tokens_details",Map.of("cached_tokens",20),
+                                    "output_tokens_details",Map.of("reasoning_tokens",8)),
+                            "output",List.of(Map.of("type","message","status","completed","role","assistant",
+                                    "content",List.of(Map.of("type","output_text","text",text)))));
+                }
+                byte[] bytes=JSON.writeValueAsBytes(result);
+                exchange.sendResponseHeaders(200,bytes.length);
+                exchange.getResponseBody().write(bytes);
+            } catch (Throwable t) { failure=t; }
         });
         server.start();
     }

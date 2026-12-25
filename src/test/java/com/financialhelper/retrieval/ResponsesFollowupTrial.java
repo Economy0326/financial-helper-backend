@@ -122,7 +122,7 @@ public final class ResponsesFollowupTrial extends RagChatTransport {
                 """,Boolean.class,owner,startKey,slot)));
     }
 
-    @Override Completion exchange(String prompt,Map<String,?> payload,Observation obs,Map<String,?> format) throws IOException {
+    @Override public Completion exchange(String prompt,Map<String,?> payload,Observation obs,Map<String,?> format) throws IOException {
         slot++;
         check(slot<=4 && failure.isEmpty() && held==0 && question.equals(payload.get("question")));
         var params=json.valueToTree(payload);
@@ -210,13 +210,7 @@ public final class ResponsesFollowupTrial extends RagChatTransport {
         record("preflight",Map.of("generation",GENERATION,"editions",12,"chunks",approved.size(),"questionId","G05",
                 "warmTop",warm.passages().stream().map(DocumentHybridSearch.Passage::chunkId).toList()));
         if(!live) return;
-        var prices=spy(new GuidancePricing(GuidancePricing.GENERATOR));
-        for(int n=1;n<=4;n++) {
-            var real=prices.slot(n); var capped=spy(real);
-            long max=real.cost(18000,0,real.outputLimit());
-            doReturn(max).when(capped).reserve(); doReturn(max).when(capped).previousReserve();
-            doReturn(capped).when(prices).slot(n);
-        }
+        var prices=new GuidancePricing(GuidancePricing.GENERATOR);
         check(prices.sessionReserve()==CAP);
         var budget=app.getBean(GuidanceBudget.class);
         GuidanceStudy.field(GuidanceBudget.class,"pricing").set(AopProxyUtils.getSingletonTarget(budget),prices);

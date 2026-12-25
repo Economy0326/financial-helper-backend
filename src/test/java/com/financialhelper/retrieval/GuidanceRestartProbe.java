@@ -50,7 +50,7 @@ final class GuidanceRestartProbe {
                     select count(*) from guidance_call_budget b join document_guidance_session s on s.id=b.session_id
                     where s.account_id=? and s.start_key=? and b.sent_at is not null and b.finished_at is null
                         and b.cost_nano_usd is null and b.reserved_nano_usd=?
-                    """,Integer.class,owner,key,GuidanceBudget.CALL_MAX)==1,"unsettled spend survived both JVMs");
+                    """,Integer.class,owner,key,HistoricalGuidancePricing.MINI_RESERVE)==1,"unsettled spend survived both JVMs");
         }
         System.out.println("VERIFIED killed worker during model HTTP, fresh JVM recovered one FAILED session and one charge");
     }
@@ -74,7 +74,7 @@ final class GuidanceRestartProbe {
                 "--spring.jpa.hibernate.ddl-auto=validate","--app.guest-session.cookie.secure=true",
                 "--app.law-open-api.enabled=false",
                 "--app.retrieval.kure.enabled=true","--app.retrieval.kure.endpoint=http://127.0.0.1:"+Integer.parseInt(args[2]),
-                "--app.rag.enabled=true","--app.rag.endpoint=http://127.0.0.1:"+Integer.parseInt(args[3])+"/model",
+                "--app.rag.enabled=true","--app.rag.historical-chat-fixture=true","--app.rag.responses-endpoint=http://127.0.0.1:1/v1/responses","--app.rag.endpoint=http://127.0.0.1:"+Integer.parseInt(args[3])+"/model",
                 "--app.rag.model=fixture","--app.rag.api-key=fixture","--logging.level.root=WARN")) {
             SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
                     new AccountPrincipal(owner,AccountProvider.NAVER,"fixture"),null,List.of()));

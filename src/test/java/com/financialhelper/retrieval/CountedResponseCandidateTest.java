@@ -47,7 +47,9 @@ class CountedResponseCandidateTest {
                     var input=JSON.readTree(body.get("input").asString());
                     var schemaName=body.at("/text/format/name").asString();
                     Object result;
-                    if (input.has("passages")) result=GuidanceSessionScenario.reply(input,1);
+                    if (input.has("draft") && fault.equals("reject")) result=Map.of("verdict","REJECT");
+                    else if (input.has("draft") && fault.equals("blockMismatch")) result=Map.of("verdict","PARTIAL","checkedPoints",List.of(1,2));
+                    else if (input.has("passages")) result=GuidanceSessionScenario.reply(input,1);
                     else if (schemaName.equals("document_review")) result=Map.of("verdict","INSUFFICIENT");
                     else if (schemaName.equals("guidance_initial")) result=Map.of("status","INSUFFICIENT","questions",List.of());
                     else result=Map.of("status","INSUFFICIENT");
@@ -116,12 +118,14 @@ class CountedResponseCandidateTest {
         assertEquals(4,creates.size());
     }
 
-    @Test void actualTurnUsesItsOriginalPromptsCitationsAndReturnedChoice() throws Exception {
+    @ParameterizedTest @ValueSource(strings={"approve","reject","blockMismatch","revokedAfterCount"})
+    void actualTurnUsesItsOriginalPromptsCitationsAndReturnedChoice(String scenario) throws Exception {
+        fault=scenario;
         var search=mock(DocumentHybridSearch.class);
         var reader=mock(DocumentRagEvidence.class);
         var catalog=mock(PublicDocumentCatalog.class);
         var budget=mock(GuidanceBudget.class);
-        var transport=mock(RagChatTransport.class);
+        var transport=new ResponsesTransport(java.net.URI.create("http://127.0.0.1:"+peer.getAddress().getPort()+"/v1/responses"),"fixture");
         var billing=new GuidanceTurn.Billing(UUID.randomUUID(),UUID.randomUUID());
         String quote="접수 내역을 확인합니다.";
         var passage=new DocumentHybridSearch.Passage(UUID.randomUUID(),UUID.randomUUID(),1,0,
@@ -133,18 +137,26 @@ class CountedResponseCandidateTest {
         when(search.searchPublic(anyString())).thenReturn(hits);
         when(reader.read(hits)).thenReturn(List.of(source));
         when(reader.reference(source)).thenReturn(ref);
-        when(catalog.current(anyList())).thenReturn(true);
+        when(catalog.current(anyList())).thenAnswer(i -> !fault.equals("revokedAfterCount") || counts.isEmpty());
         when(budget.dispatch(eq(billing.session()),eq(billing.attempt()),anyInt())).thenAnswer(call ->
                 new GuidanceBudget.Dispatch(call.<Integer>getArgument(2),prices.slot(call.getArgument(2))));
-        when(transport.exchange(anyString(),anyMap(),any(),anyMap())).thenAnswer(call -> {
-            RagChatTransport.Observation obs=call.getArgument(2);
-            var adapter=new CountedResponseCandidate(peer.getAddress().getPort(),obs.rate,call.getArgument(0),
-                    call.getArgument(1),call.getArgument(3));
-            return adapter.exchange(obs.rate.cost(18000,0,obs.rate.outputLimit()),
-                    ()->assertTrue(catalog.current(List.of(ref))),obs);
-        });
         var turn=new GuidanceTurn(search,reader,transport,JSON,catalog,budget);
         String original="시연 안내를 확인하고 싶어요.";
+        if (scenario.equals("revokedAfterCount")) {
+            assertThrows(IllegalStateException.class,()->turn.run(original,List.of(),List.of(),()->true,billing));
+            assertEquals(1,counts.size());
+            assertTrue(creates.isEmpty());
+            return;
+        }
+        if (!scenario.equals("approve")) {
+            assertThrows(IllegalArgumentException.class,()->turn.run(original,List.of(),List.of(),()->true,billing));
+            assertEquals(scenario.equals("reject") ? GuidanceTrace.Stage.REVIEW_REJECTED : GuidanceTrace.Stage.REVIEW_BLOCKS,
+                    billing.trace().stage);
+            assertEquals(2,counts.size());
+            assertEquals(2,creates.size());
+            verify(budget,times(2)).finish(any(),any());
+            return;
+        }
         var first=turn.run(original,List.of(),List.of(),()->true,billing);
         var question=first.draft().questions().getFirst();
         var choice=new GuidanceTurn.Selection(question.prompt(),question.options().getFirst().label());
@@ -179,6 +191,13 @@ class CountedResponseCandidateTest {
         },obs));
         assertFalse(obs.attempted);
         assertEquals(1,counts.size());
+        assertTrue(creates.isEmpty());
+    }
+
+    @Test void sensitivePayloadIsBlockedBeforeEitherRequest() {
+        assertThrows(com.financialhelper.consultation.UnsafeConsultationInputException.class,
+                ()->candidate(1,Map.of("question","fixture@example.invalid"),FinancialGuidance.INITIAL));
+        assertTrue(counts.isEmpty());
         assertTrue(creates.isEmpty());
     }
 

@@ -8,7 +8,7 @@ import java.time.LocalDate;
 import java.util.*;
 
 import static com.financialhelper.retrieval.DocumentRagLoopback.*;
-import static com.financialhelper.retrieval.DocumentRagService.Status.*;
+import static com.financialhelper.retrieval.GuidanceContract.Status.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
