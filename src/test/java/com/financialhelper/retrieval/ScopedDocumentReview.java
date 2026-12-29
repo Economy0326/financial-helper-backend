@@ -26,7 +26,9 @@ final class ScopedDocumentReview {
         var active=db.queryForObject("select active_id from document_search_pointer where singleton",UUID.class);
         var after=corpus.read(active,null,true);
         check(!oldIndex.equals(active) && after.entrySet().containsAll(before.entrySet()),"original members");
-        var cases=json.readTree(Files.readAllBytes(Path.of("scripts/evaluation/scoped-document-review.json")));
+        var manifest = "1".equals(System.getenv("VERIFY_FINAL_DISCOVERY"))
+                ? "final-discovery-candidates.json" : "scoped-document-review.json";
+        var cases=json.readTree(Files.readAllBytes(Path.of("scripts/evaluation", manifest)));
         var expected=new HashSet<>(originals);
         var results=new ArrayList<Map<String,Object>>();
         var client=HttpClient.newHttpClient();

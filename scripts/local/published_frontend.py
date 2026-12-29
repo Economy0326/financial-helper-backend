@@ -57,7 +57,8 @@ def check_frontend(base, frontend, admin_review=False):
                 else:
                     raise TimeoutError("Restored frontend startup")
                 script = "scoped_document_review.cjs" if admin_review else "published_frontend.cjs"
-                run(["node", str(Path(__file__).with_name(script)), str(base/"driver/package"), origin, api], browser_input,
+                options = ["--final-discovery"] if admin_review and os.environ.get("VERIFY_FINAL_DISCOVERY") == "1" else []
+                run(["node", str(Path(__file__).with_name(script)), str(base/"driver/package"), origin, api, *options], browser_input,
                     timeout=2100 if admin_review else 300)
             finally:
                 server.terminate()

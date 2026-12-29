@@ -91,7 +91,8 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
     final_trial = sys.argv[1:] in (["--published-consultation-check"], ["--published-consultation-live"],
                                     ["--published-consultation-replay"])
     expansion = sys.argv[1:] in (["--expansion-preview"], ["--expansion-register"])
-    scoped_review = sys.argv[1:] == ["--scoped-document-review"]
+    final_discovery = sys.argv[1:] == ["--final-discovery-review"]
+    scoped_review = final_discovery or sys.argv[1:] == ["--scoped-document-review"]
     published_restore = scoped_review or expansion or final_trial or published_ui or sys.argv[1:] == ["--restored-published"]
     rehearsal = published_restore or baseline_mode or audit_only or sys.argv[1:] == ["--restored-registration"]
     if rehearsal:
@@ -284,6 +285,8 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
             scenario = "com.financialhelper.retrieval.PublishedRestoreScenario"
             if scoped_review:
                 env["VERIFY_SCOPED_ADMIN_UI"] = "1"
+                if final_discovery:
+                    env["VERIFY_FINAL_DISCOVERY"] = "1"
                 env["VERIFY_PYTHON"] = sys.executable
             if expansion:
                 env["EXPANSION_STAGE"] = sys.argv[1].split("-")[-1]

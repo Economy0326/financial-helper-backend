@@ -1,7 +1,9 @@
 // Exercise only the interactive document form of a freshly restored loopback database.
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
-const cases = require("../evaluation/scoped-document-review.json");
+const cases = process.argv.includes("--final-discovery")
+  ? require("../evaluation/final-discovery-candidates.json")
+  : require("../evaluation/scoped-document-review.json");
 const [driver, origin, api] = process.argv.slice(2);
 let step = "launch";
 
