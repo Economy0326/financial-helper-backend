@@ -21,6 +21,21 @@ class AccountIdentitySessionIntegrationTest {
     @Autowired private JdbcTemplate jdbc;
 
     @Test
+    void expiredSessionCannotAuthenticateItsStillActiveNaverAccount() {
+        var login = sessions.createSession(AccountProvider.NAVER, UUID.randomUUID().toString(), "fixture");
+        entities.flush();
+        assertThat(sessions.resolve(login.rawToken())).isPresent();
+        assertThat(jdbc.update("""
+                update account_session set created_at=now()-interval '13 hours',
+                       expires_at=now()-interval '1 second' where account_id=?
+                """, login.account().getId())).isEqualTo(1);
+        entities.clear();
+        assertThat(sessions.resolve(login.rawToken())).isEmpty();
+        assertThat(jdbc.queryForObject("select count(*) from account_identity where account_id=?",
+                Integer.class, login.account().getId())).isEqualTo(1);
+    }
+
+    @Test
     void disabledAccountCannotUseAnExistingSessionOrCreateAnother() {
         String subject = UUID.randomUUID().toString();
         var login = sessions.createSession(AccountProvider.NAVER, subject, "fixture");
