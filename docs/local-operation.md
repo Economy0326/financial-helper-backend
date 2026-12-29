@@ -19,6 +19,8 @@ Windows 기본 PowerShell 5.1로 예행한 뒤, 사용자가 실제 PC 재부팅
 
 **재부팅 후 첫 번째 창 — PostgreSQL 확인과 KURE 실행**
 
+네이티브 Backend 도우미는 빌드한 JAR를 SHA-256별로 `var/native-runtime`에 복사하고 해시를 검사한 뒤 기동한다. 다음 Gradle 빌드를 실행해도 떠 있는 서버는 시작할 때 선택한 파일을 계속 읽는다. 새 빌드를 반영할 때는 Backend 창에서 정상 종료하고 같은 도우미로 다시 시작한다. 실행 중인 버전의 복사본은 보존한다.
+
 ```powershell
 Set-Location "$env:USERPROFILE\Desktop\dev\financial-helper-backend"
 Get-Service -Name postgresql-x64-18

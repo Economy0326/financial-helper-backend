@@ -3,6 +3,14 @@ param([Parameter(Mandatory)][ValidateSet('Kure','Backend','Frontend')][string]$S
       [switch]$EnableDocumentRefresh)
 
 $ErrorActionPreference = 'Stop'
+function Get-ArchiveSha256([string]$path) {
+    $stream = [IO.File]::OpenRead($path)
+    try {
+        $algorithm = [Security.Cryptography.SHA256]::Create()
+        try { [BitConverter]::ToString($algorithm.ComputeHash($stream)).Replace('-', '') }
+        finally { $algorithm.Dispose() }
+    } finally { $stream.Dispose() }
+}
 $backend = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $port = @{ Kure=8091; Backend=8080; Frontend=3000 }[$Service]
 if ([Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners().Port -contains $port) {
@@ -27,6 +35,20 @@ try {
             }
             $jar = @(Get-ChildItem -File build/libs/*.jar | Where-Object Name -NotLike '*-plain.jar')
             if ($jar.Count -ne 1) { throw 'Expected one executable Backend JAR in build/libs.' }
+            # Spring Boot loads classes lazily. A Gradle rebuild must not replace the open archive.
+            $sha = Get-ArchiveSha256 $jar[0].FullName
+            $runtimeDir = [IO.Directory]::CreateDirectory((Join-Path $backend 'var/native-runtime')).FullName
+            $runtimeJar = Join-Path $runtimeDir "$sha.jar"
+            if (![IO.File]::Exists($runtimeJar)) {
+                $staged = Join-Path $runtimeDir ([guid]::NewGuid().ToString() + '.tmp')
+                try {
+                    [IO.File]::Copy($jar[0].FullName, $staged)
+                    if ((Get-ArchiveSha256 $staged) -ne $sha) { throw 'Backend build changed during copy.' }
+                    try { [IO.File]::Move($staged, $runtimeJar) }
+                    catch [IO.IOException] { if (![IO.File]::Exists($runtimeJar)) { throw } }
+                } finally { [IO.File]::Delete($staged) }
+            }
+            if ((Get-ArchiveSha256 $runtimeJar) -ne $sha) { throw 'Backend runtime JAR checksum mismatch.' }
             $env:KURE_RUNTIME_ENABLED = 'true'
             $env:KURE_RUNTIME_ENDPOINT = 'http://127.0.0.1:8091'
             $env:FRONTEND_ORIGIN = 'http://localhost:3000'
@@ -34,7 +56,7 @@ try {
             $env:LAW_OPEN_API_ENABLED = 'false'
             $refreshOptions = @()
             if (!$EnableDocumentRefresh) { $refreshOptions += '--app.managed-documents.check-cron=-' }
-            & java.exe -jar $jar[0].FullName --spring.profiles.active=local --server.address=127.0.0.1 --server.port=8080 --spring.flyway.enabled=false --spring.jpa.hibernate.ddl-auto=validate @refreshOptions
+            & java.exe -jar $runtimeJar --spring.profiles.active=local --server.address=127.0.0.1 --server.port=8080 --spring.flyway.enabled=false --spring.jpa.hibernate.ddl-auto=validate @refreshOptions
         }
         'Frontend' {
             Set-Location (Join-Path $backend '../financial-helper-frontend')
