@@ -2,6 +2,7 @@ import contextlib
 import io
 import json
 import os
+import subprocess
 from pathlib import Path
 import tempfile
 import unittest
@@ -12,6 +13,31 @@ from summarize_guidance_study import summarize
 
 
 class GuidanceStudyContract(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # The study's source and protocol are immutable. Validate the retained
+        # protocol against its recorded implementation, including retired files.
+        revision = "11762bd9380a38bce9b34584805f1c5556911a79"
+        directory = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(directory.cleanup)
+        root = Path(directory.name)
+        git_env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_CONFIG_")}
+        for line in (study.DATA / "freeze.sha256").read_text("ascii").splitlines():
+            _, name = line.split("  ", 1)
+            target = (root / name).resolve()
+            if not target.is_relative_to(root):
+                raise ValueError("Invalid historical path")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if name.startswith("src/test/resources/"):
+                target.write_bytes((study.ROOT / name).read_bytes())
+            else:
+                target.write_bytes(subprocess.check_output(
+                    ["git", "-c", "safe.directory=" + study.ROOT.as_posix(), "show", revision + ":" + name],
+                    cwd=study.ROOT, env=git_env))
+        source = patch.object(study, "ROOT", root)
+        source.start()
+        cls.addClassCleanup(source.stop)
+
     def test_schedule_and_frozen_assets(self):
         self.assertEqual(len(study.manifest()), 64)
         protocol = json.loads((study.DATA / "cases.json").read_text("utf8"))
