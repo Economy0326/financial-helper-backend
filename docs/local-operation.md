@@ -48,6 +48,8 @@ Set-Location "$env:USERPROFILE\Desktop\dev\financial-helper-backend"
 
 `database=UP`, `kure=READY`, `openai=DISABLED`를 확인한 뒤 마지막 줄을 실행한다. 도우미가 형제 폴더 `financial-helper-frontend`로 이동해 미리 빌드한 Next 서버를 기동한다. 브라우저에서 [메인](http://localhost:3000/), [공식문서](http://localhost:3000/official-documents), [일반 검색](http://localhost:3000/official-search)을 연다. 공식문서 목록에서 고른 제목을 검색해 해당 원문 링크와 발췌문이 표시되는지 확인한다.
 
+**자동 갱신을 허용하는 일상 실행.** Backend 기동 명령에 `-EnableDocumentRefresh`를 추가하면 점검용 비활성 지정을 생략한다. 기본 예약은 서울 03시다. DB와 KURE가 준비되면 서비스 시작 시 가장 최근 03시 이후의 확인 여부를 문서별로 점검한다. 며칠간 전원이 꺼져 있었어도 최신 원문을 한 번 확인한다. 원문·권리의 변경이 있으면 실제 문서 관리 상태가 바뀔 수 있다. 읽기 전용 재부팅 점검에는 기존 명령을 사용한다. 이미 실행 중인 서버에 옵션이 소급 적용되지는 않는다.
+
 ### 기동 문제 확인
 
 - 포트가 이미 사용 중이면 `Get-NetTCPConnection -State Listen -LocalPort 3000,8080,8091`로 소유 PID를 확인한다. 정상 실행 중인 서버는 그대로 사용한다.
@@ -141,3 +143,16 @@ SELECT (SELECT count(*) FROM account) AS accounts,
        p.active_id FROM document_search_pointer p WHERE singleton;
 COMMIT;
 ```
+
+## Docker 정리 대상 기록 (2026-12-29)
+
+Linux 엔진에서 컨테이너 10개가 모두 정지 상태였다. 이번 조사에서 삭제한 컨테이너·이미지·볼륨은 없고 회수 용량은 **0 B**다. 업무 전환과 독립 복구가 끝나면 아래 이름·연결 상태를 다시 확인한다.
+
+| 구분 | 리소스와 판단 |
+|---|---|
+| 유지 | `fh-v83-verify-backend-1`, `fh-v83-verify-frontend-1`, `fh-v83-verify-kure-1`, `fh-v83-verify-db-1`은 검증된 전체 스택이다. 대응 이미지 `financial-helper-verify-backend:local`, `financial-helper-verify-frontend:local`, `financial-helper-verify-kure:local`, `postgres:18.6`과 `fh-v83-verify_pg`, `fh-v83-verify_indexes`를 유지한다. KURE 모델은 호스트 바인드 마운트다. |
+| 정리 후보 | `fh-o03b-e2e-rfb5282d8c1be`, `fh-o03b-e2e-r4523cbc92bdb`는 과거 E2E 이름의 정지 컨테이너이며 연결 볼륨은 없다. 삭제 전 쓰기 레이어에 유일한 증적이 없는지 확인한다. |
+| 백업 필요성 확인 | `fh-v3-restore-20261120-131356`의 볼륨 `43e3adb26f9da9848a7573d912fe99e0d00c2044dd3149d132bfb2b32919773b`, `fh-official-review-mvp`의 `fh-official-review-mvp-data`, `fh-official-local-demo`와 `fh-official-local-demo-port54765-backup`이 공유하는 `fh-official-local-demo-data`를 보존한다. 마지막 두 개는 같은 데이터를 마운트한다. 공용 기반 이미지 `postgres:16-alpine`도 유지한다. |
+| 범위 밖 | `apr-product-engineer-assignment-{frontend,backend}:latest` 이미지와 `apr-product-engineer-assignment_dbdata`, `shopping-backend_pgdata`, `secondhand-platform_postgres_data`, `secondhand-platform_redis_data`는 다른 프로젝트다. `mariadb-data`, `mariadb_data`의 소유권은 미확인이다. |
+
+엔진 전체 빌드 캐시 10.66 GB 중 reclaimable 4.521 GB라는 표시는 금융도우미 전용 회수 가능량을 뜻하지 않는다. 이미지 레이어도 공유될 수 있다. 삭제 후 확보 공간은 실제 정리 시점에 전후 차이로 측정한다.

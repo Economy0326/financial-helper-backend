@@ -11,7 +11,8 @@
       "provider": "금융위원회",
       "published": "2025-02-17",
       "directHttp": 200,
-      "bodyLicenceLabelSeen": true
+      "bodyLicenceLabelSeen": true,
+      "firstStopRecheck": "figure-caption"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148954752",
@@ -20,7 +21,8 @@
       "provider": "금융위원회",
       "published": "2025-11-14",
       "directHttp": 200,
-      "bodyLicenceLabelSeen": true
+      "bodyLicenceLabelSeen": true,
+      "firstStopRecheck": "sensitive-text"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148882096",
@@ -29,7 +31,8 @@
       "provider": "금융위원회",
       "published": "2021-01-05",
       "directHttp": 200,
-      "bodyLicenceLabelSeen": true
+      "bodyLicenceLabelSeen": true,
+      "firstStopRecheck": "figure-caption"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148932996",
@@ -38,7 +41,8 @@
       "provider": "금융위원회",
       "published": "2024-08-23",
       "directHttp": 200,
-      "bodyLicenceLabelSeen": true
+      "bodyLicenceLabelSeen": true,
+      "firstStopRecheck": "figure-caption"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148924532",
@@ -47,7 +51,8 @@
       "provider": "금융위원회",
       "published": "2024-01-08",
       "directHttp": 200,
-      "bodyLicenceLabelSeen": true
+      "bodyLicenceLabelSeen": true,
+      "firstStopRecheck": "figure-caption"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148925358",
@@ -56,7 +61,8 @@
       "provider": "금융위원회",
       "published": "2024-01-30",
       "directHttp": 200,
-      "bodyLicenceLabelSeen": true
+      "bodyLicenceLabelSeen": true,
+      "firstStopRecheck": "figure-caption"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148976084",
@@ -65,7 +71,8 @@
       "provider": "금융위원회",
       "published": "2026-11-19",
       "directHttp": 200,
-      "bodyLicenceLabelSeen": true
+      "bodyLicenceLabelSeen": true,
+      "firstStopRecheck": "figure-caption"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148934567",
@@ -74,7 +81,8 @@
       "provider": "금융위원회",
       "published": "2024-09-30",
       "directHttp": 200,
-      "bodyLicenceLabelSeen": true
+      "bodyLicenceLabelSeen": true,
+      "firstStopRecheck": "sensitive-text"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148978733",
@@ -83,7 +91,8 @@
       "provider": "금융위원회",
       "published": "2026-12-24",
       "directHttp": 200,
-      "bodyLicenceLabelSeen": true
+      "bodyLicenceLabelSeen": true,
+      "firstStopRecheck": "figure-caption"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148966534",
@@ -92,47 +101,56 @@
       "provider": "금융위원회",
       "published": "2026-06-15",
       "directHttp": 200,
-      "bodyLicenceLabelSeen": true
+      "bodyLicenceLabelSeen": true,
+      "firstStopRecheck": "sensitive-text"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148908850",
       "previewHold": "SOURCE_URL_REVIEW_REQUIRED",
-      "directHttp": 302
+      "directHttp": 302,
+      "firstStopRecheck": "redirect"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148944065",
       "previewHold": "SOURCE_URL_REVIEW_REQUIRED",
-      "directHttp": 302
+      "directHttp": 302,
+      "firstStopRecheck": "redirect"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148895182",
       "previewHold": "SOURCE_URL_REVIEW_REQUIRED",
-      "directHttp": 302
+      "directHttp": 302,
+      "firstStopRecheck": "redirect"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148895539",
       "previewHold": "SOURCE_URL_REVIEW_REQUIRED",
-      "directHttp": 302
+      "directHttp": 302,
+      "firstStopRecheck": "redirect"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148961599",
       "previewHold": "SOURCE_URL_REVIEW_REQUIRED",
-      "directHttp": 302
+      "directHttp": 302,
+      "firstStopRecheck": "redirect"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148954136",
       "previewHold": "SOURCE_URL_REVIEW_REQUIRED",
-      "directHttp": 302
+      "directHttp": 302,
+      "firstStopRecheck": "redirect"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148901831",
       "previewHold": "SOURCE_URL_REVIEW_REQUIRED",
-      "directHttp": 302
+      "directHttp": 302,
+      "firstStopRecheck": "redirect"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148971991",
       "previewHold": "SOURCE_URL_REVIEW_REQUIRED",
-      "directHttp": 302
+      "directHttp": 302,
+      "firstStopRecheck": "redirect"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148978205",
@@ -141,7 +159,8 @@
       "provider": "국토교통부",
       "published": "2026-12-17",
       "directHttp": 200,
-      "bodyLicenceLabelSeen": true
+      "bodyLicenceLabelSeen": true,
+      "firstStopRecheck": "agency-or-article-body"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148929830",
@@ -150,7 +169,8 @@
       "provider": "금융위원회",
       "published": "2024-06-03",
       "directHttp": 200,
-      "bodyLicenceLabelSeen": true
+      "bodyLicenceLabelSeen": true,
+      "firstStopRecheck": "figure-caption"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148911531",
@@ -159,7 +179,8 @@
       "provider": "금융위원회",
       "published": "2023-02-09",
       "directHttp": 200,
-      "bodyLicenceLabelSeen": true
+      "bodyLicenceLabelSeen": true,
+      "firstStopRecheck": "figure-caption"
     },
     {
       "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156746020",
@@ -169,7 +190,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "IllegalArgumentException",
-      "stage": "DocumentHtmlText.unsupported"
+      "stage": "DocumentHtmlText.unsupported",
+      "firstStopRecheck": "unsupported-element-or-reference"
     },
     {
       "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156419900",
@@ -179,7 +201,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "IllegalArgumentException",
-      "stage": "DocumentHtmlText.unsupported"
+      "stage": "DocumentHtmlText.unsupported",
+      "firstStopRecheck": "unsupported-element-or-reference"
     },
     {
       "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156639507",
@@ -189,7 +212,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "IllegalArgumentException",
-      "stage": "DocumentHtmlText.unsupported"
+      "stage": "DocumentHtmlText.unsupported",
+      "firstStopRecheck": "unsupported-element-or-reference"
     },
     {
       "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156728327",
@@ -199,7 +223,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "IllegalArgumentException",
-      "stage": "DocumentHtmlText.unsupported"
+      "stage": "DocumentHtmlText.unsupported",
+      "firstStopRecheck": "unsupported-element-or-reference"
     },
     {
       "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156633807",
@@ -209,7 +234,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "IllegalArgumentException",
-      "stage": "DocumentHtmlText.unsupported"
+      "stage": "DocumentHtmlText.unsupported",
+      "firstStopRecheck": "unsupported-element-or-reference"
     },
     {
       "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156513679",
@@ -219,7 +245,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "IllegalArgumentException",
-      "stage": "DocumentHtmlText.unsupported"
+      "stage": "DocumentHtmlText.unsupported",
+      "firstStopRecheck": "table-panel"
     },
     {
       "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723710",
@@ -229,7 +256,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "IllegalArgumentException",
-      "stage": "DocumentHtmlText.unsupported"
+      "stage": "DocumentHtmlText.unsupported",
+      "firstStopRecheck": "note-or-inline"
     },
     {
       "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156646932",
@@ -239,7 +267,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "IllegalArgumentException",
-      "stage": "DocumentHtmlText.unsupported"
+      "stage": "DocumentHtmlText.unsupported",
+      "firstStopRecheck": "unsupported-element-or-reference"
     },
     {
       "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156440312",
@@ -249,7 +278,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "IllegalArgumentException",
-      "stage": "DocumentHtmlText.unsupported"
+      "stage": "DocumentHtmlText.unsupported",
+      "firstStopRecheck": "table-panel"
     },
     {
       "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723592",
@@ -259,7 +289,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "IllegalArgumentException",
-      "stage": "DocumentHtmlText.unsupported"
+      "stage": "DocumentHtmlText.unsupported",
+      "firstStopRecheck": "table-panel"
     },
     {
       "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723362",
@@ -269,7 +300,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "IllegalArgumentException",
-      "stage": "DocumentHtmlText.unsupported"
+      "stage": "DocumentHtmlText.unsupported",
+      "firstStopRecheck": "unsupported-element-or-reference"
     },
     {
       "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156783656",
@@ -279,7 +311,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "IllegalArgumentException",
-      "stage": "DocumentHtmlText.unsupported"
+      "stage": "DocumentHtmlText.unsupported",
+      "firstStopRecheck": "unsupported-element-or-reference"
     },
     {
       "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156787075",
@@ -289,7 +322,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "IllegalArgumentException",
-      "stage": "DocumentHtmlText.unsupported"
+      "stage": "DocumentHtmlText.unsupported",
+      "firstStopRecheck": "unsupported-element-or-reference"
     },
     {
       "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156652894",
@@ -299,7 +333,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "IllegalArgumentException",
-      "stage": "DocumentHtmlText.unsupported"
+      "stage": "DocumentHtmlText.unsupported",
+      "firstStopRecheck": "note-or-inline"
     },
     {
       "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156667367",
@@ -309,7 +344,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "IllegalArgumentException",
-      "stage": "DocumentHtmlText.unsupported"
+      "stage": "DocumentHtmlText.unsupported",
+      "firstStopRecheck": "table-panel"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148949284",
@@ -319,7 +355,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": false,
       "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
-      "stage": "ConsumerRegistrationCheck$Client.request"
+      "stage": "ConsumerRegistrationCheck$Client.request",
+      "firstStopRecheck": "missing-accepted-body-licence"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148947736",
@@ -329,7 +366,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": false,
       "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
-      "stage": "ConsumerRegistrationCheck$Client.request"
+      "stage": "ConsumerRegistrationCheck$Client.request",
+      "firstStopRecheck": "missing-accepted-body-licence"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148960978",
@@ -339,7 +377,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "CONSULTATION_SENSITIVE_INPUT",
-      "stage": "ConsumerRegistrationCheck$Client.request"
+      "stage": "ConsumerRegistrationCheck$Client.request",
+      "firstStopRecheck": "sensitive-text"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148937291",
@@ -360,7 +399,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "CONSULTATION_SENSITIVE_INPUT",
-      "stage": "ConsumerRegistrationCheck$Client.request"
+      "stage": "ConsumerRegistrationCheck$Client.request",
+      "firstStopRecheck": "sensitive-text"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148976996",
@@ -370,7 +410,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
-      "stage": "ConsumerRegistrationCheck$Client.request"
+      "stage": "ConsumerRegistrationCheck$Client.request",
+      "firstStopRecheck": "figure-caption"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148976774",
@@ -391,7 +432,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "CONSULTATION_SENSITIVE_INPUT",
-      "stage": "ConsumerRegistrationCheck$Client.request"
+      "stage": "ConsumerRegistrationCheck$Client.request",
+      "firstStopRecheck": "sensitive-text"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148973086",
@@ -400,7 +442,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
-      "stage": "ConsumerRegistrationCheck$Client.request"
+      "stage": "ConsumerRegistrationCheck$Client.request",
+      "firstStopRecheck": "agency-or-article-body"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148977107",
@@ -410,7 +453,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
-      "stage": "ConsumerRegistrationCheck$Client.request"
+      "stage": "ConsumerRegistrationCheck$Client.request",
+      "firstStopRecheck": "figure-caption"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148922557",
@@ -420,7 +464,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "CONSULTATION_SENSITIVE_INPUT",
-      "stage": "ConsumerRegistrationCheck$Client.request"
+      "stage": "ConsumerRegistrationCheck$Client.request",
+      "firstStopRecheck": "sensitive-text"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148911129",
@@ -441,7 +486,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "IllegalArgumentException",
-      "stage": "DocumentHtmlText.unsupported"
+      "stage": "DocumentHtmlText.unsupported",
+      "firstStopRecheck": "unsupported-element-or-reference"
     },
     {
       "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156737139",
@@ -451,7 +497,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "IllegalArgumentException",
-      "stage": "DocumentHtmlText.unsupported"
+      "stage": "DocumentHtmlText.unsupported",
+      "firstStopRecheck": "unsupported-element-or-reference"
     },
     {
       "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156599250",
@@ -461,7 +508,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "IllegalArgumentException",
-      "stage": "DocumentHtmlText.unsupported"
+      "stage": "DocumentHtmlText.unsupported",
+      "firstStopRecheck": "table-panel"
     },
     {
       "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156551584",
@@ -471,7 +519,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "IllegalArgumentException",
-      "stage": "DocumentHtmlText.unsupported"
+      "stage": "DocumentHtmlText.unsupported",
+      "firstStopRecheck": "table-panel"
     },
     {
       "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723424",
@@ -481,7 +530,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "IllegalArgumentException",
-      "stage": "DocumentHtmlText.unsupported"
+      "stage": "DocumentHtmlText.unsupported",
+      "firstStopRecheck": "unsupported-element-or-reference"
     },
     {
       "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156791710",
@@ -491,7 +541,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "IllegalArgumentException",
-      "stage": "DocumentHtmlText.unsupported"
+      "stage": "DocumentHtmlText.unsupported",
+      "firstStopRecheck": "unsupported-element-or-reference"
     },
     {
       "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156784414",
@@ -501,7 +552,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "IllegalArgumentException",
-      "stage": "DocumentHtmlText.unsupported"
+      "stage": "DocumentHtmlText.unsupported",
+      "firstStopRecheck": "table-panel"
     },
     {
       "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156646229",
@@ -511,7 +563,8 @@
       "directHttp": 200,
       "bodyLicenceLabelSeen": true,
       "previewHold": "IllegalArgumentException",
-      "stage": "DocumentHtmlText.unsupported"
+      "stage": "DocumentHtmlText.unsupported",
+      "firstStopRecheck": "unsupported-element-or-reference"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148967285",
@@ -521,7 +574,8 @@
       "title": "취약차주 위한 중금리 생활안정대출 상품 출시…금리 5.9~15.27%",
       "published": "2026-06-29",
       "provider": "금융위원회",
-      "bodyLicenceLabelSeen": true
+      "bodyLicenceLabelSeen": true,
+      "firstStopRecheck": "sensitive-text"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148927921",
@@ -542,7 +596,8 @@
       "title": "'소비쿠폰 스미싱 경보'…문자메시지 내 URL 절대 누르지 마세요!",
       "published": "2025-07-17",
       "provider": "금융위원회",
-      "bodyLicenceLabelSeen": true
+      "bodyLicenceLabelSeen": true,
+      "firstStopRecheck": "sensitive-text"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148942611",
@@ -563,7 +618,8 @@
       "title": "소상공인에 10조 원 공급…'금리경감 3종세트'로 연 2730억 원 절감",
       "published": "2025-09-04",
       "provider": "금융위원회",
-      "bodyLicenceLabelSeen": true
+      "bodyLicenceLabelSeen": true,
+      "firstStopRecheck": "unsupported-element-or-reference"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148949499",
@@ -573,7 +629,8 @@
       "title": "금융이력 부족해도 신용평가 가능…혁신금융서비스 57건 지정",
       "published": "2025-09-17",
       "provider": "금융위원회",
-      "bodyLicenceLabelSeen": false
+      "bodyLicenceLabelSeen": false,
+      "firstStopRecheck": "missing-accepted-body-licence"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148938089",
@@ -594,13 +651,15 @@
       "title": "올해 금융소외자에 '3~6% 정책서민금융' 제공…포용적 금융 시작",
       "published": "2026-01-08",
       "provider": "금융위원회",
-      "bodyLicenceLabelSeen": true
+      "bodyLicenceLabelSeen": true,
+      "firstStopRecheck": "unsupported-element-or-reference"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148936892",
       "previewHold": "SOURCE_URL_REVIEW_REQUIRED",
       "stage": "ConsumerRegistrationCheck$Client.request",
-      "directHttp": 302
+      "directHttp": 302,
+      "firstStopRecheck": "redirect"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148963507",
@@ -610,7 +669,8 @@
       "title": "'5부제' 참여 차량 보험료 연 2% 할인…1700만 대 차주 혜택",
       "published": "2026-04-27",
       "provider": "금융위원회",
-      "bodyLicenceLabelSeen": true
+      "bodyLicenceLabelSeen": true,
+      "firstStopRecheck": "sensitive-text"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148970363",
@@ -620,7 +680,8 @@
       "title": "금융위, 남부 수해 피해 가계·중소기업에 긴급 금융지원",
       "published": "2026-08-20",
       "provider": "금융위원회",
-      "bodyLicenceLabelSeen": true
+      "bodyLicenceLabelSeen": true,
+      "firstStopRecheck": "sensitive-text"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148972958",
@@ -630,7 +691,8 @@
       "provider": "금융위원회",
       "bodyLicenceLabelSeen": true,
       "previewHold": "CONSULTATION_SENSITIVE_INPUT",
-      "stage": "ConsumerRegistrationCheck$Client.request"
+      "stage": "ConsumerRegistrationCheck$Client.request",
+      "firstStopRecheck": "sensitive-text"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148967101",
@@ -640,7 +702,8 @@
       "provider": "금융위원회",
       "bodyLicenceLabelSeen": true,
       "previewHold": "CONSULTATION_SENSITIVE_INPUT",
-      "stage": "ConsumerRegistrationCheck$Client.request"
+      "stage": "ConsumerRegistrationCheck$Client.request",
+      "firstStopRecheck": "sensitive-text"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148960086",
@@ -650,7 +713,8 @@
       "provider": "금융위원회",
       "bodyLicenceLabelSeen": true,
       "previewHold": "CONSULTATION_SENSITIVE_INPUT",
-      "stage": "ConsumerRegistrationCheck$Client.request"
+      "stage": "ConsumerRegistrationCheck$Client.request",
+      "firstStopRecheck": "sensitive-text"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148947821",
@@ -660,7 +724,8 @@
       "provider": "금융위원회",
       "bodyLicenceLabelSeen": false,
       "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
-      "stage": "ConsumerRegistrationCheck$Client.request"
+      "stage": "ConsumerRegistrationCheck$Client.request",
+      "firstStopRecheck": "missing-accepted-body-licence"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148960036",
@@ -670,7 +735,8 @@
       "provider": "금융위원회",
       "bodyLicenceLabelSeen": true,
       "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
-      "stage": "ConsumerRegistrationCheck$Client.request"
+      "stage": "ConsumerRegistrationCheck$Client.request",
+      "firstStopRecheck": "figure-caption"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148967673",
@@ -702,7 +768,8 @@
       "provider": "금융위원회",
       "bodyLicenceLabelSeen": true,
       "previewHold": "CONSULTATION_SENSITIVE_INPUT",
-      "stage": "ConsumerRegistrationCheck$Client.request"
+      "stage": "ConsumerRegistrationCheck$Client.request",
+      "firstStopRecheck": "sensitive-text"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148928311",
@@ -712,7 +779,8 @@
       "provider": "금융위원회",
       "bodyLicenceLabelSeen": true,
       "previewHold": "CONSULTATION_SENSITIVE_INPUT",
-      "stage": "ConsumerRegistrationCheck$Client.request"
+      "stage": "ConsumerRegistrationCheck$Client.request",
+      "firstStopRecheck": "sensitive-text"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148930474",
@@ -722,7 +790,8 @@
       "provider": "금융위원회",
       "bodyLicenceLabelSeen": true,
       "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
-      "stage": "ConsumerRegistrationCheck$Client.request"
+      "stage": "ConsumerRegistrationCheck$Client.request",
+      "firstStopRecheck": "figure-caption"
     },
     {
       "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148945175",
@@ -732,7 +801,8 @@
       "provider": "금융위원회",
       "bodyLicenceLabelSeen": false,
       "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
-      "stage": "ConsumerRegistrationCheck$Client.request"
+      "stage": "ConsumerRegistrationCheck$Client.request",
+      "firstStopRecheck": "missing-accepted-body-licence"
     },
     {
       "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156791464",
@@ -742,7 +812,8 @@
       "provider": "금융위원회",
       "bodyLicenceLabelSeen": true,
       "previewHold": "IllegalArgumentException",
-      "stage": "DocumentHtmlText.unsupported"
+      "stage": "DocumentHtmlText.unsupported",
+      "firstStopRecheck": "unsupported-element-or-reference"
     }
   ]
 }
