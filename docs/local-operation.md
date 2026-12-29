@@ -19,8 +19,6 @@ Windows 기본 PowerShell 5.1로 예행한 뒤, 사용자가 실제 PC 재부팅
 
 **재부팅 후 첫 번째 창 — PostgreSQL 확인과 KURE 실행**
 
-네이티브 Backend 도우미는 빌드한 JAR를 SHA-256별로 `var/native-runtime`에 복사하고 해시를 검사한 뒤 기동한다. 다음 Gradle 빌드를 실행해도 떠 있는 서버는 시작할 때 선택한 파일을 계속 읽는다. 새 빌드를 반영할 때는 Backend 창에서 정상 종료하고 같은 도우미로 다시 시작한다. 실행 중인 버전의 복사본은 보존한다.
-
 ```powershell
 Set-Location "$env:USERPROFILE\Desktop\dev\financial-helper-backend"
 Get-Service -Name postgresql-x64-18
@@ -31,6 +29,8 @@ pg_isready.exe -h 127.0.0.1 -p 5432 -d financial_helper
 PostgreSQL이 `Running`, `accepting connections` 상태인지 확인한 후 마지막 줄을 실행한다. 이 창은 열어 둔다. PostgreSQL 서비스가 중지돼 있다면 관리자 PowerShell에서 `Start-Service -Name postgresql-x64-18`로 기존 서비스를 시작한 후 같은 준비 검사를 한다.
 
 **두 번째 창 — 모델 준비 확인과 Backend 실행**
+
+아래 도우미는 빌드한 JAR을 SHA-256별로 `var/native-runtime`에 복사하고 해시를 검사한 뒤 기동한다. 업무 서버 실행 중 `bootJar`로 새 JAR을 만든 뒤에도 8080의 JVM이 원래 해시의 파일을 사용하고 DB·KURE가 준비 상태인 것을 확인했다. 새 빌드를 적용할 때는 Backend 창에서 정상 종료한 뒤 같은 도우미로 다시 시작한다. 실행 중인 복사본은 보존한다.
 
 ```powershell
 Set-Location "$env:USERPROFILE\Desktop\dev\financial-helper-backend"
@@ -60,6 +60,8 @@ Set-Location "$env:USERPROFILE\Desktop\dev\financial-helper-backend"
 - Frontend는 이 PC의 기존 `.next/BUILD_ID`를 재사용한다. 빌드가 필요한 경우에만 Frontend 폴더에서 `$env:NEXT_PUBLIC_API_BASE_URL='http://localhost:8080/api/v1'`을 설정한 후 `npm.cmd run build -- --webpack`을 실행한다. 과거 삭제한 페이지를 가리킨 `.next/dev/types/validator.ts` 오류는 미사용 생성 타입 폴더를 보관한 후 빌드하여 해결했다. 기존 백업과 업무 데이터는 정리 대상에서 제외한다.
 
 ## Docker 격리 환경
+
+**실행 파일 확인.** Backend 이미지는 빌드 결과를 이미지 안의 `/app/app.jar`에 복사한다. 호스트의 `build/libs` 또는 JAR을 이 경로에 마운트하지 않는다. 이미지 갱신을 검증할 때는 기존 컨테이너의 종료·재시작에서 JAR 해시가 같은지, 새 이미지로 Backend를 재생성한 뒤 준비 상태와 실제 검색이 정상인지 각각 확인한다. 기존 DB·인덱스 볼륨을 재사용한다. 12월 29일 기존 검증 이미지를 네트워크·업무 볼륨 없이 두 번 시작했을 때 JAR SHA-256은 두 번 모두 `025bbcf79f0e2819661cfedebd29a8bcc4e4cbc20e13ad9fac70e5a55b19bf87`이었다. 이 점검은 실행 파일 재사용에 한정했다.
 
 Backend 루트의 `compose.verify.yaml`을 사용한다. Compose 프로젝트명은 `fh-v83-verify`다. 검증용 DB와 인덱스는 전용 named volume에 둔다. 호스트 모델 캐시만 읽기 전용으로 연결한다. Frontend 이미지에는 격리 Backend 주소가 들어간다. 업무 자격 증명을 DB 암호에 재사용하지 않는다.
 
@@ -151,6 +153,8 @@ COMMIT;
 ```
 
 ## Docker 정리 대상 기록 (2026-12-29)
+
+업무 데이터 기준점은 청년 재무상담 게시로 **전체 22판본·151 Chunk, 공개 9판본·34 Chunk**가 됐다. 위 재부팅 검증과 기존 독립 복원 백업은 게시 전의 21판본·149 Chunk 기준이다. Docker 업무 이전 시 새 기준점의 DB와 같은 세대의 인덱스를 함께 백업하고 독립 복원한다.
 
 Linux 엔진에서 컨테이너 10개가 모두 정지 상태였다. 이번 조사에서 삭제한 컨테이너·이미지·볼륨은 없고 회수 용량은 **0 B**다. 업무 전환과 독립 복구가 끝나면 아래 이름·연결 상태를 다시 확인한다.
 
