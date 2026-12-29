@@ -84,6 +84,10 @@ docker @stack up -d --no-build --wait
 
 네이버 시험은 격리 Backend에 등록된 `http://localhost:18080/api/v1/auth/naver/callback`을 사용한다. 기존 등록 주소를 유지한 채 필요할 때만 해당 주소를 추가한다. 같은 시크릿 창에서 [네이버 시작](http://localhost:18080/api/v1/auth/naver/start)으로 로그인하고 [보관함](http://localhost:13000/account)을 연다. 콜백 URL의 코드, 세션 쿠키와 로그인 정보를 공유하지 않는다.
 
+**로그인 버튼이 계속 대기할 때.** 로그인 페이지의 두 버튼은 브라우저가 Backend의 `/api/v1/auth/{provider}/start`로 직접 이동하는 링크다. 기존 Network 기록에서 시작 요청 자체와 그 뒤의 공급자 이동·콜백을 구분한다. 시작 요청의 시각, 포트, HTTP 상태, Timing의 `Request sent`·`Waiting for server response` 유무를 본다. `Stalled`와 임시 헤더만으로는 Backend 수신을 확인할 수 없다. 같은 시각 서버 접근 기록이 있으면 메서드·경로·상태만 대조한다. 상태 행은 콜백에서 소비되고 만료 정리도 있으므로 나중에 0건인 것은 미도착 증거가 아니다. [Chrome Timing 설명](https://developer.chrome.com/docs/devtools/network/reference/#timing-explanation)
+
+업무 DB를 읽기 전용으로 조사할 때는 기존 탭을 재시도하지 않고 세션·공식문서 조회로 연결을 확인한다. 시작 URL에 GET 또는 HEAD를 보내는 것만으로도 일회용 로그인 상태가 생성될 수 있다. 동일 조건의 직접 주소·버튼, 일반·시크릿, 모바일 화면 비교는 별도 포트와 임시 DB에서 수행한다. 진단 자료는 경로와 시간만 남기고 쿼리 문자열·쿠키·원본 HAR은 공유하지 않는다.
+
 브라우저 주소는 [격리 공식문서](http://localhost:13000/official-documents)다. 빈 DB의 B83 설치만으로 게시 문서가 생기지는 않는다. 기존 검증 DB를 다시 쓰려면 같은 프로젝트·볼륨·DB명과 해당 활성 세대가 든 인덱스 볼륨을 사용한다. `down -v`나 전역 prune은 사용하지 않는다.
 
 ### Docker Desktop에서 한 명령으로 시작하기
