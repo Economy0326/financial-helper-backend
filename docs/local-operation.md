@@ -1,6 +1,6 @@
 # 금융도우미 로컬 실행과 점검
 
-Windows의 PowerShell 7.6에서 확인했다. Backend와 Frontend 저장소를 같은 상위 폴더에 둔다. 업무 서비스는 PostgreSQL 5432, KURE 8091, Backend 8080, Frontend 3000을 사용한다. Docker 검증용 포트는 각각 15483, 내부 전용, 18080, 13000이다.
+직접 재부팅 절차는 Windows 기본 PowerShell 5.1에서 예행 실행했다. Docker 절차는 PowerShell 7.6에서 확인했다. Backend와 Frontend 저장소를 같은 상위 폴더에 둔다. 업무 서비스는 PostgreSQL 5432, KURE 8091, Backend 8080, Frontend 3000을 사용한다. Docker 검증용 포트는 각각 15483, 내부 전용, 18080, 13000이다.
 
 ## 준비
 
@@ -11,41 +11,49 @@ Windows의 PowerShell 7.6에서 확인했다. Backend와 Frontend 저장소를 �
 
 새 PC에서 빈 설치를 확인하려면 아래 Docker 절차에서 새 검증 볼륨과 `FH_VERIFY_DB=fh_verify_empty`를 사용한다. PostgreSQL이 처음 시작할 때 검증용 역할과 DB를 만들고 Backend 기동 때 Flyway가 B83을 적용한다. 모델 캐시의 지정 리비전은 미리 준비해야 한다. 빈 DB에는 게시 문서가 없으므로 검색 데이터까지 복구하려면 [게시 후 백업 복구 절차](../scripts/evaluation/published-snapshot-recovery.md)를 사용한다. 기존 V83 업무 DB를 사용하는 PC에서는 아래 재기동 절차부터 시작한다. Windows에 PostgreSQL·Java·Python·Node를 처음 설치하는 전 과정은 새 PC 실측 대상이다.
 
-## 업무 서비스 재기동
+## 게시 후 PC 재부팅 — 권장하는 네이티브 실행
 
-각 서비스를 별도 터미널에서 실행한다. 먼저 `Get-Service postgresql*`와 `pg_isready -h 127.0.0.1 -p 5432 -d financial_helper`로 기존 서비스의 준비를 확인한다. 중지돼 있으면 해당 PostgreSQL Windows 서비스 이름을 확인하고 관리자 PowerShell에서 `Start-Service`로 시작한다. 이미 초기화된 데이터 디렉터리에 `initdb`를 실행하지 않는다.
+이 PC의 업무 DB는 Windows PostgreSQL 서비스에 있다. 이번 복구 시험에는 Windows PowerShell 창 세 개만 사용한다. Docker Desktop은 꺼 두어도 된다. 모든 명령은 기존 게시본과 로컬 모델을 사용한다.
 
-Backend 루트의 첫 번째 터미널에서 기존 세대와 모델 디렉터리를 확인한다.
+**재부팅 전**에는 진행 중인 관리자 작업을 마치고 격리 Compose를 정지한다. 직접 시작한 네이티브 서버는 Frontend → Backend → KURE 순서로 각 창에서 Ctrl+C를 눌러 끝낸다. Windows 서비스 `postgresql-x64-18`은 자동 시작이다. Windows의 정상적인 ‘다시 시작’을 사용한다. 이번 점검에서 미리 종료한 서버는 다시 종료할 필요가 없다.
 
-```powershell
-$env:KURE_MODEL_PATH = (Resolve-Path "$env:USERPROFILE/.cache/huggingface/hub/models--nlpai-lab--KURE-v2/snapshots/3431f86d399d666083890dbb882aced6708873bc").Path
-$env:HF_HUB_OFFLINE = '1'
-python -m retrieval_runtime.runtime --host 127.0.0.1 --port 8091 --index-root (Resolve-Path var/retrieval-indexes).Path
-```
-
-두 번째 터미널에서도 Backend 루트를 사용한다. 아래는 게시된 업무 DB의 **점검용 기동**이다. 기존 스키마를 검증하고 자동 문서 갱신을 정지한 상태에서 시작한다.
+**재부팅 후 첫 번째 창 — PostgreSQL 확인과 KURE 실행**
 
 ```powershell
-$env:KURE_RUNTIME_ENABLED = 'true'
-$env:KURE_RUNTIME_ENDPOINT = 'http://127.0.0.1:8091'
-$env:FRONTEND_ORIGIN = 'http://localhost:3000'
-$env:RAG_ENABLED = 'false'
-$jar = @(Get-ChildItem build/libs/*.jar | Where-Object Name -NotLike '*-plain.jar')
-if ($jar.Count -ne 1) { throw '실행할 Backend JAR을 확인하세요' }
-java -jar $jar[0].FullName --spring.profiles.active=local --server.address=127.0.0.1 --server.port=8080 --spring.flyway.enabled=false --spring.jpa.hibernate.ddl-auto=validate --app.managed-documents.check-cron=-
+Set-Location "$env:USERPROFILE\Desktop\dev\financial-helper-backend"
+Get-Service -Name postgresql-x64-18
+pg_isready.exe -h 127.0.0.1 -p 5432 -d financial_helper
+.\scripts\local\start-reboot-check.ps1 -Service Kure
 ```
 
-세 번째 터미널은 Frontend 루트에서 실행한다. 신규 설치 때는 `npm ci`가 필요하다. `NEXT_PUBLIC_API_BASE_URL`은 빌드 때 반영되므로 기존 업무 주소로 빌드한 산출물이 있으면 마지막 명령만 실행한다.
+PostgreSQL이 `Running`, `accepting connections` 상태인지 확인한 후 마지막 줄을 실행한다. 이 창은 열어 둔다. PostgreSQL 서비스가 중지돼 있다면 관리자 PowerShell에서 `Start-Service -Name postgresql-x64-18`로 기존 서비스를 시작한 후 같은 준비 검사를 한다.
+
+**두 번째 창 — 모델 준비 확인과 Backend 실행**
 
 ```powershell
-$env:NEXT_PUBLIC_API_BASE_URL = 'http://localhost:8080/api/v1'
-npm run build -- --webpack
-npm run start -- -H 127.0.0.1 -p 3000
+Set-Location "$env:USERPROFILE\Desktop\dev\financial-helper-backend"
+(Invoke-RestMethod 'http://127.0.0.1:8091/v1/health' -TimeoutSec 120).dependenciesAvailable
+.\scripts\local\start-reboot-check.ps1 -Service Backend
 ```
 
-[공식문서](http://localhost:3000/official-documents)와 [일반 검색](http://localhost:3000/official-search)을 연다. KURE의 `/v1/health`, Backend의 `/health/readiness`를 먼저 확인한다. 로그인 시 Frontend 주소의 호스트를 OAuth 설정과 일치시키고 브라우저에서 직접 로그인한다.
+첫 조회 때 로컬 가중치를 읽는 데 시간이 걸릴 수 있다. `True`를 확인하고 Backend를 시작한다. 도우미는 기존 8080용 JAR과 업무 DB 환경변수를 사용하며, Hibernate 스키마 검증·Flyway 미실행·문서 자동 갱신 중지·AI 비활성으로 이 점검을 수행한다. 제품 스케줄 기본값은 서울 03시다.
 
-종료할 때 문서 등록·갱신 작업이 끝났는지 확인하고 Frontend → Backend → KURE 순서로 각 터미널에서 Ctrl+C를 누른다. Windows의 PostgreSQL 서비스는 다른 애플리케이션도 쓸 수 있으므로 일괄 종료하지 않는다. 포트 충돌 시 리스너의 실행 위치를 먼저 확인한다. 인덱스 읽기가 실패하면 모델 리비전·세대 UUID·인덱스 경로부터 대조한다. [백업 및 독립 복원 절차](../scripts/evaluation/published-snapshot-recovery.md)에 따라 복제본에서 복구를 확인한다.
+**세 번째 창 — Backend 준비 확인과 Frontend 실행**
+
+```powershell
+Set-Location "$env:USERPROFILE\Desktop\dev\financial-helper-backend"
+(Invoke-RestMethod 'http://localhost:8080/health/readiness' -TimeoutSec 60).dependencies
+.\scripts\local\start-reboot-check.ps1 -Service Frontend
+```
+
+`database=UP`, `kure=READY`, `openai=DISABLED`를 확인한 뒤 마지막 줄을 실행한다. 도우미가 형제 폴더 `financial-helper-frontend`로 이동해 미리 빌드한 Next 서버를 기동한다. 브라우저에서 [메인](http://localhost:3000/), [공식문서](http://localhost:3000/official-documents), [일반 검색](http://localhost:3000/official-search)을 연다. 공식문서 목록에서 고른 제목을 검색해 해당 원문 링크와 발췌문이 표시되는지 확인한다.
+
+### 기동 문제 확인
+
+- 포트가 이미 사용 중이면 `Get-NetTCPConnection -State Listen -LocalPort 3000,8080,8091`로 소유 PID를 확인한다. 정상 실행 중인 서버는 그대로 사용한다.
+- Backend가 DB 설정 오류를 내면 기존 Windows 사용자/시스템 환경변수 `DB_URL`·`DB_USERNAME`·`DB_PASSWORD`가 새 터미널에 전달됐는지 확인한다. 값 전체를 화면에 출력할 필요가 없다.
+- 모델 준비가 실패하면 로컬 모델 리비전과 `var/retrieval-indexes`를 확인한다. 신규 등록이나 재임베딩은 복구 시험에 필요하지 않다. [게시 후 백업 및 복구 절차](../scripts/evaluation/published-snapshot-recovery.md)
+- Frontend는 이 PC의 기존 `.next/BUILD_ID`를 재사용한다. 빌드가 필요한 경우에만 Frontend 폴더에서 `$env:NEXT_PUBLIC_API_BASE_URL='http://localhost:8080/api/v1'`을 설정한 후 `npm.cmd run build -- --webpack`을 실행한다. 과거 삭제한 페이지를 가리킨 `.next/dev/types/validator.ts` 오류는 미사용 생성 타입 폴더를 보관한 후 빌드하여 해결했다. 기존 백업과 업무 데이터는 정리 대상에서 제외한다.
 
 ## Docker 격리 환경
 
@@ -56,7 +64,7 @@ Backend 루트의 `compose.verify.yaml`을 사용한다. Compose 프로젝트명
 ```powershell
 $stack = @('--context','desktop-linux','compose','--env-file','var/stack-verify-local/verify.env','-f','compose.verify.yaml')
 docker @stack config -q
-docker @stack up -d --build --wait
+docker @stack up -d --no-build --wait
 docker @stack ps
 ```
 
@@ -70,7 +78,7 @@ docker @stack stop
 docker @stack up -d --no-build --wait
 ```
 
-Docker Desktop을 켜도 엔진이 준비되기까지 시간이 걸릴 수 있다. `docker --context desktop-linux version`에서 Server가 응답하는지 확인한다. 기동이 지연되면 `docker @stack ps -a`로 최초 실패한 서비스를 찾는다. DB는 PostgreSQL 준비, KURE는 로컬 모델 로딩, Backend는 DB 접속, Frontend는 공식문서 페이지 응답을 검사한다. 전체 검색 가능 여부는 Backend의 `/health/readiness`에서 KURE가 READY인지와 실제 검색으로 확인한다. 모델 디렉터리의 `snapshots`와 가중치 파일이 있는지 확인한 뒤 재시작한다.
+새 이미지가 필요한 최초 설치에서는 Backend·Frontend·KURE 빌드와 PostgreSQL 이미지 준비가 선행된다. 위 명령은 이 PC에 검증된 이미지와 볼륨이 남아 있는 상태에서 재기동할 때 사용한다. Docker Desktop을 켜도 엔진이 준비되기까지 시간이 걸릴 수 있다. `docker --context desktop-linux version`에서 Server가 응답하는지 확인한다. 기동이 지연되면 `docker @stack ps -a`로 최초 실패한 서비스를 찾는다. DB는 PostgreSQL 준비, KURE는 로컬 모델 로딩, Backend는 DB 접속, Frontend는 공식문서 페이지 응답을 검사한다. 전체 검색 가능 여부는 Backend의 `/health/readiness`에서 KURE가 READY인지와 실제 검색으로 확인한다. 모델 디렉터리의 `snapshots`와 가중치 파일이 있는지 확인한 뒤 재시작한다.
 
 네이버 시험은 격리 Backend에 등록된 `http://localhost:18080/api/v1/auth/naver/callback`을 사용한다. 기존 등록 주소를 유지한 채 필요할 때만 해당 주소를 추가한다. 같은 시크릿 창에서 [네이버 시작](http://localhost:18080/api/v1/auth/naver/start)으로 로그인하고 [보관함](http://localhost:13000/account)을 연다. 콜백 URL의 코드, 세션 쿠키와 로그인 정보를 공유하지 않는다.
 
@@ -96,7 +104,7 @@ docker @stack up -d --no-build --wait
 
 ## 재부팅 전후 기록
 
-재부팅 전에는 열린 관리자 작업을 마치고 현재 DB 버전·게시 수·세대와 모델 경로를 기록한다. 이번 점검의 부팅 시각은 2026-12-29 14:36:28 KST이며 비교 기록은 `var/stack-verify-local/pre-reboot.json`이다. 확인한 업무 기준은 V83, 계정·OAuth 연결·활성 관리자 각 1건, 전체 21판본·149 Chunk, 게시 8판본·32 Chunk, 세대 `84d167f5-fcdc-4bc8-afc0-eb56a015dc6e`다. 활성 인덱스 파일을 게시 후 백업의 SHA-256과 대조했다. 재부팅은 사용자가 수행한다. 다음 부팅에서는 먼저 Windows PostgreSQL 준비를 확인하고 위 순서로 서버를 시작한다. 계정·OAuth 연결·관리자 권한 건수, Migration 이력, 활성 세대와 파일 해시, 목록 8건, 실제 검색 결과를 확인한 시점에만 재부팅 검증을 완료로 기록한다.
+재부팅 전에는 열린 관리자 작업을 마치고 현재 DB 버전·게시 수·세대와 모델 경로를 기록한다. 이번 점검의 부팅 시각은 2026-12-29 14:36:28 KST이며 부팅 시각 기록은 `var/stack-verify-local/pre-reboot.json`, 수동 기동 대조용 기록은 `var/stack-verify-local/before-owner-manual-start.json`이다. 확인한 업무 기준은 V83, 계정·OAuth 연결·활성 관리자 각 1건, 전체 21판본·149 Chunk, 게시 8판본·32 Chunk, 세대 `84d167f5-fcdc-4bc8-afc0-eb56a015dc6e`다. 활성 인덱스 파일을 게시 후 백업의 SHA-256과 대조했다. 재부팅은 사용자가 수행한다. 다음 부팅에서는 먼저 Windows PostgreSQL 준비를 확인하고 위 순서로 서버를 시작한다. 계정·OAuth 연결·관리자 권한 건수, Migration 이력, 활성 세대와 파일 해시, 목록 8건, 실제 검색 결과를 확인한 시점에만 재부팅 검증을 완료로 기록한다.
 
 업무 DB를 점검할 때는 포트 5432와 DB 이름을 명시한다. `psql -X -h 127.0.0.1 -p 5432 -U $env:DB_USERNAME -d financial_helper`로 접속한 뒤 아래 읽기 전용 SQL을 실행한다. 개인 식별자나 상담 내용은 조회할 필요가 없다.
 
