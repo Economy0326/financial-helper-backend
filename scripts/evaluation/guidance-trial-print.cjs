@@ -7,6 +7,10 @@ const os = require("node:os");
 const {spawn} = require("node:child_process");
 const {createRequire} = require("node:module");
 const delay = ms => new Promise(done => setTimeout(done, ms));
+async function stage(value) {
+    if (process.env.FH_TRIAL_PRINT_STATUS)
+        await fs.appendFile(process.env.FH_TRIAL_PRINT_STATUS, value+"\n");
+}
 
 async function main() {
     const chunks = [];
@@ -15,6 +19,7 @@ async function main() {
     assert(/^\d+$/.test(port) && Number(port) > 0 && Number(port) < 65536 && /^[a-f0-9-]{36}$/.test(id));
     const app = createRequire(path.join(frontend, "package.json"))("next")({dev:false, dir:frontend});
     await app.prepare();
+    await stage("FRONTEND_READY");
     const handle = app.getRequestHandler();
     const reportPath = "/api/v1/guidance/reports/" + id;
     let reads = 0;
@@ -88,8 +93,10 @@ async function main() {
         assert((await send("Network.setCookie",{name:cookieName,value:token,url:origin,httpOnly:true})).success);
         await send("Page.enable");
         await send("Page.navigate",{url:origin+"/guidance/reports/"+id});
+        await stage("NAVIGATED");
         const button="[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='안내문 인쇄'&&!b.disabled)";
         await waitFor("!!("+button+")");
+        await stage("BUTTON_READY");
         const before=reads;
         assert(before>0);
         // Capture the product's synchronous print layout before React restores the screen layout.
@@ -97,10 +104,12 @@ async function main() {
             "if(el && [...el.querySelectorAll('details')].every(d=>d.open)) window.trialPrintLayout=el.cloneNode(true)};"+
             button+".click();true");
         await waitFor("!!window.trialPrintLayout");
+        await stage("LAYOUT_READY");
         assert.equal(reads,before+1);
         await evaluate("document.body.replaceChildren(window.trialPrintLayout); true");
         const pdf=await send("Page.printToPDF",{printBackground:true});
         assert(Buffer.from(pdf.data,"base64").subarray(0,5).toString()==="%PDF-");
+        await stage("PDF_VERIFIED");
     } finally {
         if (browser.exitCode===null && browser.signalCode===null) {
             const exit=new Promise(resolve=>browser.once("close",resolve));

@@ -88,7 +88,9 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
     audit_only = sys.argv[1:] == ["--restored-audit"]
     baseline_mode = sys.argv[1] if sys.argv[1:] in (["--baseline-export"], ["--baseline-check"]) else None
     published_ui = sys.argv[1:] == ["--restored-stack"]
-    published_restore = published_ui or sys.argv[1:] == ["--restored-published"]
+    final_trial = sys.argv[1:] in (["--published-consultation-check"], ["--published-consultation-live"],
+                                    ["--published-consultation-replay"])
+    published_restore = final_trial or published_ui or sys.argv[1:] == ["--restored-published"]
     rehearsal = published_restore or baseline_mode or audit_only or sys.argv[1:] == ["--restored-registration"]
     if rehearsal:
         sys.path.insert(0,str(ROOT/"scripts/local"))
@@ -272,6 +274,18 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
             if published_ui:
                 env["VERIFY_STACK_RESTART"] = "1"
             scenario = "com.financialhelper.retrieval.PublishedRestoreScenario"
+            if final_trial:
+                live = sys.argv[1].endswith("-live")
+                evidence_dir = ROOT/"var/stack-verify-local"/("published-consultation-v1" if live else name)
+                evidence_dir.mkdir(exist_ok=False)
+                db_rehearsal.protect(evidence_dir)
+                env["FINAL_TRIAL_DIR"] = str(evidence_dir)
+                env["FINAL_TRIAL_MODE"] = sys.argv[1].rsplit("-",1)[1]
+                if live:
+                    java_only["OPENAI_API_KEY"] = os.environ["OPENAI_API_KEY"]
+                scenario = "com.financialhelper.retrieval.PublishedConsultationTrial"
+                sp.run(["javac","-encoding","UTF-8","-cp",cp,"-d",str(fixtures),
+                        str(ROOT/"scripts/evaluation/PublishedConsultationTrial.java")], check=True, env=env)
         elif rehearsal:
             fresh = db_rehearsal.restore_and_compare(saved, env, opts, name, cp, data, base, output, run)
             if baseline_mode:
@@ -326,7 +340,9 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
                 "--spring.jpa.hibernate.ddl-auto=validate","--app.guest-session.cookie.secure=true",
                 "--app.source-change.initial-delay-ms=86400000","--app.retrieval.kure.enabled=true",
                 f"--app.retrieval.kure.endpoint=http://127.0.0.1:{kport}","--app.law-open-api.enabled=false",
-                *(["--app.rag.enabled=true","--app.rag.public-consultations-enabled="+("true" if paired or responses_trial else "false"),
+                *(["--app.rag.enabled=true","--app.rag.public-consultations-enabled=true",
+                   "--app.rag.responses-endpoint=http://127.0.0.1:1/v1/responses","--app.rag.api-key=inert"]
+                  if final_trial else ["--app.rag.enabled=true","--app.rag.public-consultations-enabled="+("true" if paired or responses_trial else "false"),
                    "--app.rag.historical-chat-fixture=true","--app.rag.responses-endpoint=http://127.0.0.1:1/v1/responses",
                    "--app.rag.endpoint=http://127.0.0.1:1","--app.rag.api-key=inert",
                   "--app.rag.model=gpt-5.4-mini-2026-03-17"] if paid_output or responses_trial else ["--app.rag.enabled=false"]),
@@ -427,10 +443,10 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
         if natural_search:
             (output/"peak-process-rss-bytes.json").write_text(json.dumps(peak))
         for line in (base/"java.log").read_text("utf-8",errors="replace").splitlines():
-            if diagnostic_trial:
+            if diagnostic_trial or final_trial:
                 marker = re.search(r"guidance_failure stage=([A-Z_]+) code=([A-Z_]+) blocks=(\d+) checked=(\d+)$", line)
                 if marker:
-                    with (output/"diagnostic.jsonl").open("a",encoding="ascii") as receipt:
+                    with ((evidence_dir if final_trial else output)/"diagnostic.jsonl").open("a",encoding="ascii") as receipt:
                         receipt.write(json.dumps(dict(zip(("stage","code","blocks","checked"),marker.groups())))+"\n")
             if line.startswith("VERIFIED") or (java.returncode and any(s in line for s in
                   ("Caused by:", "Exception in thread", "DocumentHybrid", "DocumentSearchCorpus","DocumentRag","AssertionError"))):
