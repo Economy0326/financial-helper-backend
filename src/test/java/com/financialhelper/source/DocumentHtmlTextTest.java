@@ -200,15 +200,24 @@ class DocumentHtmlTextTest {
         }
     }
 
-    @Test void onlyUnannotatedWhitespaceSpansCanSeparatePanelParagraphs() {
+    @Test void onlyEmptyUnannotatedOrFontOnlySpansCanSeparatePanelParagraphs() {
         String source = "<div class=body><div class=cont><table><tbody><tr><td>"
                 + "<p>😀 첫 문단과 금액 단위</p><p>다음 문단의 적용 범위와 예외</p></td></tr></tbody></table></div></div>";
         var plain = DocumentHtmlText.extract(source);
+        for (String style : List.of("font-size: 10pt;", "font-family: 글꼴; font-size: 11pt;")) {
+            var marked = DocumentHtmlText.extract(source.replace("</p><p>", "</p><span style='" + style + "'> </span><p>"));
+            assertThat(marked.text()).isEqualTo(plain.text());
+            assertThat(marked.blocks()).isEqualTo(plain.blocks());
+            assertThat(marked.extractionPolicy()).isEqualTo("document-html-v1.5");
+        }
         for (String spacer : List.of("<span></span>", "<span> \t </span>")) {
             assertThat(DocumentHtmlText.extract(source.replace("</p><p>", "</p>" + spacer + "<p>"))).isEqualTo(plain);
         }
         for (String meaningful : List.of("<span>원</span>", "<span id='note'> </span>",
-                "<span><br></span>", "<span><!-- 주석 --></span>")) {
+                  "<span><br></span>", "<span><!-- 주석 --></span>",
+                  "<span style='font-size: 10pt;'>예외</span>", "<span style='font-size: 10pt;' id='note'></span>",
+                  "<span style='font-size: 10pt; display:none;'></span>", "<span style='font-size: 10pt;'><br></span>",
+                  "<span style='" + "font-size: 10pt;".repeat(32) + "'></span>")) {
             assertThatThrownBy(() -> DocumentHtmlText.extract(source.replace("</p><p>", "</p>" + meaningful + "<p>")))
                     .isInstanceOf(IllegalArgumentException.class);
         }

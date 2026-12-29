@@ -43,7 +43,7 @@ record DocumentHtmlText(String text, List<Block> blocks, String selector, String
         ConsultationInputPrivacy.requireSafe(content);
         String policy = builder.usedPanel || content.contains("<") ? "document-html-v1.1" : VERSION;
         return new DocumentHtmlText(content, List.copyOf(builder.blocks), selector,
-                builder.usedNeutralPanel ? "document-html-v1.4" :
+                builder.usedStyledSpacer ? "document-html-v1.5" : builder.usedNeutralPanel ? "document-html-v1.4" :
                         builder.usedEmptySuperscript || MULTIWORD_LABEL.matcher(content).find() ? "document-html-v1.3" :
                         builder.usedNoteGroup || builder.usedIndentedClause ? "document-html-v1.2" : policy);
     }
@@ -72,6 +72,11 @@ record DocumentHtmlText(String text, List<Block> blocks, String selector, String
         private final Element root;
         private boolean usedPanel;
         private boolean usedNeutralPanel;
+        private boolean usedStyledSpacer;
+        // A textless font declaration between paragraphs supplies no table or note semantics.
+        private static final java.util.regex.Pattern FONT_DECLARATIONS = java.util.regex.Pattern.compile(
+                "(?i)(?:\\s*(?:font-size\\s*:\\s*[0-9]{1,3}(?:\\.[0-9]{1,2})?pt"
+                        + "|font-family\\s*:\\s*[\\p{L}][\\p{L}\\p{M}0-9 -]{0,63})\\s*;)+\\s*");
         private boolean usedNoteGroup;
         private boolean usedIndentedClause;
         private boolean usedEmptySuperscript;
@@ -261,8 +266,16 @@ record DocumentHtmlText(String text, List<Block> blocks, String selector, String
                 if (!cell.ownText().isBlank() || cell.children().isEmpty()) throw unsupported();
                 var paragraphs = new ArrayList<String>();
                 for (var p : cell.children()) {
-                    if (p.is("span") && p.attributesSize() == 0 && p.childNodes().stream()
-                            .allMatch(node -> node instanceof TextNode text && text.getWholeText().isBlank())) continue;
+                    if (p.is("span") && p.childNodes().stream()
+                            .allMatch(node -> node instanceof TextNode text && text.getWholeText().isBlank())) {
+                        if (p.attributesSize() == 0) continue;
+                        String style = p.attr("style");
+                        if (p.attributesSize() == 1 && style.length() <= 256
+                                && FONT_DECLARATIONS.matcher(style).matches()) {
+                            usedStyledSpacer = true;
+                            continue;
+                        }
+                    }
                     if (p.is("div") && p.attributesSize() == 0) usedNeutralPanel = true;
                     else if (!p.is("p")) throw unsupported();
                     String value = inline(p);
