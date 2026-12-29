@@ -90,7 +90,8 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
     published_ui = sys.argv[1:] == ["--restored-stack"]
     final_trial = sys.argv[1:] in (["--published-consultation-check"], ["--published-consultation-live"],
                                     ["--published-consultation-replay"])
-    published_restore = final_trial or published_ui or sys.argv[1:] == ["--restored-published"]
+    expansion = sys.argv[1:] in (["--expansion-preview"], ["--expansion-register"])
+    published_restore = expansion or final_trial or published_ui or sys.argv[1:] == ["--restored-published"]
     rehearsal = published_restore or baseline_mode or audit_only or sys.argv[1:] == ["--restored-registration"]
     if rehearsal:
         sys.path.insert(0,str(ROOT/"scripts/local"))
@@ -274,6 +275,9 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
             if published_ui:
                 env["VERIFY_STACK_RESTART"] = "1"
             scenario = "com.financialhelper.retrieval.PublishedRestoreScenario"
+            if expansion:
+                env["EXPANSION_STAGE"] = sys.argv[1].split("-")[-1]
+                scenario = "com.financialhelper.retrieval.ExpansionRegistrationCheck"
             if final_trial:
                 live = sys.argv[1].endswith("-live")
                 evidence_dir = ROOT/"var/stack-verify-local"/("published-consultation-v1" if live else name)

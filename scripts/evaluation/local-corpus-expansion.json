@@ -1,0 +1,748 @@
+{
+  "asOfSeoul": "2026-12-29",
+  "baselinePublishedEditions": 8,
+  "baselineActiveChunks": 32,
+  "reviewBasis": "문서별 HTTP 응답과 텍스트용 제1유형 표시 기록은 관찰값이다. 제품 검토 해시, 발행기관, 사진·첨부 제외 후 독립적인 본문 의미, 현행 범위 및 후속 원문을 확인해 격리 등록 대상을 선별한다.",
+  "candidates": [
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148939672",
+      "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "title": "서민금융 종합플랫폼 '잇다', 휴면예금 지급 등 115만 명 혜택",
+      "provider": "금융위원회",
+      "published": "2025-02-17",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148954752",
+      "previewHold": "CONSULTATION_SENSITIVE_INPUT",
+      "title": "오픈뱅킹에도 안심차단서비스 도입…보이스피싱 막는다",
+      "provider": "금융위원회",
+      "published": "2025-11-14",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148882096",
+      "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "title": "흩어진 카드 포인트, 한번에 조회하고 현금으로도 받는다",
+      "provider": "금융위원회",
+      "published": "2021-01-05",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148932996",
+      "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "title": "‘여신거래 안심차단’ 서비스 본격 시행…“나도 모르는 대출? 실시간 차단한다”",
+      "provider": "금융위원회",
+      "published": "2024-08-23",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148924532",
+      "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "title": "주담대·전세대출 갈아타기, 온라인으로도 가능해진다",
+      "provider": "금융위원회",
+      "published": "2024-01-08",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148925358",
+      "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "title": "31일부터 모든 주택 전세대출 온라인서 갈아탄다",
+      "provider": "금융위원회",
+      "published": "2024-01-30",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148976084",
+      "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "title": "최근 3년 놓친 실손보험금, 내년부터 '실손24'서 확인·청구",
+      "provider": "금융위원회",
+      "published": "2026-11-19",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148934567",
+      "previewHold": "CONSULTATION_SENSITIVE_INPUT",
+      "title": "주거용 오피스텔·빌라 담보대출 ‘온라인 갈아타기 가능’",
+      "provider": "금융위원회",
+      "published": "2024-09-30",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148978733",
+      "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "title": "대부업권, 새도약기금 참여 확대…연체채권 1조 매각 의사 표명",
+      "provider": "금융위원회",
+      "published": "2026-12-24",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148966534",
+      "previewHold": "CONSULTATION_SENSITIVE_INPUT",
+      "title": "청년미래적금 6월 22일 출시…7월 3일까지 가입 신청",
+      "provider": "금융위원회",
+      "published": "2026-06-15",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148908850",
+      "previewHold": "SOURCE_URL_REVIEW_REQUIRED",
+      "directHttp": 302
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148944065",
+      "previewHold": "SOURCE_URL_REVIEW_REQUIRED",
+      "directHttp": 302
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148895182",
+      "previewHold": "SOURCE_URL_REVIEW_REQUIRED",
+      "directHttp": 302
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148895539",
+      "previewHold": "SOURCE_URL_REVIEW_REQUIRED",
+      "directHttp": 302
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148961599",
+      "previewHold": "SOURCE_URL_REVIEW_REQUIRED",
+      "directHttp": 302
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148954136",
+      "previewHold": "SOURCE_URL_REVIEW_REQUIRED",
+      "directHttp": 302
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148901831",
+      "previewHold": "SOURCE_URL_REVIEW_REQUIRED",
+      "directHttp": 302
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148971991",
+      "previewHold": "SOURCE_URL_REVIEW_REQUIRED",
+      "directHttp": 302
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148978205",
+      "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "title": "수도권 집 임대하고 비수도권 이주해도 주택연금 계속 받는다",
+      "provider": "국토교통부",
+      "published": "2026-12-17",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148929830",
+      "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "title": "보험 설계사 연락 차단하고 싶다면 ‘두낫콜’서 언제든 가능",
+      "provider": "금융위원회",
+      "published": "2024-06-03",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148911531",
+      "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "title": "“신용도 올라간 대출자에 ‘금리인하요구권’ 먼저 알려드립니다”",
+      "provider": "금융위원회",
+      "published": "2023-02-09",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156746020",
+      "title": "이젠 내가 번거롭게 직접 금리인하를 신청하지 않아도, 마이데이터 사업자를 통해 자동으로 비대면 금리인하를 신청해 대출금리를 인하 받을 수 있습니다. '26.2.26일, 마이데이터 기반 금리인하요구 서비스 시행",
+      "provider": "금융위원회",
+      "published": "2026-02-25",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "IllegalArgumentException",
+      "stage": "DocumentHtmlText.unsupported"
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156419900",
+      "title": "이제 ‘어카운트인포’ 에서도 휴면예금을 조회하고 지급을 신청할 수 있습니다!",
+      "provider": "금융위원회",
+      "published": "2020-11-09",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "IllegalArgumentException",
+      "stage": "DocumentHtmlText.unsupported"
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156639507",
+      "title": "[보도자료] 불법추심피해를 입은 가족(동거인 포함)&middot;지인(직장동료 등)도 무료 법률서비스를 이용할 수 있습니다.",
+      "provider": "금융위원회",
+      "published": "2024-07-04",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "IllegalArgumentException",
+      "stage": "DocumentHtmlText.unsupported"
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156728327",
+      "title": "쉽고 간편한 오픈뱅킹, 보이스피싱이 염려된다면&quot; 오픈뱅킹 안심차단서비스로 예방하세요 - 보이스피싱 피해 방지를 위한 &#xFF62;오픈뱅킹 안심차단서비스&#xFF63; 시행",
+      "provider": "금융위원회",
+      "published": "2025-11-14",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "IllegalArgumentException",
+      "stage": "DocumentHtmlText.unsupported"
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156633807",
+      "title": "[보도자료] 금융회사 등의 마케팅 연락을 보다 쉽고 편하게 차단할 수 있습니다. - 금융권 두낫콜 시스템 확대 개편",
+      "provider": "금융위원회",
+      "published": "2024-06-03",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "IllegalArgumentException",
+      "stage": "DocumentHtmlText.unsupported"
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156513679",
+      "title": "[보도자료] 상호금융업권의 금리인하요구권에 관한 세부사항을 규정한 &#xFF62;신용협동조합법 시행령&#xFF63; 개정안 국무회의 통과",
+      "provider": "금융위원회",
+      "published": "2022-06-28",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "IllegalArgumentException",
+      "stage": "DocumentHtmlText.unsupported"
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723710",
+      "title": "내년부터 상호금융권도 중도상환수수료가 인하됩니다!",
+      "provider": "금융위원회",
+      "published": "2025-10-22",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "IllegalArgumentException",
+      "stage": "DocumentHtmlText.unsupported"
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156646932",
+      "title": "[보도자료] 나도 모르게 실행된 대출 이제는 사전에 차단할 수 있습니다. - 보이스피싱 피해 방지를 위한 &#xFF62;여신거래 안심차단&#xFF63; 서비스 시행(8.23일)",
+      "provider": "금융위원회",
+      "published": "2024-08-23",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "IllegalArgumentException",
+      "stage": "DocumentHtmlText.unsupported"
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156440312",
+      "title": "①여러 카드사에 있는 카드포인트를 통합하여 현금화하는 서비스와 ②카드 자동이체 변경&middot;해지를 간편하게 하는 서비스를 통해 소비자의 편의성을 제고하겠습니다.",
+      "provider": "금융위원회",
+      "published": "2021-01-05",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "IllegalArgumentException",
+      "stage": "DocumentHtmlText.unsupported"
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723592",
+      "title": "깜빡 잊고 있던 숨은 금융자산,클릭 한번으로 18.4조원을 찾아가세요! - 全 금융권 공동, 「숨은 금융자산 찾아주기 캠페인(9.15~10.31)」 실시",
+      "provider": "금융위원회",
+      "published": "2025-09-15",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "IllegalArgumentException",
+      "stage": "DocumentHtmlText.unsupported"
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723362",
+      "title": "[보도자료] 마이데이터가 더 편리한 내 손안의 금융 비서로 거듭납니다 - &#xFF62;마이데이터 2.0&#xFF63; 서비스 개시",
+      "provider": "금융위원회",
+      "published": "2025-06-18",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "IllegalArgumentException",
+      "stage": "DocumentHtmlText.unsupported"
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156783656",
+      "title": "의료계&middot;플랫폼 협력으로 &quot;실손24&quot; 연계율 제고 나선다.",
+      "provider": "금융위원회",
+      "published": "2026-09-30",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "IllegalArgumentException",
+      "stage": "DocumentHtmlText.unsupported"
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156787075",
+      "title": "☎1375(일상치료)로, 빚의 고통은 덜고 희망의 빛은 더하겠습니다. - 금융위원회&middot;신용회복위원회, 채무상담 대표번호 ☎1375 개통식 개최 -",
+      "provider": "금융위원회",
+      "published": "2026-10-29",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "IllegalArgumentException",
+      "stage": "DocumentHtmlText.unsupported"
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156652894",
+      "title": "[보도자료] 오늘부터 실시간 시세 조회가 가능한주거용 오피스텔 및 빌라 담보대출도 온라인에서 간편하게 갈아탈 수 있습니다.",
+      "provider": "금융위원회",
+      "published": "2024-09-30",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "IllegalArgumentException",
+      "stage": "DocumentHtmlText.unsupported"
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156667367",
+      "title": "[보도참고] 보험사기 조사 및 피해구제 강화를 위한 보험사기방지업무 감독규정 및 시행세칙 제정",
+      "provider": "금융위원회",
+      "published": "2024-12-24",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "IllegalArgumentException",
+      "stage": "DocumentHtmlText.unsupported"
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148949284",
+      "title": "숨은 금융자산이 18조?…'깜빡한 내 돈, 클릭 한 번으로 확인!'",
+      "provider": "금융위원회",
+      "published": "2025-09-15",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": false,
+      "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "stage": "ConsumerRegistrationCheck$Client.request"
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148947736",
+      "title": "내달 19일부터 알뜰폰 요금·소액결제도 채무조정 대상에 포함",
+      "provider": "금융위원회",
+      "published": "2025-08-18",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": false,
+      "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "stage": "ConsumerRegistrationCheck$Client.request"
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148960978",
+      "title": "18일부터 개인사업자도 스마트폰으로 대출 갈아타기 가능",
+      "provider": "금융위원회",
+      "published": "2026-03-17",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "CONSULTATION_SENSITIVE_INPUT",
+      "stage": "ConsumerRegistrationCheck$Client.request"
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148937291",
+      "title": "12억 초과 주택 보유 노령가구 위한 ‘민간 종신 주택연금’ 출시",
+      "provider": "금융위원회",
+      "published": "2024-12-11",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "reviewedBodySha256": "2922e6bea3a6c9c051927c328f3493164f9b6a97a4c19f29489111a635d9be86",
+      "excludedFigures": 2,
+      "editorialHold": "혁신금융서비스 지정 기사. 공적 주택연금과 별도이며 현재 민간 상품 가입 약관과 실제 접수 범위를 이 판본으로 확인할 수 없어 보류."
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148934615",
+      "title": "취약계층 소액채무 면제…햇살론뱅크 채무자 ‘최장 10년 분할상환’ 지원",
+      "provider": "금융위원회",
+      "published": "2024-10-02",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "CONSULTATION_SENSITIVE_INPUT",
+      "stage": "ConsumerRegistrationCheck$Client.request"
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148976996",
+      "title": "카드·캐피탈사도 '사잇돌대출'…연간 3500억 원 추가 공급",
+      "provider": "금융위원회",
+      "published": "2026-12-02",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "stage": "ConsumerRegistrationCheck$Client.request"
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148976774",
+      "title": "새도약기금, 15만 3000명 빚 2.3조 원 소각…첫 상환능력 심사",
+      "provider": "금융위원회",
+      "published": "2026-11-30",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "reviewedBodySha256": "b6f7b6214d4551d12f0304dfcf85648a73b6bbaa5c3cb963dcf3e4549a7b994b",
+      "excludedFigures": 1,
+      "editorialHold": "같은 판본에서 누적 소각 인원을 60만 6000명과 60만 5000명으로 다르게 기재. 본문 일부만 임의 교정하거나 제외하지 않고 보류."
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148973764",
+      "title": "취약 어르신 65만 명에 낙상사고 치료비·치매배상보험 무료 제공",
+      "provider": "금융위원회",
+      "published": "2026-10-19",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "CONSULTATION_SENSITIVE_INPUT",
+      "stage": "ConsumerRegistrationCheck$Client.request"
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148973086",
+      "title": "개인정보 유출 2차 피해 주의…'URL 클릭·선입금 요구는 사기'",
+      "published": "2026-10-06",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "stage": "ConsumerRegistrationCheck$Client.request"
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148977107",
+      "title": "청년 재무상담 지점 133→253곳 확대…군부대 찾아가는 상담도",
+      "provider": "금융위원회",
+      "published": "2026-12-03",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "stage": "ConsumerRegistrationCheck$Client.request"
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148922557",
+      "title": "숨은 금융자산 17조 9000억 원…확인하고 찾아가세요",
+      "provider": "금융위원회",
+      "published": "2023-11-13",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "CONSULTATION_SENSITIVE_INPUT",
+      "stage": "ConsumerRegistrationCheck$Client.request"
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148911129",
+      "title": "안 찾아간 금융자산 17조원…금융사 소비자보호기준 개선",
+      "provider": "금융위원회",
+      "published": "2023-01-31",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "reviewedBodySha256": "8b910d428e88fb6860f16359588406e45668bf39f58138d76ff393fdfda7fc24",
+      "excludedFigures": 1,
+      "editorialHold": "2023년 기준 개선 발표. 이후 휴면자산 관리·공시 방식이 추가됐다. 기사 속 과거 잔액과 일괄 환급 표현을 현재의 전 금융자산 환급 근거로 사용하기 어려워 보류."
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156739644",
+      "title": "불법추심이 완전히 중단될 때까지 국가가 피해자 곁에서 함께하겠습니다. - '26년도 채무자대리인 선임지원 사업 운영 방안 -",
+      "provider": "금융위원회",
+      "published": "2026-01-14",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "IllegalArgumentException",
+      "stage": "DocumentHtmlText.unsupported"
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156737139",
+      "title": "한 번의 신고로 불법추심 피해와 대포통장 등 불법추심 수단을 즉시 차단해 나가겠습니다. - 금융부문의 역할 강화를 통한 불법사금융 근절방안 발표 및 불법사금융 피해 예방을 위한 보도기준 협약식 개최",
+      "provider": "금융위원회",
+      "published": "2025-12-29",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "IllegalArgumentException",
+      "stage": "DocumentHtmlText.unsupported"
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156599250",
+      "title": "[보도자료] 찾아가지 않은 금융자산 “17.9조원”,간편하게 확인해보세요!",
+      "provider": "금융위원회",
+      "published": "2023-11-13",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "IllegalArgumentException",
+      "stage": "DocumentHtmlText.unsupported"
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156551584",
+      "title": "[보도자료] 소비자 안내를 강화하고 공시를 개선하는 등 금리인하요구제도의 실효성을 제고하겠습니다.",
+      "provider": "금융위원회",
+      "published": "2023-02-09",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "IllegalArgumentException",
+      "stage": "DocumentHtmlText.unsupported"
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723424",
+      "title": "[보도자료] '25.7.22일부터 반사회적 대부계약 무효화 등 불법사금융을 근절하고 소비자를 두텁게 보호하기 위한 제도개선 사항이 시행됩니다. - 「대부업법」 시행령 개정안 국무회의 의결",
+      "provider": "금융위원회",
+      "published": "2025-07-15",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "IllegalArgumentException",
+      "stage": "DocumentHtmlText.unsupported"
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156791710",
+      "title": "몰라서 못 찾은 퇴직연금, 아직 1,710억원이 남아 있습니다!",
+      "provider": "금융위원회",
+      "published": "2026-12-01",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "IllegalArgumentException",
+      "stage": "DocumentHtmlText.unsupported"
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156784414",
+      "title": "최근 금융권 개인정보 유출사고에 따른 보이스피싱&middot;스미싱 등 피해에 주의하세요.",
+      "provider": "금융위원회",
+      "published": "2026-10-06",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "IllegalArgumentException",
+      "stage": "DocumentHtmlText.unsupported"
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156646229",
+      "title": "[보도자료] 간편송금을 악용한 보이스피싱의 피해를 신속히 차단할 수 있게 되었습니다. - &#xFF62;통신사기피해환급법 시행령&#xFF63; 개정안 국무회의 통과",
+      "provider": "금융위원회",
+      "published": "2024-08-19",
+      "directHttp": 200,
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "IllegalArgumentException",
+      "stage": "DocumentHtmlText.unsupported"
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148967285",
+      "previewHold": "CONSULTATION_SENSITIVE_INPUT",
+      "stage": "ConsumerRegistrationCheck$Client.request",
+      "directHttp": 200,
+      "title": "취약차주 위한 중금리 생활안정대출 상품 출시…금리 5.9~15.27%",
+      "published": "2026-06-29",
+      "provider": "금융위원회",
+      "bodyLicenceLabelSeen": true
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148927921",
+      "reviewedBodySha256": "01a3a65f6c40d6edb75ddcf5ffafff2d4d4930570422ff58126797631a09f314",
+      "excludedFigures": 1,
+      "directHttp": 200,
+      "title": "‘용돈 관리 쉬워진다’…14세 이상 청소년도 마이데이터 이용 가능",
+      "published": "2024-04-05",
+      "provider": "금융위원회",
+      "bodyLicenceLabelSeen": true,
+      "editorialHold": "마이데이터 2.0 추진안. 기능별 시행 시점과 실제 이용 범위를 담은 판본 필요."
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148946162",
+      "previewHold": "CONSULTATION_SENSITIVE_INPUT",
+      "stage": "ConsumerRegistrationCheck$Client.request",
+      "directHttp": 200,
+      "title": "'소비쿠폰 스미싱 경보'…문자메시지 내 URL 절대 누르지 마세요!",
+      "published": "2025-07-17",
+      "provider": "금융위원회",
+      "bodyLicenceLabelSeen": true
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148942611",
+      "reviewedBodySha256": "a9b3e3c468d2e70145791c9ba84f0668a99393e0bb37967b25c18db99594300a",
+      "excludedFigures": 1,
+      "directHttp": 200,
+      "title": "9월부터 밀린 알뜰폰 통신비·휴대폰 소액결제도 채무조정 가능",
+      "published": "2025-04-30",
+      "provider": "금융위원회",
+      "bodyLicenceLabelSeen": true,
+      "editorialHold": "알뜰폰 사업자 등 협약대상 확대 입법예고. 실제 시행을 안내하는 2025-08-18 후속 자료는 제품 미리보기 보류."
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148948650",
+      "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "stage": "ConsumerRegistrationCheck$Client.request",
+      "directHttp": 200,
+      "title": "소상공인에 10조 원 공급…'금리경감 3종세트'로 연 2730억 원 절감",
+      "published": "2025-09-04",
+      "provider": "금융위원회",
+      "bodyLicenceLabelSeen": true
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148949499",
+      "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "stage": "ConsumerRegistrationCheck$Client.request",
+      "directHttp": 200,
+      "title": "금융이력 부족해도 신용평가 가능…혁신금융서비스 57건 지정",
+      "published": "2025-09-17",
+      "provider": "금융위원회",
+      "bodyLicenceLabelSeen": false
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148938089",
+      "reviewedBodySha256": "655186abc09161d4de05c9e782d9b452c48240a2f56ef4be34b907837a587f7c",
+      "excludedFigures": 1,
+      "directHttp": 200,
+      "title": "내년 예금보호 한도 1억 원으로 상향…새해 달라지는 금융제도",
+      "published": "2024-12-31",
+      "provider": "금융위원회",
+      "bodyLicenceLabelSeen": true,
+      "editorialHold": "2025년 다수 제도에 대한 사전 예고. 착오송금 세부 요건·예외와 개별 시행일을 충분히 담지 않아 보류."
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148957716",
+      "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "stage": "ConsumerRegistrationCheck$Client.request",
+      "directHttp": 200,
+      "title": "올해 금융소외자에 '3~6% 정책서민금융' 제공…포용적 금융 시작",
+      "published": "2026-01-08",
+      "provider": "금융위원회",
+      "bodyLicenceLabelSeen": true
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148936892",
+      "previewHold": "SOURCE_URL_REVIEW_REQUIRED",
+      "stage": "ConsumerRegistrationCheck$Client.request",
+      "directHttp": 302
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148963507",
+      "previewHold": "CONSULTATION_SENSITIVE_INPUT",
+      "stage": "ConsumerRegistrationCheck$Client.request",
+      "directHttp": 200,
+      "title": "'5부제' 참여 차량 보험료 연 2% 할인…1700만 대 차주 혜택",
+      "published": "2026-04-27",
+      "provider": "금융위원회",
+      "bodyLicenceLabelSeen": true
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148970363",
+      "previewHold": "CONSULTATION_SENSITIVE_INPUT",
+      "stage": "ConsumerRegistrationCheck$Client.request",
+      "directHttp": 200,
+      "title": "금융위, 남부 수해 피해 가계·중소기업에 긴급 금융지원",
+      "published": "2026-08-20",
+      "provider": "금융위원회",
+      "bodyLicenceLabelSeen": true
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148972958",
+      "directHttp": 200,
+      "title": "새도약기금, 취약계층 장기 연체채권 4차 소각…18.3만 명 대상",
+      "published": "2026-10-02",
+      "provider": "금융위원회",
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "CONSULTATION_SENSITIVE_INPUT",
+      "stage": "ConsumerRegistrationCheck$Client.request"
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148967101",
+      "directHttp": 200,
+      "title": "'새출발기금' 재산심사 강화…가상자산·비상장주식 등도 면밀히 확인",
+      "published": "2026-06-25",
+      "provider": "금융위원회",
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "CONSULTATION_SENSITIVE_INPUT",
+      "stage": "ConsumerRegistrationCheck$Client.request"
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148960086",
+      "directHttp": 200,
+      "title": "새출발기금 성실상환 인센티브 강화…조기상환시 5~10% 추가 감면",
+      "published": "2026-02-27",
+      "provider": "금융위원회",
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "CONSULTATION_SENSITIVE_INPUT",
+      "stage": "ConsumerRegistrationCheck$Client.request"
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148947821",
+      "directHttp": 200,
+      "title": "\"사망보험금을 생전에 활용\"…55세부터 연금처럼 수령한다",
+      "published": "2025-08-19",
+      "provider": "금융위원회",
+      "bodyLicenceLabelSeen": false,
+      "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "stage": "ConsumerRegistrationCheck$Client.request"
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148960036",
+      "directHttp": 200,
+      "title": "장기연체자 양산하는 금융권 '회수 극대화' 관행 개선",
+      "published": "2026-02-26",
+      "provider": "금융위원회",
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "stage": "ConsumerRegistrationCheck$Client.request"
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148967673",
+      "directHttp": 200,
+      "title": "맞춤형 재무상담 받고 청년미래적금 우대금리 0.2%p도 챙기고",
+      "published": "2026-07-06",
+      "provider": "금융위원회",
+      "bodyLicenceLabelSeen": true,
+      "reviewedBodySha256": "ed0e32c07000a9f0c4db8b2a760691db611ec6c67ea83050a3f5a862c95991b0",
+      "excludedFigures": 1,
+      "scope": "금융위원회 제공 정책브리핑 텍스트 공공누리 제1유형. 그림·캡션·첨부 제외, 기관·게시일·원문 링크 표시. 청년 재무상담의 대상·연령 예외와 신청 방법을 안내한다. 개인별 금리와 예약 가능 일정은 확정하지 않는다. 외부 AI에는 권리 재검사 후 필요한 발췌만 사용한다.",
+      "question": "나이 제한을 넘겼는데도 청년 재무상담을 받을 수 있는 경우가 있나요? 어디에서 어떻게 신청해요?",
+      "anchors": [
+        "만 19세에서 34세",
+        "청년도약계좌 또는 청년미래적금",
+        "본인인증을 거쳐 온라인 재무진단"
+      ],
+      "currentSources": [
+        "https://www.kinfa.or.kr/fill4young/discussion/disussionIntroduce.do",
+        "https://www.kinfa.or.kr/fill4young/introduce/serviceGuide.do",
+        "https://www.korea.kr/news/policyNewsView.do?newsId=148977107"
+      ]
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148973066",
+      "directHttp": 200,
+      "title": "7일부터 청년미래적금 2차 가입 신청…은행 앱으로 간편하게",
+      "published": "2026-10-06",
+      "provider": "금융위원회",
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "CONSULTATION_SENSITIVE_INPUT",
+      "stage": "ConsumerRegistrationCheck$Client.request"
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148928311",
+      "directHttp": 200,
+      "title": "보이스피싱 피해 막는다…‘금융거래 안심차단 서비스’ 도입",
+      "published": "2024-04-18",
+      "provider": "금융위원회",
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "CONSULTATION_SENSITIVE_INPUT",
+      "stage": "ConsumerRegistrationCheck$Client.request"
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148930474",
+      "directHttp": 200,
+      "title": "‘숨은보험금’ 찾기…누구나, 언제든 환급받으세요",
+      "published": "2024-06-20",
+      "provider": "금융위원회",
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "stage": "ConsumerRegistrationCheck$Client.request"
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148945175",
+      "directHttp": 200,
+      "title": "'내보험찾아줌'에서…\"숨은보험금 11조 2천억원 찾아가세요\"",
+      "published": "2025-06-30",
+      "provider": "금융위원회",
+      "bodyLicenceLabelSeen": false,
+      "previewHold": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "stage": "ConsumerRegistrationCheck$Client.request"
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156791464",
+      "directHttp": 200,
+      "title": "새도약기금, 채무자 상환능력 심사를 거쳐 장기연체채권 2.3조원(15.3만명) 소각",
+      "published": "2026-11-30",
+      "provider": "금융위원회",
+      "bodyLicenceLabelSeen": true,
+      "previewHold": "IllegalArgumentException",
+      "stage": "DocumentHtmlText.unsupported"
+    }
+  ]
+}

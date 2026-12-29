@@ -21,7 +21,7 @@ public class ConsumerRegistrationCheck {
     private static final Path FIXTURES = Path.of("scripts/evaluation");
     private static final String ADMIN = "source-review/managed-documents";
 
-    private record Client(URI base, String csrf, String cookie) {
+    record Client(URI base, String csrf, String cookie) {
         JsonNode request(String path, Map<String,Object> body, boolean admin) throws Exception {
             var builder = HttpRequest.newBuilder(base.resolve(path)).header("Cookie",admin ? cookie : "XSRF-TOKEN="+csrf);
             if (body != null) builder.header("X-XSRF-TOKEN",csrf).header("Content-Type","application/json")
