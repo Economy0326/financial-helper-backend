@@ -101,12 +101,33 @@ public class ManagedDocumentService {
         validateReason(reason);
     }
 
-    public UUID register(String url, boolean rightsConfirmed, String basisUrl, String reason, OfficialDocumentAttachments.Selection attachment) {
-        return register(url, rightsConfirmed, basisUrl, reason, attachment, null);
+    void checkNewPolicyUrl(String canonicalUrl) {
+        if (Boolean.TRUE.equals(db.queryForObject("""
+                select exists(select from managed_official_document m join source_registry r on r.id=m.registry_id
+                    where r.canonical_url=? and (not r.enabled or exists(select from source_document d where d.source_registry_id=r.id)))
+                """, Boolean.class, canonicalUrl))) throw problem("DOCUMENT_ALREADY_MANAGED");
     }
 
-    UUID register(String url, boolean rightsConfirmed, String basisUrl, String reason,
-                  OfficialDocumentAttachments.Selection attachment, String reviewedBodySha256) {
+    void checkPreviewDuplicate(PolicyNewsReview.Preview preview) {
+        registration.checkHtmlDuplicate(null, "korea.kr", preview.title(), preview.published(), SourceHashing.sha256(preview.text()));
+    }
+
+    public UUID register(String url, boolean rightsConfirmed, String basisUrl, String reason, OfficialDocumentAttachments.Selection attachment) {
+        return register(url, rightsConfirmed, basisUrl, reason, attachment, null, null);
+    }
+
+    UUID registerReviewed(String url, boolean confirmed, String reviewedBodySha256, String reviewedEditionSha256) {
+        access();
+        if (!KoreaPolicyNews.allowed(java.net.URI.create(url))) throw problem("DOCUMENT_BOARD_URL_REQUIRED");
+        if (reviewedEditionSha256 == null || !reviewedEditionSha256.matches("[0-9a-f]{64}")
+                || reviewedBodySha256 == null || !reviewedBodySha256.matches("[0-9a-f]{64}"))
+            throw problem("SOURCE_TEXT_REVIEW_REQUIRED");
+        checkNewPolicyUrl(url);
+        return register(url, confirmed, url, KoreaPolicyNews.TEXT_BASIS, null, reviewedBodySha256, reviewedEditionSha256);
+    }
+
+    private UUID register(String url, boolean rightsConfirmed, String basisUrl, String reason,
+                  OfficialDocumentAttachments.Selection attachment, String reviewedBodySha256, String reviewedEditionSha256) {
         checkRights(rightsConfirmed,basisUrl,reason);
         var pending=tx.execute(t -> {
             java.net.URI submitted;
@@ -135,7 +156,7 @@ public class ManagedDocumentService {
                 throw problem("DOCUMENT_ALREADY_MANAGED");
             return row;
         });
-        var permission=new DocumentChunkRegistrationService.Permission(basisUrl,reason,true,true,true,reviewedBodySha256);
+        var permission=new DocumentChunkRegistrationService.Permission(basisUrl,reason,true,true,true,reviewedBodySha256,reviewedEditionSha256);
         collect(pending.id(),pending.revision(),permission,Collection.REGISTER,attachment);
         return pending.id();
     }

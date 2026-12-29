@@ -19,6 +19,11 @@ final class KoreaPolicyNews {
                 && "/briefing/pressReleaseView.do".equals(uri.getRawPath());
     }
 
+    static final String TEXT_BASIS = "공식 판본 본문 텍스트의 공공누리 제1유형(출처표시). 사진·첨부 제외.";
+    static String editionFingerprint(String body, String title, java.time.LocalDate date) {
+        return SourceHashing.sha256(body + "\n" + date + "\n" + title.strip());
+    }
+
     static final String ISSUER = "금융위원회";
 
     static DocumentHtmlText reviewedText(Document doc, URI fetched) {
@@ -44,6 +49,7 @@ final class KoreaPolicyNews {
                 || !"이 자료는 텍스트에 한하여 공공누리 제1유형(출처표시)의 조건에 따라 이용할 수 있습니다."
                     .equals(license.first().select("span").text()))
             throw reviewRequired();
+        if (reviewedBody != null && !bodyFingerprint(root, fetched).equals(reviewedBody)) throw reviewRequired();
         if (press) {
             var notes = root.select("p.remark_briefing");
             if (notes.size() != 1 || !notes.text().equals("“이 자료는 " + ISSUER + "의 보도자료를 전재하여 제공함을 알려드립니다.”"))
@@ -80,7 +86,6 @@ final class KoreaPolicyNews {
 
     private static void removeReviewedFigures(org.jsoup.nodes.Element root, URI uri, String reviewedBody) {
         var wrappers = root.children().stream().filter(e -> e.is("div.imageWrap")).toList();
-        if (reviewedBody != null && !bodyFingerprint(root, uri).equals(reviewedBody)) throw reviewRequired();
         if (wrappers.isEmpty()) return;
         if (reviewedBody == null) throw reviewRequired();
         for (var wrap : wrappers) {

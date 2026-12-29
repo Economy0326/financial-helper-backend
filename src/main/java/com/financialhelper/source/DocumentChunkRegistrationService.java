@@ -46,7 +46,10 @@ public class DocumentChunkRegistrationService {
     }
 
     public record Permission(String basisUrl, String reason, boolean storageAndExtractionApproved,
-                             boolean privacyReviewed, boolean thirdPartyReviewed, String reviewedBodySha256) {
+                             boolean privacyReviewed, boolean thirdPartyReviewed, String reviewedBodySha256, String reviewedEditionSha256) {
+        public Permission(String basisUrl, String reason, boolean approved, boolean privacy, boolean thirdParty, String body) {
+            this(basisUrl, reason, approved, privacy, thirdParty, body, null);
+        }
         public Permission(String basisUrl, String reason, boolean approved, boolean privacy, boolean thirdParty) {
             this(basisUrl, reason, approved, privacy, thirdParty, null);
         }
@@ -111,6 +114,9 @@ public class DocumentChunkRegistrationService {
                     scope = permission.reviewedBodySha256() == null ? priorScope : permission.reviewedBodySha256();
                 }
                 String reviewedBody = permission.reviewedBodySha256() == null ? scope : permission.reviewedBodySha256();
+                if (permission.reviewedEditionSha256() != null && (reviewedBody == null ||
+                        !KoreaPolicyNews.editionFingerprint(reviewedBody, title, input.publishedAt()).equals(permission.reviewedEditionSha256())))
+                    throw conflict("SOURCE_DOCUMENT_VERSION_CHANGED");
                 article=KoreaPolicyNews.reviewedText(dom,uri,reviewedBody);
             } else article = pdf==null ? DocumentHtmlText.extract(input.html()) : OfficialDocumentAttachments.blocks(pdf.text());
         }
@@ -146,16 +152,7 @@ public class DocumentChunkRegistrationService {
             if (!same && pdf==null) {
                 // Serialize the cross-site duplicate check with the insertion, after tokenization.
                 jdbc.query("select pg_advisory_xact_lock(hashtextextended('managed HTML editions',0))", rs -> {});
-                String titleKey=editionTitle(title);
-                var matches=jdbc.query("""
-                        select d.title,d.content_sha256 from source_document d
-                        join source_text_registration t on t.source_document_id=d.id
-                        where d.status='ACTIVE' and d.source_registry_id<>? and t.extraction_version=?
-                        and (d.content_sha256=? or (d.official_domain<>? and d.published_at=?))
-                        """,(rs,n)->hash.equals(rs.getString(2)) || titleKey.equals(editionTitle(rs.getString(1))),
-                        source.sourceRegistryId(),DocumentHtmlText.VERSION,hash,source.officialDomain(),input.publishedAt());
-                if (matches.contains(true))
-                    throw conflict("DOCUMENT_SYNDICATED_DUPLICATE");
+                checkHtmlDuplicate(source.sourceRegistryId(), source.officialDomain(), title, input.publishedAt(), hash);
             }
             if (pdf!=null) {
                 String identity=pdf.selection().sha256();
@@ -194,6 +191,19 @@ public class DocumentChunkRegistrationService {
                 select exists(select from source_text_registration where source_document_id=?
                 and attachment_url is not distinct from ? and attachment_sha256 is not distinct from ?)
                 """,Boolean.class,previous.getId(),pdf==null?null:pdf.selection().url(),pdf==null?null:pdf.selection().sha256()));
+    }
+
+    void checkHtmlDuplicate(UUID registryId, String domain, String title, java.time.LocalDate published, String hash) {
+        String titleKey=editionTitle(title);
+        var matches=jdbc.query("""
+                select d.title,d.content_sha256 from source_document d
+                join source_text_registration t on t.source_document_id=d.id
+                where d.status='ACTIVE' and d.source_registry_id is distinct from ? and t.extraction_version=?
+                and (d.content_sha256=? or (d.official_domain<>? and d.published_at=?))
+                """,(rs,n)->hash.equals(rs.getString(2)) || titleKey.equals(editionTitle(rs.getString(1))),
+                registryId,DocumentHtmlText.VERSION,hash,domain,published);
+        if (matches.contains(true))
+            throw conflict("DOCUMENT_SYNDICATED_DUPLICATE");
     }
 
     private static String editionTitle(String title) {

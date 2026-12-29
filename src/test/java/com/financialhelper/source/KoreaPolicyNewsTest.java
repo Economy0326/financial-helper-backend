@@ -31,6 +31,44 @@ class KoreaPolicyNewsTest {
             assertThatThrownBy(() -> KoreaPolicyNews.reviewedText(Jsoup.parse(changed), MOBILE))
                     .isInstanceOfAny(IllegalArgumentException.class,SourceIngestionException.class);
     }
+    static String previewPage() {
+        return PAGE.replace("<link rel=canonical", "<meta property='og:title' content='검증용 제목'><link rel=canonical")
+                .replace("<div class=info>", "<div class=info>2026.06.01 ")
+                .replace("원문 문단의 조건과 예외를 포함한 충분한 길이의 설명입니다.", "조건과 예외를 원문에서 확인합니다. ".repeat(12));
+    }
+
+    @Test void previewDerivesItsRightsAndMetadataFromTheFetchedEdition() {
+        var domains = org.mockito.Mockito.mock(OfficialSourceDomainRepository.class);
+        org.mockito.Mockito.when(domains.existsByDomainAndEnabledTrue("korea.kr")).thenReturn(true);
+        String content = previewPage();
+        var html = new java.util.concurrent.atomic.AtomicReference<>(content);
+        var review = new PolicyNewsReview(source -> new SourceIngestionData.Fetched(MOBILE.toString(),
+                "text/html", null, null, html.get().getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                java.time.OffsetDateTime.now(), 200), new SourceUrlPolicy(), domains, new HtmlSourceDocumentParser());
+        var preview = review.preview(MOBILE + "&utm_source=chatgpt.com");
+        assertThat(preview.title()).isEqualTo("검증용 제목");
+        assertThat(preview.published()).isEqualTo(java.time.LocalDate.of(2026,6,1));
+        assertThat(preview.organization()).isEqualTo(KoreaPolicyNews.ISSUER);
+        assertThat(preview.basisUrl()).isEqualTo(MOBILE.toString());
+        assertThat(preview.reason()).contains("제1유형");
+        html.set(content.replace("제1유형", "제2유형"));
+        assertThatThrownBy(() -> review.preview(MOBILE.toString())).isInstanceOf(SourceIngestionException.class);
+        html.set(content.replace("2026.06.01", "2026.06.02"));
+        assertThat(review.preview(MOBILE.toString()).reviewedEditionSha256()).isNotEqualTo(preview.reviewedEditionSha256());
+    }
+
+    @Test void mobilePreviewIsBoundToOriginalBodyAndMetadata() {
+        var dom = Jsoup.parse(PAGE);
+        var digest = KoreaPolicyNews.bodyFingerprint(dom.selectFirst(KoreaPolicyNews.BODY), MOBILE);
+        assertThat(KoreaPolicyNews.reviewedText(dom, MOBILE, digest).text()).contains("조건과 예외");
+        assertThatThrownBy(() -> KoreaPolicyNews.reviewedText(Jsoup.parse(PAGE.replace("조건과", "수정된 조건과")), MOBILE, digest))
+                .isInstanceOf(SourceIngestionException.class);
+        var date = java.time.LocalDate.of(2026, 1, 1);
+        var edition = KoreaPolicyNews.editionFingerprint(digest, "제목", date);
+        assertThat(KoreaPolicyNews.editionFingerprint(digest, "변경된 제목", date)).isNotEqualTo(edition);
+        assertThat(KoreaPolicyNews.editionFingerprint(digest, "제목", date.plusDays(1))).isNotEqualTo(edition);
+    }
+
     @Test void desktopEditionRequiresMatchingReviewAndUnambiguousFigure() {
         var url=URI.create("https://www.korea.kr/news/policyNewsView.do?newsId=123456789");
         var figure="<div class=imageWrap><figure><span class=imageSpan><img src='/photo.jpg' alt='장면'></span>"

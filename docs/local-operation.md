@@ -183,3 +183,9 @@ Linux 엔진에서 컨테이너 10개가 모두 정지 상태였다. 이번 조�
 | 범위 밖 | `apr-product-engineer-assignment-{frontend,backend}:latest` 이미지와 `apr-product-engineer-assignment_dbdata`, `shopping-backend_pgdata`, `secondhand-platform_postgres_data`, `secondhand-platform_redis_data`는 다른 프로젝트다. `mariadb-data`, `mariadb_data`의 소유권은 미확인이다. |
 
 엔진 전체 빌드 캐시 10.66 GB 중 reclaimable 4.521 GB라는 표시는 금융도우미 전용 회수 가능량을 뜻하지 않는다. 이미지 레이어도 공유될 수 있다. 삭제 후 확보 공간은 실제 정리 시점에 전후 차이로 측정한다.
+
+## 공식문서 후보 조사와 등록
+
+‘공식문서’에서 제목 필터를 지우고 페이지별 목록을 복사한다. [일반 ChatGPT 조사 프롬프트](02_공식문서_유지보수_프롬프트.txt)에 붙여 넣으면 코드나 DB를 공유할 필요가 없다. 새 문서의 자동 확인은 금융위원회 제공 정책브리핑 본문을 지원한다. ‘문서 관리’에서 공식 URL을 입력하고 원문 및 본문 미리보기를 대조한다. 시행일·예외·그림 제외 범위·제3자 권리를 확인한 뒤 해당 판본의 게시 승인이 있을 때만 등록한다. 같은 URL에서 새 판본이 나오면 기존 문서 카드에서 갱신한다. 기존 문서의 권리 재심사와 첨부 재수집은 문서 카드에서 수행한다.
+
+이 양식 변경은 Backend와 Frontend를 함께 빌드한 버전에서 사용한다. 이전 업무 서버에서 확인한 11개 주소의 결과 및 제품이 지원하는 이용조건 범위는 [후보별 검토](../scripts/evaluation/local-corpus-expansion.md)에 있다.
