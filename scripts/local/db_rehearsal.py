@@ -12,6 +12,7 @@ import sys
 from datetime import datetime, timezone
 from urllib.parse import urlsplit
 import zlib
+import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATIONS = ROOT / "src/main/resources/db/migration"
@@ -126,6 +127,36 @@ def source_connection():
     return env, opts
 
 
+def artifact_files(directory):
+    if not directory.is_dir() or directory.resolve() != directory:
+        raise ValueError("Invalid index directory")
+    result = {}
+    for path in sorted(directory.rglob("*")):
+        if path.resolve() != path or not (path.is_dir() or path.is_file()):
+            raise ValueError("Unexpected linked or special index file")
+        if path.is_file():
+            result[path.relative_to(directory).as_posix()] = {"bytes": path.stat().st_size, "sha256": sha(path)}
+    return result
+
+
+def copy_snapshot_index(env, opts, snapshot, folder, generation):
+    if not generation:
+        return None
+    generation = str(uuid.UUID(generation))
+    live = ROOT / "var/retrieval-indexes" / generation
+    files = artifact_files(live)
+    manifest = json.loads(query(env, opts, "select manifest from document_search_pointer where singleton", snapshot))
+    members = query(env, opts, "select chunk_id from document_search_member where index_id='" + generation + "' order by chunk_id", snapshot).splitlines()
+    if (manifest != json.loads((live / "manifest.json").read_bytes()) or manifest["generationId"] != generation
+            or sorted(manifest["documentIds"]) != members or manifest["documentCount"] != len(members)):
+        raise ValueError("Snapshot and PLAID generation differ")
+    dest = folder / "indexes" / generation
+    shutil.copytree(live, dest)
+    if artifact_files(dest) != files or artifact_files(live) != files:
+        raise RuntimeError("Index files changed during copy")
+    return {"generation": generation, "members": len(members), "files": files}
+
+
 def backup():
     env, opts = source_connection()
     folder=BACKUPS/datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -152,9 +183,10 @@ def backup():
             sp.run(["pg_restore","--list",str(archive)],stdout=sp.DEVNULL,check=True)
             schema(env,opts,folder/"schema.sql",snapshot)
             write(folder/"inventory.json",inv)
+            index = copy_snapshot_index(env, opts, snapshot, folder, config["active"])
             write(folder/"receipt.json",{"utc":datetime.now(timezone.utc).isoformat(),"target":"127.0.0.1:5432/financial_helper",
                 "source":config,"bytes":archive.stat().st_size,"sha256":sha(archive),"schemaSha256":sha(folder/"schema.sql"),
-                "inventorySha256":sha(folder/"inventory.json"),"pending":pending})
+                "inventorySha256":sha(folder/"inventory.json"),"pending":pending,"index":index})
             print("Snapshot backup:",folder,archive.stat().st_size,sha(archive),flush=True)
         finally:
             session.stdin.write("rollback;\n\\q\n")
@@ -166,7 +198,7 @@ def protect(folder):
     sp.run(["icacls",str(folder),"/inheritance:r","/grant:r","*"+sid+":(OI)(CI)F","*S-1-5-18:(OI)(CI)F"],stdout=sp.DEVNULL,check=True)
 
 
-def verified_backup():
+def verified_backup(published=False):
     path=Path(os.environ["FH_VERIFIED_BACKUP"]).resolve(strict=True)
     if path.parent!=BACKUPS.resolve() or not re.fullmatch(r"\d{8}T\d{6}Z",path.name):
         raise ValueError("Expected a private backup run directory")
@@ -174,7 +206,14 @@ def verified_backup():
     for file,key in [("financial_helper.dump","sha256"),("schema.sql","schemaSha256"),("inventory.json","inventorySha256")]:
         if sha(path/file)!=receipt[key]:
             raise ValueError("Backup receipt mismatch")
-    if receipt["source"]["active"] is not None:
+    if published:
+        if not receipt["source"]["active"] or not receipt.get("index"):
+            raise ValueError("A published snapshot requires its active index archive")
+        generation = str(uuid.UUID(receipt["source"]["active"]))
+        index = receipt["index"]
+        if index["generation"] != generation or artifact_files(path / "indexes" / generation) != index["files"]:
+            raise ValueError("Archived generation differs from receipt")
+    elif receipt["source"]["active"] is not None:
         raise ValueError("A published business index needs a verified matching artifact before rehearsal")
     return path
 
@@ -195,7 +234,11 @@ def normalize_literal_arrays(sql):
     return re.sub(array,element_casts,sql)
 
 
-def restore_and_compare(saved,env,opts,name,cp,data,base,output,run):
+def normalized_ddl(path):
+    return normalize_literal_arrays(path.read_text(encoding="utf8"))
+
+
+def restore_snapshot(saved,env,opts,name,data,base,run):
     expect=json.loads((saved/"inventory.json").read_bytes())
     receipt=json.loads((saved/"receipt.json").read_bytes())
     config=receipt["source"]
@@ -213,9 +256,7 @@ def restore_and_compare(saved,env,opts,name,cp,data,base,output,run):
     run("pg_restore",*current,"--single-transaction","--exit-on-error",saved/"financial_helper.dump",capture_output=True)
     restored=inventory(env,current)
     schema(env,current,base/"restore.sql")
-    def ddl(path):
-        return normalize_literal_arrays(path.read_text(encoding="utf8"))
-    if ddl(saved/"schema.sql")!=ddl(base/"restore.sql"):
+    if normalized_ddl(saved/"schema.sql")!=normalized_ddl(base/"restore.sql"):
         raise RuntimeError("Restore definition differs outside literal array casts")
     for key in expect:
         if key=="columns":
@@ -231,6 +272,11 @@ def restore_and_compare(saved,env,opts,name,cp,data,base,output,run):
         if not equal:
             raise RuntimeError("Restore mismatch: "+key)
     print("VERIFIED restored schema, owners, ACL, history, sequences and complete row-set digests",flush=True)
+    return expect, receipt, config, current, identity
+
+
+def restore_and_compare(saved,env,opts,name,cp,data,base,output,run):
+    expect, receipt, config, current, identity = restore_snapshot(saved,env,opts,name,data,base,run)
     fresh="fh_doc_"+os.urandom(8).hex()
     run("createdb",*opts,*creation_options(saved),"--owner",config["owner"],fresh)
     # A fresh reference must always traverse V1..V83 even when B83 is packaged.
@@ -247,7 +293,7 @@ def restore_and_compare(saved,env,opts,name,cp,data,base,output,run):
             raise RuntimeError("Isolated Flyway migrate/validate failed for "+("fresh" if database==fresh else "restored")+" database")
     schema(env,current,base/"upgraded.sql")
     schema(env,opts+["-d",fresh],base/"fresh.sql")
-    if ddl(base/"upgraded.sql")!=ddl(base/"fresh.sql"):
+    if normalized_ddl(base/"upgraded.sql")!=normalized_ddl(base/"fresh.sql"):
         raise RuntimeError("Fresh/upgrade final schema differs")
     final=inventory(env,current)
     if checksums(final["history"]) or final["orphanReferences"]:
@@ -275,7 +321,7 @@ def restore_and_compare(saved,env,opts,name,cp,data,base,output,run):
             "postgres":config["version"],"extensions":config["extensions"],"locale":config["coll"],
             "sourceCounts":{t["name"]:t["n"] for t in expect["tables"]},"preUpgradeFK":len(expect["foreignKeys"]),
             "preUpgradeOrphans":expect["orphanReferences"],"pendingApplied":receipt["pending"],
-            "beforeSchemaIncludingACL":receipt["schemaSha256"],"freshNormalizedSchema":hashlib.sha256(ddl(base/"fresh.sql").encode()).hexdigest(),"restoredDDL":sha(base/"restore.sql"),"upgradedDDL":sha(base/"upgraded.sql"),"freshDDL":sha(base/"fresh.sql"),
+            "beforeSchemaIncludingACL":receipt["schemaSha256"],"freshNormalizedSchema":hashlib.sha256(normalized_ddl(base/"fresh.sql").encode()).hexdigest(),"restoredDDL":sha(base/"restore.sql"),"upgradedDDL":sha(base/"upgraded.sql"),"freshDDL":sha(base/"fresh.sql"),
             "fullRestoreEqual":True,"originalColumnsPreservedAfterUpgrade":True,"postUpgradeFK":len(final["foreignKeys"]),
             "postUpgradeOrphans":final["orphanReferences"],"sourceColumns":len(expect["columns"]),
             "sourceObjects":expect["catalog"],"sourceForeignKeys":expect["foreignKeys"],
@@ -340,8 +386,8 @@ def legacy_probe(env, opts, name, data, output):
 if __name__=="__main__":
     if not sys.argv[1:]:
         backup()
-    elif sys.argv[1:] == ["--compare-source"]:
-        path = verified_backup()
+    elif sys.argv[1:] in (["--compare-source"], ["--compare-published-source"]):
+        path = verified_backup(published=sys.argv[1] == "--compare-published-source")
         env, opts = source_connection()
         current = inventory(env, opts)
         if current != json.loads((path/"inventory.json").read_bytes()):
@@ -349,4 +395,4 @@ if __name__=="__main__":
         checksums(current["history"])
         print("Verified original catalog, migration history and table digests against private backup")
     else:
-        raise SystemExit("Use no arguments to back up, or --compare-source for read-only comparison")
+        raise SystemExit("Use no arguments to back up, or --compare-source / --compare-published-source for read-only comparison")

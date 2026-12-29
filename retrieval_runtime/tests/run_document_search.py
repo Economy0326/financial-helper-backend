@@ -87,12 +87,14 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
     responses_trial = diagnostic_trial or sys.argv[1:] in (["--responses-preflight"], ["--responses-followup"])
     audit_only = sys.argv[1:] == ["--restored-audit"]
     baseline_mode = sys.argv[1] if sys.argv[1:] in (["--baseline-export"], ["--baseline-check"]) else None
-    rehearsal = baseline_mode or audit_only or sys.argv[1:] == ["--restored-registration"]
+    published_ui = sys.argv[1:] == ["--restored-stack"]
+    published_restore = published_ui or sys.argv[1:] == ["--restored-published"]
+    rehearsal = published_restore or baseline_mode or audit_only or sys.argv[1:] == ["--restored-registration"]
     if rehearsal:
         sys.path.insert(0,str(ROOT/"scripts/local"))
         import db_rehearsal
         env["PGCLIENTENCODING"] = "UTF8"
-        saved = db_rehearsal.verified_backup()
+        saved = db_rehearsal.verified_backup(published=published_restore)
         db_rehearsal.protect(base)
     if responses_trial:
         live = diagnostic_trial or sys.argv[1:] == ["--responses-followup"]
@@ -251,7 +253,24 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
         fixtures=base/"fixtures"
         shutil.copytree(ROOT/"src/test/resources/document-chunks",fixtures/"document-chunks")
         cp=os.pathsep.join(map(str,[base/"BOOT-INF/classes",base/"BOOT-INF/lib/*",ROOT/"build/classes/java/test",fixtures]))
-        if rehearsal:
+        if published_restore:
+            db_rehearsal.restore_snapshot(saved, env, opts, name, data, base, run)
+            receipt = json.loads((saved/"receipt.json").read_bytes())
+            generation = str(uuid.UUID(receipt["index"]["generation"]))
+            shutil.copytree(saved/"indexes"/generation, index/generation)
+            if db_rehearsal.artifact_files(index/generation) != receipt["index"]["files"]:
+                raise RuntimeError("Restored artifact files differ")
+            decisions = (ROOT/"scripts/evaluation/consumer-registration-readiness.md").read_text(encoding="utf8")
+            urls = re.findall(r"^\|\[[^\]]+\]\((https://[^)]+)\)[^\n]*?\|후보\|", decisions, re.M)
+            if len(set(urls)) != 8:
+                raise ValueError("Approved cohort mismatch")
+            (base/"published-urls.txt").write_text("\n".join(urls), encoding="utf8")
+            env["FRONTEND_ORIGIN"] = "http://127.0.0.1:" + str(port())
+            (base/"frontend-origin").write_text(env["FRONTEND_ORIGIN"], encoding="ascii")
+            if published_ui:
+                env["VERIFY_STACK_RESTART"] = "1"
+            scenario = "com.financialhelper.retrieval.PublishedRestoreScenario"
+        elif rehearsal:
             fresh = db_rehearsal.restore_and_compare(saved, env, opts, name, cp, data, base, output, run)
             if baseline_mode:
                 import baseline_check
@@ -363,6 +382,15 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
                         except psutil.NoSuchProcess:
                             pass
                 if time.monotonic()>deadline: raise TimeoutError("native search scenario")
+                if published_restore and (base/"simulate-loss").exists() and not (base/"loss-ready").exists():
+                    stop(runtime)
+                    (index/generation).rename(base/"held-isolated-artifact")
+                    runtime=launch(rtlog)
+                    (base/"loss-ready").touch()
+                if published_restore and (base/"restart-rebuilt").exists() and not (base/"rebuilt-ready").exists():
+                    stop(runtime)
+                    runtime=launch(rtlog)
+                    (base/"rebuilt-ready").touch()
                 if (base/"restart").exists() and not (base/"restarted").exists():
                     stop(runtime)
                     receipt=(base/"restart").read_text()
@@ -373,6 +401,26 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
                     runtime=launch(rtlog)
                     (base/"restarted").touch()
                 time.sleep(1)
+            if published_ui and java.returncode == 0:
+                stop(runtime)
+                run("pg_ctl", "-D", data, "-m", "fast", "-w", "stop", stdout=sp.DEVNULL)
+                started = False
+                run("pg_ctl", "-D", data, "-l", base/"pg.log", "-o", f"-h 127.0.0.1 -p {dbport}", "-w", "start", stdout=sp.DEVNULL)
+                started = True
+                runtime = launch(rtlog)
+                java = sp.Popen(java.args, env=env | {"VERIFY_PUBLISHED_RESTART":"1"}, stdout=jlog, stderr=jlog)
+                ready = time.monotonic() + 300
+                while not (base/"frontend-ready").exists() and java.poll() is None:
+                    if time.monotonic() > ready:
+                        raise TimeoutError("Restarted stack did not become ready")
+                    time.sleep(.5)
+                if (base/"frontend-ready").exists():
+                    from published_frontend import check_frontend
+                    check_frontend(base, ROOT.parent/"financial-helper-frontend")
+                    (base/"frontend-checked").touch()
+                elif java.returncode == 0:
+                    raise RuntimeError("Isolated backend exited before browser verification")
+                java.wait(timeout=90)
         if natural_search:
             (output/"peak-process-rss-bytes.json").write_text(json.dumps(peak))
         for line in (base/"java.log").read_text("utf-8",errors="replace").splitlines():
