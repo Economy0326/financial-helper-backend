@@ -40,7 +40,8 @@ public class ManagedDocumentScenario {
     private final DocumentIndexReadiness readiness;
     private final DocumentHybridSearch search;
     private static final AtomicInteger revision=new AtomicInteger();
-    private static boolean offline;
+    private static volatile boolean offline;
+    private static final boolean scheduledCheck = "1".equals(System.getenv("VERIFY_SCHEDULED_REFRESH"));
     private static final boolean registrationRace="1".equals(System.getenv("VERIFY_REGISTRATION_RACE"));
     private static final CountDownLatch fetching=new CountDownLatch(1), releaseFetch=new CountDownLatch(1);
     private static final String PDF_PAGE="https://www.fsc.go.kr/po040200/900001";
@@ -82,9 +83,9 @@ public class ManagedDocumentScenario {
                         }
                         if(offline) throw new SourceIngestionException("SOURCE_HTTP_ERROR","synthetic unavailable",503);
                         if(revision.get()>0) extra+="<p>확인된 판본 "+revision.get()+"의 합성 변경 안내입니다.</p>";
-                        if(attempt>=4) extra+="<p>새 판본에서 문서 안내가 변경되었습니다.</p>";
+                        if(attempt>=4 && !scheduledCheck) extra+="<p>새 판본에서 문서 안내가 변경되었습니다.</p>";
                         String html=new String(fixture,StandardCharsets.UTF_8).replace("</ol>","</ol>"+extra+
-                                (attempt==1 && !registrationRace?"<iframe></iframe>":""));
+                                (attempt==1 && !registrationRace && !scheduledCheck?"<iframe></iframe>":""));
                         return new SourceIngestionData.Fetched(source.canonicalUrl(),"text/html",null,null,html.getBytes(StandardCharsets.UTF_8),OffsetDateTime.now(),200);
                     }));
         }));
@@ -151,6 +152,10 @@ public class ManagedDocumentScenario {
         call(PATH,null,403);
         call(PATH,registration(URL),403);
         db.update("insert into source_reviewer_grant(account_id,granted_by) values (?,'synthetic')",account);
+        if (scheduledCheck) {
+            scheduledRefresh();
+            return;
+        }
         if(registrationRace) {
             checkConcurrentRegistration();
             return;
@@ -409,6 +414,52 @@ public class ManagedDocumentScenario {
                 && Set.of(updated.get("scopes").asString().split(",")).equals(Set.of("STORE","EXTRACT","REVIEW")),
                 "equal extracted text in changed PDF needs a new edition and fresh search, excerpt and external rights");
         System.out.println("VERIFIED changed PDF bytes, new immutable edition, independent rights and no duplicate HTML registration");
+    }
+
+    private void awaitScheduledCollect() throws InterruptedException {
+        int before = fetched.get();
+        db.update("update managed_official_document set last_attempt_day=null");
+        long until = System.nanoTime() + TimeUnit.MINUTES.toNanos(4);
+        while (fetched.get() == before || !Boolean.TRUE.equals(db.queryForObject(
+                "select operation is null and last_attempt_day=(now() at time zone 'Asia/Seoul')::date from managed_official_document",
+                Boolean.class))) {
+            check(System.nanoTime() < until, "automatic refresh deadline");
+            Thread.sleep(200);
+        }
+        System.out.println("VERIFIED scheduled collect committed at " + java.time.Instant.now());
+    }
+
+    private void scheduledRefresh() throws Exception {
+        String id = call(PATH, registration(CONFLICT_URLS.getFirst()), 200).asString();
+        String path = PATH + "/" + id + "/";
+        var standing = new HashMap<>(review(row(), "ALLOWED", List.of("STORE","EXTRACT","REVIEW","SEARCH","EXCERPT","EXTERNAL_AI")));
+        standing.put("futureVersions", true);
+        call(path+"rights",standing,204);
+        if (!row().get("searchable").asBoolean()) call(path+"publish",Map.of("revision",row().get("revision").asLong()),204);
+        var first = index();
+        var version = row().get("version").asInt();
+        awaitScheduledCollect();
+        check(first != null && first.equals(index()) && version == row().get("version").asInt(), "unchanged generation");
+        revision.incrementAndGet();
+        awaitScheduledCollect();
+        var changed = index();
+        check(!first.equals(changed) && row().get("version").asInt() == version+1
+                && readiness.check()==DocumentIndexReadiness.Status.READY, "scheduled publication");
+        offline = true;
+        for (int failures=1; failures<=3; failures++) {
+            awaitScheduledCollect();
+            check(db.queryForObject("select refresh_failures from managed_official_document",Integer.class)==failures, "retry count");
+        }
+        int count = fetched.get();
+        db.update("update managed_official_document set last_attempt_day=null");
+        Thread.sleep(6500);
+        check(count==fetched.get() && changed.equals(index()), "suspended retries");
+        offline=false;
+        call(PATH+"/"+id+"/disable",Map.of("revision",row().get("revision").asLong()),204);
+        db.update("update managed_official_document set last_attempt_day=null, refresh_failures=0");
+        Thread.sleep(6500);
+        check(fetched.get()==count && call("official-documents",null,200).get("documents").isEmpty(),"inactive excluded");
+        System.out.println("VERIFIED cron unchanged, new edition and generation, three failures, retry suspension and inactive exclusion");
     }
 
     private static final List<String> CONFLICT_URLS=List.of(

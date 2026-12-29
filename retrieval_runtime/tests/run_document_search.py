@@ -164,7 +164,9 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
     elif rehearsal or sys.argv[1:] == ["--registration-check"]:
         scenario = "com.financialhelper.retrieval.ConsumerRegistrationCheck"
         env["CONSUMER_EVALUATION_OUTPUT"] = str(output)
-    elif sys.argv[1:] in (["--managed-check"], ["--registration-race"]):
+    elif sys.argv[1:] in (["--managed-check"], ["--registration-race"], ["--scheduled-check"]):
+        if sys.argv[1:] == ["--scheduled-check"]:
+            env["VERIFY_SCHEDULED_REFRESH"] = "1"
         if sys.argv[1:] == ["--registration-race"]:
             env["VERIFY_REGISTRATION_RACE"] = "1"
         scenario = "com.financialhelper.retrieval.ManagedDocumentScenario"
@@ -329,6 +331,7 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
                    "--app.rag.endpoint=http://127.0.0.1:1","--app.rag.api-key=inert",
                   "--app.rag.model=gpt-5.4-mini-2026-03-17"] if paid_output or responses_trial else ["--app.rag.enabled=false"]),
                 *(["--app.managed-documents.check-cron=-"] if rehearsal else []),
+                *(["--app.managed-documents.check-cron=*/5 * * * * *"] if env.get("VERIFY_SCHEDULED_REFRESH") else []),
                 "--logging.level.root=WARN"],env=env | java_only,stdout=jlog,stderr=jlog)
             deadline=time.monotonic()+(7200 if rehearsal or sys.argv[1:] == ["--registration-check"] or consumer_preflight or paid_output or natural_search else 1200)
             showed_choices = False
