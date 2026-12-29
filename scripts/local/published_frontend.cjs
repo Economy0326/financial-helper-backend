@@ -4,7 +4,7 @@ const [driver, origin, api] = process.argv.slice(2);
 async function verify() {
   const browser = await require(driver).chromium.launch({
     executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe",
-    args: ["--disable-background-networking", "--no-proxy-server", "--host-resolver-rules=EXCLUDE 127.0.0.1, MAP * ~NOTFOUND"],
+    args: ["--disable-background-networking", "--no-proxy-server", "--host-resolver-rules=MAP localhost 127.0.0.1, EXCLUDE 127.0.0.1, MAP * ~NOTFOUND"],
   });
   try {
     const page = await browser.newPage({viewport: {width: 390, height: 844}});

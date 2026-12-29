@@ -1,0 +1,90 @@
+name: fh-v83-verify
+services:
+  db:
+    image: postgres:18.6
+    environment:
+      POSTGRES_USER: fh_verify
+      POSTGRES_DB: fh_verify_empty
+      POSTGRES_PASSWORD: ${FH_VERIFY_PASSWORD:?set an isolated password}
+    volumes:
+      - pg:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:15483:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "fh_verify", "-d", "fh_verify_empty"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  kure:
+    image: financial-helper-verify-kure:local
+    build:
+      context: .
+      dockerfile: retrieval_runtime/Dockerfile
+    environment:
+      KURE_DEVICE: cpu
+      KURE_MODEL_PATH: /model/snapshots/3431f86d399d666083890dbb882aced6708873bc
+      HF_HUB_OFFLINE: "1"
+      OMP_NUM_THREADS: "2"
+      RAYON_NUM_THREADS: "2"
+    volumes:
+      - indexes:/var/lib/kure/retrieval-indexes
+      - type: bind
+        source: ${FH_VERIFY_MODEL_DIR:?set the existing KURE model cache directory}
+        target: /model
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "python", "-c", "import json,sys,urllib.request; sys.exit(not json.load(urllib.request.urlopen('http://127.0.0.1:10000/v1/health',timeout=5))['dependenciesAvailable'])"]
+      start_period: 90s
+      interval: 10s
+      timeout: 6s
+      retries: 30
+  backend:
+    image: financial-helper-verify-backend:local
+    build: .
+    depends_on:
+      db: {condition: service_healthy}
+      kure: {condition: service_healthy}
+    ports:
+      - "127.0.0.1:18080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      DB_URL: jdbc:postgresql://db:5432/${FH_VERIFY_DB:-fh_verify_empty}
+      DB_USERNAME: fh_verify
+      DB_PASSWORD: ${FH_VERIFY_PASSWORD}
+      KURE_RUNTIME_ENABLED: "true"
+      KURE_RUNTIME_ENDPOINT: http://kure:10000
+      FRONTEND_ORIGIN: http://localhost:13000
+      RAG_ENABLED: "false"
+      LAW_OPEN_API_ENABLED: "false"
+      JAVA_OPTS: "-Dapp.managed-documents.check-cron=-"
+      ACCOUNT_COOKIE_NAME: fh_verify_account
+      KAKAO_LOGIN_ENABLED: "false"
+      NAVER_LOGIN_ENABLED: ${FH_VERIFY_NAVER:-false}
+      NAVER_CLIENT_ID: ${NAVER_CLIENT_ID:-}
+      NAVER_CLIENT_SECRET: ${NAVER_CLIENT_SECRET:-}
+      NAVER_REDIRECT_URI: http://localhost:18080/api/v1/auth/naver/callback
+      NAVER_FRONTEND_SUCCESS_URI: http://localhost:13000/account
+    healthcheck:
+      test: ["CMD-SHELL", "bash -ec 'exec 3<>/dev/tcp/127.0.0.1/8080; printf \"GET /health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n\" >&3; read -r s <&3; [[ $$s == *\" 200 \"* ]]'"]
+      interval: 8s
+      timeout: 5s
+      retries: 30
+  frontend:
+    image: financial-helper-verify-frontend:local
+    build:
+      context: ../financial-helper-frontend
+      args: {NEXT_PUBLIC_API_BASE_URL: "http://localhost:18080/api/v1"}
+    depends_on:
+      backend: {condition: service_healthy}
+    ports:
+      - "127.0.0.1:13000:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/official-documents').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 6s
+      retries: 20
+volumes:
+  pg:
+  indexes:
