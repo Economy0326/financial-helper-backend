@@ -48,6 +48,10 @@ public class PublishedRestoreScenario {
             var adminUrls = new HashSet<String>();
             for(var row:JSON.readTree(result.body()).path("items")) if(row.path("searchable").asBoolean()) adminUrls.add(row.path("url").asString());
             require(adminUrls.equals(expected), "admin cohort");
+            if ("1".equals(System.getenv("VERIFY_SCOPED_ADMIN_UI"))) {
+                ScopedDocumentReview.run(app, base, cookie, expected, original);
+                return;
+            }
             var csrf = CLIENT.send(HttpRequest.newBuilder(URI.create(base+"session")).GET().build(),HttpResponse.BodyHandlers.discarding())
                     .headers().firstValue("X-XSRF-TOKEN").orElseThrow();
             verify(base, csrf, expected, original, corpus, search, evidence);

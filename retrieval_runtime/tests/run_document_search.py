@@ -91,7 +91,8 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
     final_trial = sys.argv[1:] in (["--published-consultation-check"], ["--published-consultation-live"],
                                     ["--published-consultation-replay"])
     expansion = sys.argv[1:] in (["--expansion-preview"], ["--expansion-register"])
-    published_restore = expansion or final_trial or published_ui or sys.argv[1:] == ["--restored-published"]
+    scoped_review = sys.argv[1:] == ["--scoped-document-review"]
+    published_restore = scoped_review or expansion or final_trial or published_ui or sys.argv[1:] == ["--restored-published"]
     rehearsal = published_restore or baseline_mode or audit_only or sys.argv[1:] == ["--restored-registration"]
     if rehearsal:
         sys.path.insert(0,str(ROOT/"scripts/local"))
@@ -281,6 +282,9 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
             if published_ui:
                 env["VERIFY_STACK_RESTART"] = "1"
             scenario = "com.financialhelper.retrieval.PublishedRestoreScenario"
+            if scoped_review:
+                env["VERIFY_SCOPED_ADMIN_UI"] = "1"
+                env["VERIFY_PYTHON"] = sys.executable
             if expansion:
                 env["EXPANSION_STAGE"] = sys.argv[1].split("-")[-1]
                 scenario = "com.financialhelper.retrieval.ExpansionRegistrationCheck"
@@ -458,6 +462,8 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
                 if marker:
                     with ((evidence_dir if final_trial else output)/"diagnostic.jsonl").open("a",encoding="ascii") as receipt:
                         receipt.write(json.dumps(dict(zip(("stage","code","blocks","checked"),marker.groups())))+"\n")
+            if scoped_review and line.startswith(("UI stage:","UI HTTP ")):
+                print(line, flush=True)
             if line.startswith("VERIFIED") or (java.returncode and any(s in line for s in
                   ("Caused by:", "Exception in thread", "DocumentHybrid", "DocumentSearchCorpus","DocumentRag","AssertionError"))):
                 print(line.replace(password,"<redacted>")[:350],flush=True)

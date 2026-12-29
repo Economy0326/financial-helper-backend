@@ -243,6 +243,50 @@ class FinancialGuidanceTest {
         peer.calls(2);
     }
 
+    @Test void separateEditionsCanSupportDifferentPartsOfOneAnswer() throws Exception {
+        String proposal = "기본 한도는 500만 원입니다. 내년 도입을 추진합니다.";
+        var announcement = new DocumentHybridSearch.Passage(passage.chunkId(),passage.documentId(),1,0,
+                passage.url(),"합성 계획 발표","계획",0,proposal.length(),"planned-document","planned-body",proposal,proposal);
+        var planned = new DocumentRagEvidence.Evidence(new DocumentRagEvidence.ModelPassage("E1",1,
+                announcement.title(),1,java.time.LocalDate.of(2025,12,1),announcement.section(),
+                new DocumentRagEvidence.Span(0,proposal),List.of()),announcement,source.usageReview());
+        String schedule = "이 기준은 3월부터 신규 신청에 시행합니다.";
+        var second = new DocumentHybridSearch.Passage(UUID.randomUUID(),UUID.randomUUID(),1,0,
+                "https://example.invalid/effective","합성 시행 안내","신청",0,schedule.length(),
+                "second-document","second-body",schedule,schedule);
+        var effective = new DocumentRagEvidence.Evidence(new DocumentRagEvidence.ModelPassage("E2",2,
+                second.title(),1,java.time.LocalDate.of(2026,3,1),second.section(),
+                new DocumentRagEvidence.Span(0,schedule),List.of()),second,UUID.randomUUID());
+        var hits = new DocumentHybridSearch.Result(UUID.randomUUID(),List.of(),List.of(),List.of(announcement,second),0,0,0);
+        when(search.searchPublic(QUESTION)).thenReturn(hits);
+        when(reader.read(hits)).thenReturn(List.of(planned,effective));
+        when(reader.reference(planned)).thenReturn(basis);
+        when(reader.reference(effective)).thenReturn(new DocumentRagEvidence.Reference(second.chunkId(),"second",effective.usageReview()));
+        var draft = full("기본 한도는 신규 신청의 시행 범위 안에서 적용됩니다.");
+        ((ObjectNode)draft.at("/blocks/0")).withArray("citations").add(JSON.valueToTree(Map.of("id","E2","quote",schedule)));
+        peer.respond(input -> {
+            assertThat(input.at("/passages/0/published").asString()).isEqualTo("2025-12-01");
+            assertThat(input.at("/passages/1/published").asString()).isEqualTo("2026-03-01");
+            return input.has("draft") ? review("FULL",1) : draft;
+        });
+        var citations = initial().draft().guide().blocks().getFirst().path("citations");
+        assertThat(citations.valueStream().map(c->c.path("documentId").asString()).toList())
+                .containsExactly(passage.documentId().toString(),second.documentId().toString());
+        peer.calls(2);
+    }
+
+    @ParameterizedTest @ValueSource(strings={
+            "작년 예시 금액이므로 올해도 누구나 정확히 같은 금액을 받습니다.",
+            "계획을 발표했으므로 이미 모든 신청에 시행 중입니다.",
+            "다른 제도의 사고 접수 조건이 이 신청에도 적용됩니다."})
+    void exactQuoteCannotCorrectAMistakenSemanticApproval(String erroneousClaim) throws Exception {
+        var draft = full(erroneousClaim);
+        peer.respond(input -> input.has("draft") ? review("REJECT") : draft);
+        assertThatThrownBy(this::initial).isInstanceOf(IllegalArgumentException.class);
+        peer.respond(input -> input.has("draft") ? review("FULL",1) : draft);
+        assertThat(initial().draft().guide().blocks().getFirst().path("text").asString()).isEqualTo(erroneousClaim);
+    }
+
     @Test void changedRevisionBetweenGenerationAndReviewSuppressesNextCall() {
         when(catalog.current(List.of(basis))).thenReturn(true,false);
         peer.respond(input -> full("확인된 한도입니다."));

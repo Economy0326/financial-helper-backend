@@ -3,13 +3,15 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import time
 import urllib.request
 from urllib.parse import urlsplit
 import zipfile
 
 
-def check_frontend(base, frontend):
+def check_frontend(base, frontend, admin_review=False):
+    browser_input = sys.stdin.buffer.read() if admin_review else None
     api = (base / "backend-url").read_text().rstrip("/")
     origin = (base / "frontend-origin").read_text()
     for url in (origin, api):
@@ -27,8 +29,9 @@ def check_frontend(base, frontend):
         "APPDATA", "LOCALAPPDATA", "PROGRAMFILES", "HOMEDRIVE", "HOMEPATH", "PATHEXT", "NUMBER_OF_PROCESSORS"}}
     env.update(NEXT_PUBLIC_API_BASE_URL=api, NEXT_TELEMETRY_DISABLED="1")
     modules = work / "node_modules"
-    def run(args):
-        subprocess.run(args, cwd=work, env=env, timeout=300, check=True)
+    def run(args, data=None, timeout=300):
+        subprocess.run(args, cwd=work, env=env, timeout=timeout, check=True, input=data,
+                       stdin=subprocess.DEVNULL if data is None else None)
     run(["node", "-e", "require('fs').symlinkSync(process.argv[1], 'node_modules', 'junction')", str(frontend/"node_modules")])
     try:
         npm = shutil.which("npm.cmd")
@@ -53,10 +56,16 @@ def check_frontend(base, frontend):
                         time.sleep(.3)
                 else:
                     raise TimeoutError("Restored frontend startup")
-                run(["node", str(Path(__file__).with_name("published_frontend.cjs")), str(base/"driver/package"), origin, api])
+                script = "scoped_document_review.cjs" if admin_review else "published_frontend.cjs"
+                run(["node", str(Path(__file__).with_name(script)), str(base/"driver/package"), origin, api], browser_input,
+                    timeout=2100 if admin_review else 300)
             finally:
                 server.terminate()
     finally:
         # Remove the disposable Windows junction itself. Never traverse the dependency store.
         if modules.is_junction():
             modules.rmdir()
+
+
+if __name__ == "__main__" and os.environ.get("VERIFY_SCOPED_ADMIN_UI") == "1":
+    check_frontend(Path(os.environ["VERIFY_SYNC"]), Path(__file__).resolve().parents[3]/"financial-helper-frontend", True)
