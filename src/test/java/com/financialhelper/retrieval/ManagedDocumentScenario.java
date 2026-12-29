@@ -90,6 +90,28 @@ public class ManagedDocumentScenario {
                     }));
         }));
         try(var app=application.run(args)) {new ManagedDocumentScenario(app,fetched).run();}
+        if (scheduledCheck) {
+            // The first context ended with an abandoned collection lease. Only startup can
+            // fire during this check; the regular cron is scheduled in the distant future.
+            var restartArgs = Arrays.stream(args).filter(a -> !a.startsWith("--app.managed-documents.check-cron="))
+                    .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+            restartArgs.add("--app.managed-documents.check-cron=0 0 0 29 2 *");
+            int before = fetched.get();
+            try (var restarted = application.run(restartArgs.toArray(String[]::new))) {
+                var db = restarted.getBean(JdbcTemplate.class);
+                long until = System.nanoTime() + TimeUnit.MINUTES.toNanos(3);
+                while (!Boolean.TRUE.equals(db.queryForObject(
+                        "select operation is null and error_code is null from managed_official_document",Boolean.class))) {
+                    check(System.nanoTime() < until, "startup recovery deadline");
+                    Thread.sleep(250);
+                }
+                var service = restarted.getBean(ManagedDocumentService.class);
+                service.checkDaily();
+                service.catchUp();
+                check(fetched.get()==before+1,"one source check across restart and cron");
+                System.out.println("VERIFIED startup recovered expired lease once, regular tick did not repeat");
+            }
+        }
     }
 
     ManagedDocumentScenario(ApplicationContext app,AtomicInteger fetched) throws Exception {
@@ -136,7 +158,7 @@ public class ManagedDocumentScenario {
                 "privacyReviewed",true,"thirdPartyReviewed",true,"reason","합성 이용 범위 검토");
     }
     private void due() {
-        db.update("update managed_official_document set last_attempt_day=null");
+        db.update("update managed_official_document set last_attempt_day=current_date-7");
         management.checkDaily();
     }
     private String index() {
@@ -418,10 +440,10 @@ public class ManagedDocumentScenario {
 
     private void awaitScheduledCollect() throws InterruptedException {
         int before = fetched.get();
-        db.update("update managed_official_document set last_attempt_day=null");
+        db.update("update managed_official_document set last_attempt_day=current_date-7");
         long until = System.nanoTime() + TimeUnit.MINUTES.toNanos(4);
         while (fetched.get() == before || !Boolean.TRUE.equals(db.queryForObject(
-                "select operation is null and last_attempt_day=(now() at time zone 'Asia/Seoul')::date from managed_official_document",
+                "select operation is null and last_attempt_day=((now() at time zone 'Asia/Seoul') - interval '3 hours')::date from managed_official_document",
                 Boolean.class))) {
             check(System.nanoTime() < until, "automatic refresh deadline");
             Thread.sleep(200);
@@ -451,15 +473,20 @@ public class ManagedDocumentScenario {
             check(db.queryForObject("select refresh_failures from managed_official_document",Integer.class)==failures, "retry count");
         }
         int count = fetched.get();
-        db.update("update managed_official_document set last_attempt_day=null");
+        db.update("update managed_official_document set last_attempt_day=current_date-7");
         Thread.sleep(6500);
         check(count==fetched.get() && changed.equals(index()), "suspended retries");
         offline=false;
         call(PATH+"/"+id+"/disable",Map.of("revision",row().get("revision").asLong()),204);
-        db.update("update managed_official_document set last_attempt_day=null, refresh_failures=0");
+        db.update("update managed_official_document set last_attempt_day=current_date-7, refresh_failures=0");
         Thread.sleep(6500);
         check(fetched.get()==count && call("official-documents",null,200).get("documents").isEmpty(),"inactive excluded");
         System.out.println("VERIFIED cron unchanged, new edition and generation, three failures, retry suspension and inactive exclusion");
+        // Reconstruct an interrupted collection in the isolated fixture for a real context restart.
+        db.update("update source_registry set enabled=true where id=?::uuid",id);
+        db.update("update managed_official_document set operation='COLLECT',started_at=now()-interval '11 minutes',"
+                +"last_attempt_day=((now() at time zone 'Asia/Seoul')-interval '3 hours')::date where registry_id=?::uuid",id);
+
     }
 
     private static final List<String> CONFLICT_URLS=List.of(
@@ -499,7 +526,7 @@ public class ManagedDocumentScenario {
         int fetches=fetched.get();
         int oldVersion=managed(subject).get("version").asInt();
         revision.incrementAndGet();
-        db.update("update managed_official_document set last_attempt_day=null where registry_id=?",registry);
+        db.update("update managed_official_document set last_attempt_day=current_date-7 where registry_id=?",registry);
         db.execute("create sequence fixture_build_number");
         db.execute("""
                 create function fixture_build_gate() returns trigger language plpgsql as $$

@@ -2,6 +2,7 @@ package com.financialhelper.source;
 
 import com.financialhelper.common.error.ApiException;
 import com.financialhelper.retrieval.DocumentHybridSearch;
+import com.financialhelper.retrieval.KureRuntimeClient;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -30,10 +31,21 @@ public class ManagedDocumentService {
     private final TransactionTemplate tx;
     private final SourceChunkingProperties chunks;
     private final OfficialDocumentAttachments attachments;
+    private final KureRuntimeClient runtime;
+    private final String refreshCron;
+    private volatile boolean refreshPending;
+
+    // The Seoul service day changes at 03:00, including for a manual check before dawn.
+    private static final String SERVICE_DAY =
+            "((statement_timestamp() at time zone 'Asia/Seoul') - interval '3 hours')::date";
 
     ManagedDocumentService(JdbcTemplate db, TextOnlySourceRegistrationService fetcher,
             DocumentChunkRegistrationService registration, DocumentUsageReviewService rights,
-            DocumentHybridSearch search, PlatformTransactionManager manager, SourceChunkingProperties chunks, OfficialDocumentAttachments attachments) {
+            DocumentHybridSearch search, PlatformTransactionManager manager, SourceChunkingProperties chunks, OfficialDocumentAttachments attachments,
+            KureRuntimeClient runtime,
+            @org.springframework.beans.factory.annotation.Value("${app.managed-documents.check-cron:0 0 3 * * *}") String refreshCron) {
+        this.runtime = runtime;
+        this.refreshCron = refreshCron;
         this.attachments=attachments;
         this.db=db; this.fetcher=fetcher; this.registration=registration; this.rights=rights;
         this.search=search; this.tx=new TransactionTemplate(manager); this.chunks=chunks;
@@ -140,11 +152,12 @@ public class ManagedDocumentService {
             if (row.operation()!=null) throw problem("DOCUMENT_BUSY");
             int claimed=db.update("""
                     update managed_official_document set revision=revision+1,operation=?,started_at=clock_timestamp(),
-                    last_attempt_day=case when ?='COLLECT' then (clock_timestamp() at time zone 'Asia/Seoul')::date else last_attempt_day end,
+                    last_attempt_day=case when ?='COLLECT' then %s else last_attempt_day end,
                     error_code=null
                     where registry_id=? and (not ? or (not reactivating and refresh_failures<3
-                    and last_attempt_day is distinct from (clock_timestamp() at time zone 'Asia/Seoul')::date))
-                    """,operation,operation,id,scheduled);
+                    and (last_attempt_day is distinct from %s or
+                         (operation='COLLECT' and started_at<=clock_timestamp()-interval '10 minutes'))))
+                    """.formatted(SERVICE_DAY,SERVICE_DAY),operation,operation,id,scheduled);
             if (claimed!=1) throw problem("DOCUMENT_BUSY");
             return row;
         });
@@ -178,20 +191,40 @@ public class ManagedDocumentService {
         if (reason==null || reason.isBlank() || reason.length()>1000) throw problem("SOURCE_USAGE_DECISION_INVALID");
     }
 
+    @org.springframework.context.event.EventListener(org.springframework.boot.context.event.ApplicationReadyEvent.class)
+    public void requestStartupRefresh() {
+        refreshPending = true;
+    }
+
+    @org.springframework.scheduling.annotation.Scheduled(fixedDelay=60000,initialDelay=1000)
+    public void catchUp() {
+        if (refreshPending && !"-".equals(refreshCron)) checkDaily();
+    }
+
     @org.springframework.scheduling.annotation.Scheduled(cron="${app.managed-documents.check-cron:0 0 3 * * *}",zone="Asia/Seoul")
     public void checkDaily() {
+        refreshPending = true;
         var due=rows("""
                  where r.enabled and not m.reactivating and d.id is not null and u.decision='ALLOWED'
-                 and m.refresh_failures<3 and m.last_attempt_day is distinct from (clock_timestamp() at time zone 'Asia/Seoul')::date
-                 and (m.operation is null or m.started_at<=clock_timestamp()-interval '10 minutes')
+                 and m.refresh_failures<3 and (
+                     coalesce(m.last_attempt_day, ((d.last_checked_at at time zone 'Asia/Seoul') - interval '3 hours')::date)
+                         is distinct from %s or m.operation='COLLECT')
                  order by r.id
-                """);
+                """.formatted(SERVICE_DAY));
+        if (!due.isEmpty() && !runtime.metadata().dependenciesAvailable()) return;
+        boolean busy = false;
         for (var row:due) {
+            if (row.operation()!=null) {
+                busy = true;
+                continue;
+            }
             try { collect(row.id(),row.revision(),null,Collection.SCHEDULED,null); }
             catch (RuntimeException failure) {
+                busy = true; // Re-read the lease next tick if a competing operation won before the claim.
                 org.slf4j.LoggerFactory.getLogger(getClass()).warn("Managed document refresh deferred for {}",row.id());
             }
         }
+        refreshPending = busy;
     }
 
     private UUID approver(UUID review) {

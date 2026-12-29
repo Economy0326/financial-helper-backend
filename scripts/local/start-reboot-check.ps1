@@ -1,5 +1,6 @@
 [CmdletBinding()]
-param([Parameter(Mandatory)][ValidateSet('Kure','Backend','Frontend')][string]$Service)
+param([Parameter(Mandatory)][ValidateSet('Kure','Backend','Frontend')][string]$Service,
+      [switch]$EnableDocumentRefresh)
 
 $ErrorActionPreference = 'Stop'
 $backend = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
@@ -31,7 +32,9 @@ try {
             $env:FRONTEND_ORIGIN = 'http://localhost:3000'
             $env:RAG_ENABLED = 'false'
             $env:LAW_OPEN_API_ENABLED = 'false'
-            & java.exe -jar $jar[0].FullName --spring.profiles.active=local --server.address=127.0.0.1 --server.port=8080 --spring.flyway.enabled=false --spring.jpa.hibernate.ddl-auto=validate --app.managed-documents.check-cron=-
+            $refreshOptions = @()
+            if (!$EnableDocumentRefresh) { $refreshOptions += '--app.managed-documents.check-cron=-' }
+            & java.exe -jar $jar[0].FullName --spring.profiles.active=local --server.address=127.0.0.1 --server.port=8080 --spring.flyway.enabled=false --spring.jpa.hibernate.ddl-auto=validate @refreshOptions
         }
         'Frontend' {
             Set-Location (Join-Path $backend '../financial-helper-frontend')
