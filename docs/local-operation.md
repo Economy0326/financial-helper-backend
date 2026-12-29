@@ -1,6 +1,6 @@
 # 금융도우미 로컬 실행과 점검
 
-직접 재부팅 절차는 Windows 기본 PowerShell 5.1에서 예행 실행했다. Docker 절차는 PowerShell 7.6에서 확인했다. Backend와 Frontend 저장소를 같은 상위 폴더에 둔다. 업무 서비스는 PostgreSQL 5432, KURE 8091, Backend 8080, Frontend 3000을 사용한다. Docker 검증용 포트는 각각 15483, 내부 전용, 18080, 13000이다.
+Windows 기본 PowerShell 5.1로 예행한 뒤, 사용자가 실제 PC 재부팅 후 아래 네이티브 절차로 직접 업무 서비스를 복구했다. Docker 절차는 PowerShell 7.6에서 확인했다. Backend와 Frontend 저장소를 같은 상위 폴더에 둔다. 업무 서비스는 PostgreSQL 5432, KURE 8091, Backend 8080, Frontend 3000을 사용한다. Docker 검증용 포트는 각각 15483, 내부 전용, 18080, 13000이다.
 
 ## 준비
 
@@ -15,7 +15,7 @@
 
 이 PC의 업무 DB는 Windows PostgreSQL 서비스에 있다. 이번 복구 시험에는 Windows PowerShell 창 세 개만 사용한다. Docker Desktop은 꺼 두어도 된다. 모든 명령은 기존 게시본과 로컬 모델을 사용한다.
 
-**재부팅 전**에는 진행 중인 관리자 작업을 마치고 격리 Compose를 정지한다. 직접 시작한 네이티브 서버는 Frontend → Backend → KURE 순서로 각 창에서 Ctrl+C를 눌러 끝낸다. Windows 서비스 `postgresql-x64-18`은 자동 시작이다. Windows의 정상적인 ‘다시 시작’을 사용한다. 이번 점검에서 미리 종료한 서버는 다시 종료할 필요가 없다.
+**재부팅 전**에는 진행 중인 관리자 작업을 마치고 격리 Compose를 정지한다. 직접 시작한 네이티브 서버는 Frontend → Backend → KURE 순서로 각 창에서 Ctrl+C를 눌러 끝낸다. Windows 서비스 `postgresql-x64-18`은 자동 시작이다. Windows의 정상적인 ‘다시 시작’을 사용한다. 이미 종료된 서버는 그대로 둔다.
 
 **재부팅 후 첫 번째 창 — PostgreSQL 확인과 KURE 실행**
 
@@ -84,6 +84,21 @@ docker @stack up -d --no-build --wait
 
 브라우저 주소는 [격리 공식문서](http://localhost:13000/official-documents)다. 빈 DB의 B83 설치만으로 게시 문서가 생기지는 않는다. 기존 검증 DB를 다시 쓰려면 같은 프로젝트·볼륨·DB명과 해당 활성 세대가 든 인덱스 볼륨을 사용한다. `down -v`나 전역 prune은 사용하지 않는다.
 
+### Docker Desktop에서 한 명령으로 시작하기
+
+Docker Desktop의 Linux 엔진이 준비되고 이 PC의 검증용 이미지·모델 캐시·복원 볼륨·비공개 env 파일이 있으면 Backend 루트에서 아래 한 줄로 기존 네 서비스를 시작한다. 첫 설치 및 업무 데이터 이전은 별도 작업이다.
+
+```powershell
+docker --context desktop-linux compose --env-file var/stack-verify-local/verify.env -f compose.verify.yaml up -d --no-build --wait
+```
+
+**업무 환경 선택안.** 지금은 네이티브를 업무 원본으로, 위 Compose를 격리 실행용으로 유지한다. 최종 정리에서 기존 서비스 정의·의존성·헬스체크를 재사용한다. 사용자가 Docker를 일상 업무 환경으로 선택할 때만 다음 순서로 전환을 승인받는다.
+
+1. 네이티브 쓰기와 갱신을 중지하고 진행 중인 작업이 없는지 확인한다. 같은 기준점의 PostgreSQL 덤프·역할/권한 요건·Flyway 지문·활성 세대 영수증과 파일 해시를 확보한다. 현재 C: 단독 보관의 물리 디스크 위험을 기록한다.
+2. 격리 시험 볼륨과 구분되는 **업무 전용 프로젝트·DB 볼륨·인덱스 볼륨**을 준비한다. 새 DB에 실제 소유권·권한·기존 V83 이력을 복원하고, 세션 보존/만료 방침을 확정한다. 네이버 시험 계정이 있는 검증 DB는 업무 원본으로 사용할 수 없다. PLAID는 수정 시각까지 보존해 복사하고 모델 캐시는 읽기 전용으로 연결한다.
+3. 예행 포트에서 테이블 지문·FK·관리자 권한·비용 원장·게시 8/32·세대 파일 해시·문서 목록·검색을 대조한다. 배포용 Frontend API 주소, 브라우저 origin, 쿠키, 카카오·네이버 callback과 성공 주소를 일치시키고 기존 등록은 보존한다. DB를 외부에 노출할 필요가 없으면 컨테이너 네트워크 안에서 연결한다. 설정·비밀값은 이미지 및 Git 밖에 둔다.
+4. 별도 승인 후 네이티브 포트·스케줄러를 정지한 상태에서 Docker만 업무 쓰기를 받도록 전환한다. 준비 상태·재기동·백업 복구·인증·실제 검색을 확인한 뒤 쓰기를 연다. 전환 전 검증 실패 시 원래 네이티브 볼륨과 세대로 복귀한다. Docker에 새 업무 쓰기가 발생한 뒤에는 양쪽 쓰기를 멈추고 변경분과 최신 백업을 대조한 후 복구 승인을 받는다. 네이티브 원본·백업은 보존한다.
+
 ### 게시 후 백업에서 격리 인덱스를 처음 복구할 때
 
 DB 복제본이 가리키는 세대 UUID를 먼저 백업 영수증과 대조한다. 아래는 이 PC의 게시 후 백업을 **빈 격리 볼륨**에 넣는 예다. 원본 폴더는 읽기 전용으로 연결한다. PLAID는 샤드의 수정 시각도 확인하므로 복사할 때 `cp -a`로 보존한다. 일반 파일 복사를 사용한 시험에서는 첫 검색 후 `merged_codes.manifest.json`과 `merged_residuals.manifest.json`의 mtime 기록이 바뀌었다.
@@ -104,7 +119,11 @@ docker @stack up -d --no-build --wait
 
 ## 재부팅 전후 기록
 
-재부팅 전에는 열린 관리자 작업을 마치고 현재 DB 버전·게시 수·세대와 모델 경로를 기록한다. 이번 점검의 부팅 시각은 2026-12-29 14:36:28 KST이며 부팅 시각 기록은 `var/stack-verify-local/pre-reboot.json`, 수동 기동 대조용 기록은 `var/stack-verify-local/before-owner-manual-start.json`이다. 확인한 업무 기준은 V83, 계정·OAuth 연결·활성 관리자 각 1건, 전체 21판본·149 Chunk, 게시 8판본·32 Chunk, 세대 `84d167f5-fcdc-4bc8-afc0-eb56a015dc6e`다. 활성 인덱스 파일을 게시 후 백업의 SHA-256과 대조했다. 재부팅은 사용자가 수행한다. 다음 부팅에서는 먼저 Windows PostgreSQL 준비를 확인하고 위 순서로 서버를 시작한다. 계정·OAuth 연결·관리자 권한 건수, Migration 이력, 활성 세대와 파일 해시, 목록 8건, 실제 검색 결과를 확인한 시점에만 재부팅 검증을 완료로 기록한다.
+2026-12-29 Windows 부팅 시각이 14:36:28에서 18:13:35 KST로 바뀌었다. 사용자가 가이드로 직접 서버를 시작하고 공식문서와 일반 검색 화면을 확인했다. 부팅 전후 기록은 Backend의 `var/stack-verify-local/before-owner-manual-start.json`과 `after-owner-manual-start.json`에 있다.
+
+- 업무 DB의 V1~V83 성공 이력·파일 체크섬 83/83, 계정·권한·문서·비용 등 11개 테이블 지문이 일치했다. 기존 카카오 계정·OAuth 연결·활성 관리자 권한 각 1건, 전체 21판본·149 Chunk, 공개 및 상담 적격 8판본·32 Chunk, FK 고아 0건을 확인했다.
+- 활성 세대 `84d167f5-fcdc-4bc8-afc0-eb56a015dc6e`의 DB manifest와 디스크 manifest, 구성원 32개 ID가 일치했다. 검색 후 파일 21개의 크기와 SHA-256은 전부 재부팅 전과 같았다. 이때 `merged_codes`·`merged_residuals`의 배열과 보조 manifest 총 4개는 수정 시각만 갱신됐다. 복구 확인에는 시각과 함께 세대·구성원·내용 지문을 사용한다.
+- 로컬 KURE의 고정 모델 리비전, Backend READY와 AI DISABLED, Frontend 두 화면 HTTP 200을 확인했다. 대표 문서 제목 검색은 게시 문서 3건을 반환했고 대상 문서의 발췌문은 3개였다. 기존 게시·검색 세대를 재사용했다.
 
 업무 DB를 점검할 때는 포트 5432와 DB 이름을 명시한다. `psql -X -h 127.0.0.1 -p 5432 -U $env:DB_USERNAME -d financial_helper`로 접속한 뒤 아래 읽기 전용 SQL을 실행한다. 개인 식별자나 상담 내용은 조회할 필요가 없다.
 
