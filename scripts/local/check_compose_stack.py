@@ -1,8 +1,11 @@
 """Read-only corpus checks on the named local verification stack. No model calls."""
 import http.cookiejar
 import json
+import os
+import re
 import subprocess
 import urllib.request
+from pathlib import Path
 
 from db_rehearsal import verified_backup
 
@@ -11,27 +14,42 @@ def main():
     saved = verified_backup(published=True)
     receipt = json.loads((saved / "receipt.json").read_bytes())
     generation = receipt["index"]["generation"]
+    inventory = json.loads((saved / "inventory.json").read_bytes())
+    counts = {row["name"]: row["n"] for row in inventory["tables"]}
+    project = os.environ.get("FH_CHECK_PROJECT", "fh-v83-verify")
+    if project not in ("fh-v83-verify", "fh-local-rehearsal"):
+        raise ValueError("Use the dedicated verification project")
+    evaluation = Path(__file__).resolve().parents[1] / "evaluation"
+    expected_urls = set(re.findall(r"^\|\[[^\]]+\]\((https://[^)]+)\)[^\n]*?\|후보\|",
+                                   (evaluation/"consumer-registration-readiness.md").read_text(encoding="utf8"), re.M))
+    if len(expected_urls) != 8:
+        raise ValueError("Unexpected original cohort")
+    published = json.loads((evaluation/"local-corpus-publication-results.json").read_bytes())["publication"]
+    if generation == published["activeGeneration"]:
+        expected_urls.add(published["url"])
     docker = ["docker", "--context", "desktop-linux"]
     for service in ("db", "backend", "kure", "frontend"):
         state = subprocess.check_output(docker + ["inspect", "--format",
             '{{index .Config.Labels "com.docker.compose.project"}} {{.State.Health.Status}}',
-            f"fh-v83-verify-{service}-1"], text=True).strip()
-        if state != "fh-v83-verify healthy":
+            f"{project}-{service}-1"], text=True).strip()
+        if state != f"{project} healthy":
             raise RuntimeError(f"{service} has unexpected health or owner")
     def sql(statement):
-        return subprocess.check_output(docker + ["exec", "fh-v83-verify-db-1",
+        return subprocess.check_output(docker + ["exec", f"{project}-db-1",
             "psql", "-XAt", "-v", "ON_ERROR_STOP=1", "-U", "fh_verify", "-d", "fh_verify_published",
             "-c", statement], text=True).strip()
     if sql("""select (select count(*) from flyway_schema_history where success),
              (select count(*) from source_document),(select count(*) from source_chunk),
              (select count(*) from document_search_member where index_id=active_id),active_id
-             from document_search_pointer where singleton""") != "83|21|149|32|" + generation:
+             from document_search_pointer where singleton""") != "|".join(map(str, [
+                 len(inventory["history"]), counts["source_document"], counts["source_chunk"],
+                 receipt["index"]["members"], generation])):
         raise RuntimeError("Restored corpus or history mismatch")
     files = receipt["index"]["files"]
     folder = "/var/lib/kure/retrieval-indexes/" + generation + "/"
 
     def verify_index():
-        output = subprocess.check_output(docker + ["exec", "fh-v83-verify-kure-1",
+        output = subprocess.check_output(docker + ["exec", f"{project}-kure-1",
             "sha256sum", *[folder + filename for filename in files]], text=True)
         for line in output.splitlines():
             digest, path = line.split("  ", 1)
@@ -59,7 +77,7 @@ def main():
                 return result
         raise RuntimeError("Unexpected number of pages")
     public = documents("false")
-    if len(public) != 8 or public != documents("true"):
+    if set(public) != expected_urls or public != documents("true"):
         raise RuntimeError("Publication scope mismatch")
     with browser.open(api+"session", timeout=10) as response:
         csrf = response.headers["X-XSRF-TOKEN"]
@@ -75,7 +93,9 @@ def main():
         if response.status != 200:
             raise RuntimeError("Frontend unavailable")
     verify_index()
-    print(f"VERIFIED Compose V83, 21/149, published 8/32, {len(files)} index files, title search 8/8 and Frontend")
+    print(f"VERIFIED Compose V83, {counts['source_document']} editions, {counts['source_chunk']} chunks, "
+          f"{len(public)} title searches, {receipt['index']['members']} index members, "
+          f"{len(files)} index files and Frontend")
 
 
 if __name__ == "__main__":

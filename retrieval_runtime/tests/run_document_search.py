@@ -269,6 +269,12 @@ def verify(base, quality=None, guidance=None, consumer_preflight=False, paid_out
             urls = re.findall(r"^\|\[[^\]]+\]\((https://[^)]+)\)[^\n]*?\|후보\|", decisions, re.M)
             if len(set(urls)) != 8:
                 raise ValueError("Approved cohort mismatch")
+            if receipt["index"]["members"] == 34 and not (expansion or final_trial):
+                publication = json.loads((ROOT/"scripts/evaluation/local-corpus-publication-results.json").read_bytes())
+                urls.append(publication["publication"]["url"])
+            elif receipt["index"]["members"] != 32:
+                raise ValueError("Unexpected snapshot for the selected rehearsal")
+            env["VERIFY_PUBLISHED_MEMBERS"] = str(receipt["index"]["members"])
             (base/"published-urls.txt").write_text("\n".join(urls), encoding="utf8")
             env["FRONTEND_ORIGIN"] = "http://127.0.0.1:" + str(port())
             (base/"frontend-origin").write_text(env["FRONTEND_ORIGIN"], encoding="ascii")

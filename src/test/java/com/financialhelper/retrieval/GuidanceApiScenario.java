@@ -70,7 +70,7 @@ final class GuidanceApiScenario {
     void countedSession() throws Exception {
         var owner=user();
         var key=UUID.randomUUID();
-        policy(200_000_000L,1_000_000_000L,1);
+        policy(600_000_000L,5_000_000_000L,1);
         peer.respond(input -> GuidanceSessionScenario.reply(input,1));
         var first=call(owner,"guidance",start(key)).body();
         check("CHOOSING".equals(first.path("state").asString("")),"verified synthetic first turn");

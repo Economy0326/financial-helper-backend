@@ -96,7 +96,7 @@ public class PublishedRestoreScenario {
             require(urls.equals(expected),"published cohort");
         }
         var members=corpus.read(generation,null,true);
-        require(members.size()==32,"restored members");
+        require(members.size()==Integer.parseInt(System.getenv("VERIFY_PUBLISHED_MEMBERS")),"restored members");
         var titles=new TreeMap<String,String>();
         for(var member:members.values()) {
             var p=member.passage();
@@ -116,7 +116,8 @@ public class PublishedRestoreScenario {
             require(generation.equals(hits.indexId()) && !hits.keyword().isEmpty() && !hits.semantic().isEmpty()
                     && evidence.read(hits).stream().anyMatch(e->e.source().url().equals(doc.getKey())),"hybrid evidence");
         }
-        System.out.println("VERIFIED published cohort, public search and guidance 8/8; citation and permission 32/32");
+        System.out.printf("VERIFIED public and guidance search for %d editions; citation and permission for %d chunks%n",
+                titles.size(), members.size());
     }
 
     private static void require(boolean ok,String check) {
