@@ -27,7 +27,7 @@ class GuidanceTurn {
             """;
     private static final String QUESTIONS = """
             현재 답과 추가질문은 별개다. 사용자가 아직 밝히지 않은 상황에 따라 제공 근거의 적용이 달라질 때만 선택지를 묻는다.
-            이미 설명이 충분하거나 문서 자체에 근거가 없으면 질문을 생략한다. 자료 유무·전문 지식·개인정보를 사용자에게 묻지 않는다.
+            선택 후 기존 근거로 답을 보완할 수 있을 때만 묻는다. 설명이 충분하거나 문서 자체에 근거가 없으면 생략한다. 자료 유무·전문 지식·개인정보를 묻지 않는다.
             """;
     private static final String DATES = """
             consultationDate는 서울 상담일, published는 게시일이다. 설명·질문·선택지의 상대일은 원문 사건일·게시일 기준 연월일로 쓴다. 기준 불명은 유보하고 예정일 경과로 시행을 단정하지 않는다. 인용은 그대로 둔다.
@@ -45,7 +45,7 @@ class GuidanceTurn {
             인용이 주장을 지지하는지 확인한다. 자연스러운 의역과 근거 한계를 밝힌 부분 답변은 허용한다. 관련 없는 자료까지 요약할 필요는 없다.
             """ + DATES + STATUS + QUESTIONS + """
             답변 상태와 질문을 각각 검사한다. 불필요하거나 중복되는 선택형 질문, 후속에서 다시 묻는 질문도 REJECT한다.
-            JSON result에는 모두 타당할 때만 초안과 같은 verdict와 FULL·PARTIAL의 모든 블록 번호를 checkedPoints에 한 번씩 반환한다. 그 밖에는 REJECT한다.
+            JSON result에는 모두 타당할 때만 초안과 같은 verdict를 반환한다. FULL·PARTIAL은 blocks 배열의 첫 항목을 1번으로 세어 마지막까지 검토한 번호를 checkedPoints에 한 번씩 넣는다. 그 밖에는 REJECT한다.
             """;
     private final DocumentHybridSearch search;
     private final DocumentRagEvidence evidence;
@@ -121,7 +121,8 @@ class GuidanceTurn {
         trace.stage=GuidanceTrace.Stage.PRE_REVIEW_EVIDENCE;
         check(basis,ownsAttempt,trace);
         trace.stage=GuidanceTrace.Stage.REVIEW_REQUEST;
-        String rawReview=complete(billing,initial?2:4,REVIEW,input,DocumentResponseFormat.guidanceReview(parsed.guide().status()),requireCurrent);
+        String rawReview=complete(billing,initial?2:4,REVIEW,input,DocumentResponseFormat.guidanceReview(
+                parsed.guide().status(),parsed.guide().blocks().size()),requireCurrent);
         trace.verify(rawReview,parsed.guide().status(),parsed.guide().blocks().size());
         trace.stage=GuidanceTrace.Stage.FINAL_EVIDENCE;
         check(basis,ownsAttempt,trace);

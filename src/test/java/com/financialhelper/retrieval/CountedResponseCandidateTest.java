@@ -211,6 +211,42 @@ class CountedResponseCandidateTest {
         assertEquals(1,creates.size());
     }
 
+    @Test void koreanPayloadCanCrossOldWireLimitButBothSerializedBodiesRemainBounded() throws Exception {
+        var payload=Map.of("question","가".repeat(7_000));
+        var format=FinancialGuidance.INITIAL;
+        var rate=prices.slot(1);
+        var baseline=new CountedResponseCandidate(peer.getAddress().getPort(),rate,"",payload,format);
+        baseline.exchange(rate.reserve(),()->{},new RagChatTransport.Observation());
+        int bytes=JSON.writeValueAsBytes(creates.getFirst()).length;
+        assertTrue(bytes>18_000 && bytes<ResponsesRequest.MAX_WIRE_BYTES);
+        String padding="x".repeat(ResponsesRequest.MAX_WIRE_BYTES-bytes);
+        var boundary=new CountedResponseCandidate(peer.getAddress().getPort(),rate,padding,payload,format);
+        boundary.exchange(rate.reserve(),()->{},new RagChatTransport.Observation());
+        assertEquals(ResponsesRequest.MAX_WIRE_BYTES,JSON.writeValueAsBytes(creates.getLast()).length);
+        assertTrue(JSON.writeValueAsBytes(counts.getLast()).length<ResponsesRequest.MAX_WIRE_BYTES);
+        assertThrows(IllegalArgumentException.class,()->new CountedResponseCandidate(
+                peer.getAddress().getPort(),rate,padding+"x",payload,format));
+        assertEquals(2,counts.size());
+        assertEquals(2,creates.size());
+    }
+
+    @Test void approvalSchemaRequiresTheActualBlockCountAndParserStillChecksEveryId() {
+        for(int count=1; count<=8; count++) {
+            var schema=JSON.valueToTree(DocumentResponseFormat.guidanceReview(GuidanceContract.Status.PARTIAL,count));
+            var variants=schema.at("/json_schema/schema/properties/result/anyOf");
+            var points=variants.get(0).at("/properties/checkedPoints");
+            assertEquals(count,points.get("minItems").asInt());
+            assertEquals(count,points.get("maxItems").asInt());
+            assertEquals(count,points.at("/items/maximum").asInt());
+            assertEquals(1,points.at("/items/minimum").asInt());
+            assertFalse(variants.get(1).get("properties").has("checkedPoints"));
+        }
+        var missing=JSON.readTree("{\"verdict\":\"FULL\",\"checkedPoints\":[1,2,3]}");
+        assertFalse(GuidanceContract.approved(missing,GuidanceContract.Status.FULL,4));
+        var repeated=JSON.readTree("{\"verdict\":\"FULL\",\"checkedPoints\":[1,2,3,3]}");
+        assertThrows(IllegalArgumentException.class,()->GuidanceContract.approved(repeated,GuidanceContract.Status.FULL,4));
+    }
+
     @ParameterizedTest @ValueSource(strings={"fingerprint","permission","scope"})
     void rechecksTheFrozenBasisAfterCounting(String change) {
         var db = mock(org.springframework.jdbc.core.JdbcTemplate.class);

@@ -12,6 +12,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Immutable count/create inputs for one reserved slot. */
 class ResponsesRequest {
+    // Bound each serialized HTTP body. Billing is gated separately by the official input count.
+    static final int MAX_WIRE_BYTES = 64 * 1024;
     private static final JsonMapper JSON = JsonMapper.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
     private final GuidancePricing.Call rate;
@@ -42,7 +44,7 @@ class ResponsesRequest {
         common.put("service_tier","default");
         common.put("store",false);
         createBody=JSON.writeValueAsBytes(common);
-        if (createBody.length>18_000) throw new IllegalArgumentException("Request too large");
+        if (createBody.length>MAX_WIRE_BYTES) throw new IllegalArgumentException("Request too large");
     }
 
     byte[] frozenCountRequest() {

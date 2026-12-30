@@ -22,6 +22,15 @@ final class DocumentResponseFormat {
         return format(REVIEW_NAME, List.of(approval, object(Map.of("verdict", values("REJECT")))));
     }
 
+    static Map<String, ?> guidanceReview(GuidanceContract.Status draftStatus, int blocks) {
+        if (draftStatus == GuidanceContract.Status.INSUFFICIENT && blocks == 0) return guidanceReview(draftStatus);
+        if ((draftStatus != GuidanceContract.Status.FULL && draftStatus != GuidanceContract.Status.PARTIAL)
+                || blocks < 1 || blocks > 8) throw new IllegalArgumentException("Invalid review blocks");
+        var point = Map.of("type", "integer", "minimum", 1, "maximum", blocks);
+        var approval = object(Map.of("verdict", values(draftStatus.name()), "checkedPoints", array(point, blocks, blocks)));
+        return format(REVIEW_NAME, List.of(approval, object(Map.of("verdict", values("REJECT")))));
+    }
+
     static Map<String, ?> checkedVerdict(String... statuses) {
         return object(Map.of("verdict", values(statuses), "checkedPoints", array(Map.of("type", "integer"), 1, 8)));
     }
