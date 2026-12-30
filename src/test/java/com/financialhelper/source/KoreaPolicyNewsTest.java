@@ -52,7 +52,11 @@ class KoreaPolicyNewsTest {
         assertThat(preview.basisUrl()).isEqualTo(MOBILE.toString());
         assertThat(preview.reason()).contains("제1유형");
         html.set(content.replace("제1유형", "제2유형"));
-        assertThatThrownBy(() -> review.preview(MOBILE.toString())).isInstanceOf(SourceIngestionException.class);
+        assertThatThrownBy(() -> review.preview(MOBILE.toString())).isInstanceOfSatisfying(SourceIngestionException.class,
+                error -> assertThat(error.getCode()).isEqualTo("DOCUMENT_SYNDICATION_REVIEW_REQUIRED"));
+        html.set(content.replace("<p class=remark_briefing>", "<table><tr><td>구간</td><td>예외</td></tr></table><p class=remark_briefing>"));
+        assertThatThrownBy(() -> review.preview(MOBILE.toString())).isInstanceOfSatisfying(SourceIngestionException.class,
+                error -> assertThat(error.getCode()).isEqualTo("DOCUMENT_STRUCTURE_UNSUPPORTED"));
         html.set(content.replace("2026.06.01", "2026.06.02"));
         assertThat(review.preview(MOBILE.toString()).reviewedEditionSha256()).isNotEqualTo(preview.reviewedEditionSha256());
     }
@@ -103,6 +107,27 @@ class KoreaPolicyNewsTest {
                 .isInstanceOf(SourceIngestionException.class);
         assertThat(KoreaPolicyNews.reviewedText(Jsoup.parse(page.replace(figure,"")),url).text())
                 .contains("조건과 예외");
+    }
+
+    @Test void generalContactLabelCanFollowTheColonOnlyInAnEditorialFooter() {
+        var url=URI.create("https://www.korea.kr/news/policyNewsView.do?newsId=123456789");
+        String page=previewPage().replace("/briefing/pressReleaseView.do",url.getPath())
+                .replace("class=law_copy_wrap","class=article_footer")
+                .replace("<div class=kogl>","<div class=kogl_wrap><div class=kogl>")
+                .replace("/images/common/","/images/v5/common/")
+                .replaceAll("<p class=remark_briefing>.*?</p>","FOOTER");
+        var plain=KoreaPolicyNews.reviewedText(Jsoup.parse(page.replace("FOOTER","")),url);
+        for (var label:java.util.List.of("(총괄)", "&lt;총괄&gt;")) {
+            String footer="<p>문의 : "+label+"안내기관 담당부서팀(02-0000-0000)</p>";
+            var extracted=KoreaPolicyNews.reviewedText(Jsoup.parse(page.replace("FOOTER",footer)),url);
+            assertThat(extracted).isEqualTo(plain);
+            for (var unsafe:java.util.List.of(footer+"<p>다음 조건</p>", footer.replace("문의", "신청"),
+                    footer.replace("</p>", " 기한 내 신청</p>"), footer.replace("담당부서팀","작성자"),
+                    footer.replace("02-0000-0000","010-0000-0000"))) {
+                assertThatThrownBy(() -> KoreaPolicyNews.reviewedText(Jsoup.parse(page.replace("FOOTER",unsafe)),url))
+                        .isInstanceOfAny(com.financialhelper.consultation.UnsafeConsultationInputException.class,IllegalArgumentException.class);
+            }
+        }
     }
 
     @Test void onlyExactPolicyNewsHostPathAndQueryAreAllowed() {

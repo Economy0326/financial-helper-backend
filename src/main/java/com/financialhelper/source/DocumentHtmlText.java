@@ -64,8 +64,12 @@ record DocumentHtmlText(String text, List<Block> blocks, String selector, String
         return false;
     }
 
-    private static IllegalArgumentException unsupported() {
-        return new IllegalArgumentException("Unsupported or ambiguous article structure");
+    static final class UnsupportedArticle extends IllegalArgumentException {
+        private UnsupportedArticle() { super("Unsupported or ambiguous article structure"); }
+    }
+
+    private static UnsupportedArticle unsupported() {
+        return new UnsupportedArticle();
     }
 
     private static final class Builder {

@@ -48,6 +48,8 @@ class PolicyNewsReview {
             com.financialhelper.consultation.ConsultationInputPrivacy.requireSafe(metadata.title());
             return new Preview(text, figures, digest, KoreaPolicyNews.editionFingerprint(digest, metadata.title(), metadata.publishedAt()),
                     metadata.title(), metadata.publishedAt(), KoreaPolicyNews.ISSUER, uri.toString(), KoreaPolicyNews.TEXT_BASIS);
+        } catch (DocumentHtmlText.UnsupportedArticle unsupported) {
+            throw new SourceIngestionException("DOCUMENT_STRUCTURE_UNSUPPORTED", unsupported.getMessage());
         } catch (IOException | IllegalArgumentException invalid) {
             throw KoreaPolicyNews.reviewRequired();
         }
