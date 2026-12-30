@@ -37,6 +37,8 @@ public final class PublishedConsultationTrial extends ResponsesTransport {
     private static final long CAP = 154_200_000L;
     private final boolean live = "live".equals(System.getenv("FINAL_TRIAL_MODE"));
     private final boolean replay = "replay".equals(System.getenv("FINAL_TRIAL_MODE"));
+    private final String caseId = System.getenv("FH_FINAL_CASE");
+    private final boolean campaign = caseId != null;
 
     private PublishedConsultationTrial(ApplicationContext app) throws Exception {
         super(URI.create("https://api.openai.com/v1/responses"), System.getenv().getOrDefault("OPENAI_API_KEY","inert"));
@@ -44,31 +46,50 @@ public final class PublishedConsultationTrial extends ResponsesTransport {
         db=app.getBean(JdbcTemplate.class);
         pricing=app.getBean(GuidancePricing.class);
         evidence=app.getBean(DocumentRagEvidence.class);
-        frozen=read(FILES.resolve("published-guidance-freeze.json"));
-        var generation=UUID.fromString(frozen.at("/corpus/generation").asString());
+        var protocol=read(FILES.resolve(campaign?"final-13-evaluation.json":"published-guidance-freeze.json"));
+        if(campaign) {
+            var selected=new ArrayList<JsonNode>();
+            for(var item:protocol.path("cases"))
+                if(caseId.equals(item.path("id").asString()) && Set.of("direct","conditional","unsupported").contains(item.path("ai").asString("")))
+                    selected.add(item);
+            check(selected.size()==1 && dir.getFileName().toString().equals(caseId));
+            frozen=selected.getFirst();
+            check(app.getBean(GuidanceAllowance.class).admitsPublicTurns()
+                && "https://api.openai.com/v1/responses".equals(app.getEnvironment().getRequiredProperty("app.rag.responses-endpoint"))
+                && "fh_final13_ai".equals(db.queryForObject("select current_database()",String.class)));
+        } else frozen=protocol;
+        var generation=UUID.fromString(protocol.at(campaign?"/generation":"/corpus/generation").asString());
         check(generation.equals(db.queryForObject("select active_id from document_search_pointer where singleton",UUID.class)));
-        var urls=Set.copyOf(Files.readAllLines(Path.of(System.getenv("VERIFY_SYNC"),"published-urls.txt")));
+        var urls=campaign?Set.<String>of():Set.copyOf(Files.readAllLines(Path.of(System.getenv("VERIFY_SYNC"),"published-urls.txt")));
         var editions=new HashMap<String,JsonNode>();
         for(var doc:read(FILES.resolve("consumer-initial-editions.json")).path("editions"))
             if(urls.contains(doc.path("url").asString())) editions.put(doc.path("url").asString(),doc);
         var seen=new HashSet<String>();
         var corpus=app.getBean(DocumentSearchCorpus.class);
         var members=corpus.read(generation,null,true);
-        check(editions.size()==8 && members.size()==32 && corpus.read(generation).keySet().equals(members.keySet()));
+        check((campaign ? members.size()==44 : editions.size()==8 && members.size()==32) && corpus.read(generation).keySet().equals(members.keySet()));
         for(var member:members.values()) {
             var p=member.passage();
-            var doc=Objects.requireNonNull(editions.get(p.url()));
             String body=db.queryForObject("select normalized_content from source_document where id=?",String.class,p.documentId());
-            check(SourceHashing.sha256(body).equals(doc.path("normalizedSha256").asString()) &&
-                    p.version()==doc.path("version").asInt() && body.substring(p.start(),p.end()).equals(p.body())
-                    && SourceHashing.sha256(p.body()).equals(p.bodyHash()));
+            if(campaign) {
+                var doc=protocol.path("catalog").path(p.url().substring(p.url().lastIndexOf('=')+1));
+                check(SourceHashing.sha256(body).equals(doc.path("sha256").asString()) &&
+                    p.bodyHash().equals(doc.path("chunks").path(p.start()+"-"+p.end()).asString()));
+            } else {
+                var doc=Objects.requireNonNull(editions.get(p.url()));
+                check(SourceHashing.sha256(body).equals(doc.path("normalizedSha256").asString()) && p.version()==doc.path("version").asInt());
+            }
+            check(body.substring(p.start(),p.end()).equals(p.body()) && SourceHashing.sha256(p.body()).equals(p.bodyHash()));
             var e=evidence.read(new DocumentHybridSearch.Result(generation,List.of(),List.of(),List.of(p),0,0,0)).getFirst();
             allowed.add(key(json.valueToTree(e.model())));
             references.add(evidence.reference(e));
             seen.add(p.url());
         }
-        check(seen.equals(urls) && evidence.current(references) && pricing.sessionReserve()==CAP);
-        check(db.queryForObject("select count(*) from guidance_call_budget",Integer.class)==0);
+        check((campaign?seen.size()==13:seen.equals(urls)) && evidence.current(references) && pricing.sessionReserve()==CAP);
+        if(campaign) {
+            check(db.queryForObject("select count(*) from guidance_call_budget where sent_at is not null and cost_nano_usd is null",Integer.class)==0);
+            check(db.queryForObject("select coalesce(sum(cost_nano_usd),0) from guidance_call_budget",Long.class)+CAP<=3_000_000_000L);
+        } else check(db.queryForObject("select count(*) from guidance_call_budget",Integer.class)==0);
         record("freeze",frozen);
         record("preflight",Map.of("generation",generation,"published",seen.size(),"members",members.size(),
                 "sessionReserveNanoUsd",pricing.sessionReserve(),"live",live));
@@ -142,7 +163,9 @@ public final class PublishedConsultationTrial extends ResponsesTransport {
     private void run(ApplicationContext app) throws Exception {
         var api=new GuidanceApiScenario(app,null);
         var owner=api.user();
-        check(db.update("update guidance_budget_policy set daily_nano_usd=?,monthly_nano_usd=?,concurrent_turns=1 where singleton",CAP,CAP)==1);
+        long cap=campaign?3_000_000_000L:CAP;
+        check(db.update("update guidance_budget_policy set daily_nano_usd=?,monthly_nano_usd=?,concurrent_turns=1 where singleton",cap,cap)==1);
+        if(campaign) check(api.call(owner,"guidance/usage",null).body().path("canStart").asBoolean());
         if(!live && !replay) {
             var r=app.getBean(DocumentHybridSearch.class).searchPublic(frozen.path("question").asString());
             check(!r.passages().isEmpty() && api.used(owner)==0);
@@ -169,13 +192,20 @@ public final class PublishedConsultationTrial extends ResponsesTransport {
             return;
         }
         if(!"CHOOSING".equals(initial.body().path("state").asString()) || questions.isEmpty()) return;
+        if(campaign && !"conditional".equals(frozen.path("ai").asString())) {
+            check(api.call(owner,"guidance/"+id+"/end",Map.of()).code()==204);
+            return;
+        }
         // Offline reviewer grades the actual initial report before selecting a frozen-persona option.
         Path decision=dir.resolve("reviewed-choices.json");
         long until=System.nanoTime()+Duration.ofMinutes(8).toNanos();
         while(!Files.exists(decision) && System.nanoTime()<until) Thread.sleep(250);
         if(!Files.exists(decision)) return;
         var indices=read(decision);
-        if(indices.isEmpty()) return;
+        if(indices.isEmpty()) {
+            if(campaign) check(api.call(owner,"guidance/"+id+"/end",Map.of()).code()==204);
+            return;
+        }
         check(indices.isArray() && indices.size()==questions.size() && slot==2);
         var choices=new ArrayList<Object>();
         for(int i=0;i<indices.size();i++) {
@@ -190,6 +220,11 @@ public final class PublishedConsultationTrial extends ResponsesTransport {
         record("follow-session-tx-ms",sessionDbNs/1e6);
         limit=0;
         if(last.code()!=200 || !"READY".equals(last.body().path("state").asString())) return;
+        if(campaign) {
+            var repeated=api.call(owner,"guidance/"+id+"/answers",Map.of("choices",choices));
+            record("repeated-follow",Map.of("status",repeated.code(),"used",api.used(owner),"slots",slot));
+            check(api.used(owner)==1 && slot<=4);
+        }
         saveAndPrint(app,api,owner,id,last.body().path("guide"));
     }
     private void saveAndPrint(ApplicationContext app,GuidanceApiScenario api,GuidanceApiScenario.User owner,
@@ -218,7 +253,8 @@ public final class PublishedConsultationTrial extends ResponsesTransport {
         } finally {child.destroyForcibly();}
     }
     public static void main(String[] args) throws Exception {
-        DocumentHybridScenario.verifyIsolation();
+        if(System.getenv("FH_FINAL_CASE")==null) DocumentHybridScenario.verifyIsolation();
+        else check("jdbc:postgresql://127.0.0.1:15485/fh_final13_ai".equals(System.getenv("DB_URL")));
         try(var app=SpringApplication.run(FinancialHelperBackendApplication.class,args)) {
             var trial=new PublishedConsultationTrial(app);
             try {trial.run(app);} finally {
