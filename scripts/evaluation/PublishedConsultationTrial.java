@@ -36,7 +36,11 @@ public final class PublishedConsultationTrial extends ResponsesTransport {
     private static final Path FILES = Path.of("scripts/evaluation");
     private static final long CAP = 154_200_000L;
     private final boolean live = "live".equals(System.getenv("FINAL_TRIAL_MODE"));
-    private final boolean replay = "replay".equals(System.getenv("FINAL_TRIAL_MODE"));
+    private static final boolean V2 = "2".equals(System.getenv("FH_FINAL_VERSION"));
+    private static final boolean DATE_REPLAY = V2 && "date-replay".equals(System.getenv("FINAL_TRIAL_MODE"));
+    private static final String DATABASE = V2 ? (DATE_REPLAY ? "fh_final13_ai_v2_replay" : "fh_final13_ai_v2") : "fh_final13_ai";
+    private static final long CAMPAIGN_BUDGET = V2 ? 2_946_156_750L : 3_000_000_000L;
+    private final boolean replay = DATE_REPLAY || "replay".equals(System.getenv("FINAL_TRIAL_MODE"));
     private final String caseId = System.getenv("FH_FINAL_CASE");
     private final boolean campaign = caseId != null;
 
@@ -56,7 +60,7 @@ public final class PublishedConsultationTrial extends ResponsesTransport {
             frozen=selected.getFirst();
             check(app.getBean(GuidanceAllowance.class).admitsPublicTurns()
                 && "https://api.openai.com/v1/responses".equals(app.getEnvironment().getRequiredProperty("app.rag.responses-endpoint"))
-                && "fh_final13_ai".equals(db.queryForObject("select current_database()",String.class)));
+                && DATABASE.equals(db.queryForObject("select current_database()",String.class)));
         } else frozen=protocol;
         var generation=UUID.fromString(protocol.at(campaign?"/generation":"/corpus/generation").asString());
         check(generation.equals(db.queryForObject("select active_id from document_search_pointer where singleton",UUID.class)));
@@ -88,7 +92,7 @@ public final class PublishedConsultationTrial extends ResponsesTransport {
         check((campaign?seen.size()==13:seen.equals(urls)) && evidence.current(references) && pricing.sessionReserve()==CAP);
         if(campaign) {
             check(db.queryForObject("select count(*) from guidance_call_budget where sent_at is not null and cost_nano_usd is null",Integer.class)==0);
-            check(db.queryForObject("select coalesce(sum(cost_nano_usd),0) from guidance_call_budget",Long.class)+CAP<=3_000_000_000L);
+            check(db.queryForObject("select coalesce(sum(cost_nano_usd),0) from guidance_call_budget",Long.class)+CAP<=CAMPAIGN_BUDGET);
         } else check(db.queryForObject("select count(*) from guidance_call_budget",Integer.class)==0);
         record("freeze",frozen);
         record("preflight",Map.of("generation",generation,"published",seen.size(),"members",members.size(),
@@ -111,6 +115,11 @@ public final class PublishedConsultationTrial extends ResponsesTransport {
         check((live || replay) && slot>0 && slot<=limit && slot<=4 && (count?"/input_tokens":"").equals(suffix));
         var request=json.readTree(wire);
         var payload=json.readTree(request.path("input").asString());
+        if(V2) {
+            check(payload.path("consultationDate").asString().equals(java.time.LocalDate.now(GuidanceAllowance.SEOUL).toString()));
+            check(request.path("instructions").asString().contains("consultationDate"));
+            for(var p:payload.path("passages")) check(!p.path("published").asString("").isBlank());
+        }
         var rate=pricing.slot(slot);
         check(rate.model().equals(request.path("model").asString()) && frozen.path("question").equals(payload.path("question"))
               && payload.has("draft")==!rate.generation() && payload.path("selections").isEmpty()==(slot<=2));
@@ -129,8 +138,17 @@ public final class PublishedConsultationTrial extends ResponsesTransport {
         long start=System.nanoTime();
         JsonNode result;
         if(replay) {
-            var archive=dir.resolveSibling("published-consultation-v1");
-            check(request.equals(read(archive.resolve(label+"-request.json"))));
+            var archive=DATE_REPLAY ? Path.of("var/stack-verify-local/final-13-paid-v1/L13") : dir.resolveSibling("published-consultation-v1");
+            var previous=read(archive.resolve(label+"-request.json"));
+            if(DATE_REPLAY) {
+                check("L13".equals(caseId) && slot<=2);
+                var comparable=(tools.jackson.databind.node.ObjectNode)payload.deepCopy();
+                comparable.remove("consultationDate");
+                check(comparable.equals(json.readTree(previous.path("input").asString())));
+                var shape=(tools.jackson.databind.node.ObjectNode)request.deepCopy();
+                shape.set("input",previous.get("input")); shape.set("instructions",previous.get("instructions"));
+                check(shape.equals(previous));
+            } else check(request.equals(previous));
             result=read(archive.resolve(label+"-reply.json")).path("result");
             if(!count) paid.attempted=true;
         } else {
@@ -163,7 +181,7 @@ public final class PublishedConsultationTrial extends ResponsesTransport {
     private void run(ApplicationContext app) throws Exception {
         var api=new GuidanceApiScenario(app,null);
         var owner=api.user();
-        long cap=campaign?3_000_000_000L:CAP;
+        long cap=campaign?CAMPAIGN_BUDGET:CAP;
         check(db.update("update guidance_budget_policy set daily_nano_usd=?,monthly_nano_usd=?,concurrent_turns=1 where singleton",cap,cap)==1);
         if(campaign) check(api.call(owner,"guidance/usage",null).body().path("canStart").asBoolean());
         if(!live && !replay) {
@@ -200,7 +218,10 @@ public final class PublishedConsultationTrial extends ResponsesTransport {
         Path decision=dir.resolve("reviewed-choices.json");
         long until=System.nanoTime()+Duration.ofMinutes(8).toNanos();
         while(!Files.exists(decision) && System.nanoTime()<until) Thread.sleep(250);
-        if(!Files.exists(decision)) return;
+        if(!Files.exists(decision)) {
+            if(V2) check(api.call(owner,"guidance/"+id+"/end",Map.of()).code()==204);
+            return;
+        }
         var indices=read(decision);
         if(indices.isEmpty()) {
             if(campaign) check(api.call(owner,"guidance/"+id+"/end",Map.of()).code()==204);
@@ -254,7 +275,7 @@ public final class PublishedConsultationTrial extends ResponsesTransport {
     }
     public static void main(String[] args) throws Exception {
         if(System.getenv("FH_FINAL_CASE")==null) DocumentHybridScenario.verifyIsolation();
-        else check("jdbc:postgresql://127.0.0.1:15485/fh_final13_ai".equals(System.getenv("DB_URL")));
+        else check(("jdbc:postgresql://127.0.0.1:15485/"+DATABASE).equals(System.getenv("DB_URL")));
         try(var app=SpringApplication.run(FinancialHelperBackendApplication.class,args)) {
             var trial=new PublishedConsultationTrial(app);
             try {trial.run(app);} finally {
