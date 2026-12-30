@@ -1,0 +1,27 @@
+{
+  "at": "2026-12-30T18:35:49.451879+09:00",
+  "images": "final-independent-product-freeze.json",
+  "files": {
+    "scripts/evaluation/independent-24-questions.json": "9c9bc896cb44e71c9b6dc2314b8417419abf0344bdcdae6f48bb3257bf8ab0e5",
+    "scripts/evaluation/independent-24-rubric.json": "5d4d68386e17694190271e7d99a291c1b418d7a7d567094ebd921904b394f8e8",
+    "scripts/evaluation/independent-author-prompt.md": "5a96ac52b6a1260346027b23d351235153ee4315e84e4e2f6776b048ae84688b",
+    "scripts/evaluation/final-independent-product-freeze.json": "3c289f5daca168254b4095a6dba302b766c67e489669c6ffa1abdf967b03e653",
+    "scripts/evaluation/final-13-evaluation.json": "d945d380cd6a0d60f45a20f44164ea9ae22e359ddd8f4b9e41bd25a1c80625c3",
+    "scripts/evaluation/PublishedConsultationTrial.java": "b27647b92b4b879897b658363d8f1621f1eadedbdc608e2a5bec3eb2db16778c",
+    "scripts/evaluation/independent_trial.py": "4c26bd2b55a0ef45c46ec4e0052ae6c00579d87e03e6147029bbd3b7d91cba68"
+  },
+  "origin": {
+    "author-first.md": "bc0b376a1177834e31f44a3b2a2f3dd951af2dbb221c88c4805802ba674305cc",
+    "author-correction.md": "02ef14e8113d6e683d315af8764f0de1a49be15d131e70b9b9b467089e6dd4e3",
+    "author-correction.json": "8920e6e455a70272f371b50aa4619fc9ba56c34e9eb12f49a03aafd2283ccb1a",
+    "author-second.md": "e7a9f5ce4abdcd76360d40f269c398df2a5eabd8718ab14494edc020f9f4ff58",
+    "author-second.json": "e598e7e94fc8aff09cc2be7dfa3c81b2aa7a1058ca3af90d8eb9e69146cb2137"
+  },
+  "previousNanoUsd": 615258250,
+  "newLimitNanoUsd": 2384741750,
+  "countLimit": 64,
+  "paidLimit": 64,
+  "initialLimit": 24,
+  "eligibleFollowLimit": 8,
+  "automaticRetries": 0
+}

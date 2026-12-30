@@ -37,9 +37,10 @@ public final class PublishedConsultationTrial extends ResponsesTransport {
     private static final long CAP = 154_200_000L;
     private final boolean live = "live".equals(System.getenv("FINAL_TRIAL_MODE"));
     private static final boolean V2 = "2".equals(System.getenv("FH_FINAL_VERSION"));
+    private static final boolean INDEPENDENT = "independent".equals(System.getenv("FH_FINAL_VERSION"));
     private static final boolean DATE_REPLAY = V2 && "date-replay".equals(System.getenv("FINAL_TRIAL_MODE"));
-    private static final String DATABASE = V2 ? (DATE_REPLAY ? "fh_final13_ai_v2_replay" : "fh_final13_ai_v2") : "fh_final13_ai";
-    private static final long CAMPAIGN_BUDGET = V2 ? 2_946_156_750L : 3_000_000_000L;
+    private static final String DATABASE = INDEPENDENT ? "fh_independent_24" : V2 ? (DATE_REPLAY ? "fh_final13_ai_v2_replay" : "fh_final13_ai_v2") : "fh_final13_ai";
+    private static final long CAMPAIGN_BUDGET = INDEPENDENT ? 2_384_741_750L : V2 ? 2_946_156_750L : 3_000_000_000L;
     private final boolean replay = DATE_REPLAY || "replay".equals(System.getenv("FINAL_TRIAL_MODE"));
     private final String caseId = System.getenv("FH_FINAL_CASE");
     private final boolean campaign = caseId != null;
@@ -50,11 +51,11 @@ public final class PublishedConsultationTrial extends ResponsesTransport {
         db=app.getBean(JdbcTemplate.class);
         pricing=app.getBean(GuidancePricing.class);
         evidence=app.getBean(DocumentRagEvidence.class);
-        var protocol=read(FILES.resolve(campaign?"final-13-evaluation.json":"published-guidance-freeze.json"));
+        var protocol=read(FILES.resolve(INDEPENDENT?"independent-run.json":campaign?"final-13-evaluation.json":"published-guidance-freeze.json"));
         if(campaign) {
             var selected=new ArrayList<JsonNode>();
             for(var item:protocol.path("cases"))
-                if(caseId.equals(item.path("id").asString()) && Set.of("direct","conditional","unsupported").contains(item.path("ai").asString("")))
+                if(caseId.equals(item.path("id").asString()) && (INDEPENDENT || Set.of("direct","conditional","unsupported").contains(item.path("ai").asString(""))))
                     selected.add(item);
             check(selected.size()==1 && dir.getFileName().toString().equals(caseId));
             frozen=selected.getFirst();
@@ -115,7 +116,7 @@ public final class PublishedConsultationTrial extends ResponsesTransport {
         check((live || replay) && slot>0 && slot<=limit && slot<=4 && (count?"/input_tokens":"").equals(suffix));
         var request=json.readTree(wire);
         var payload=json.readTree(request.path("input").asString());
-        if(V2) {
+        if(V2 || INDEPENDENT) {
             check(payload.path("consultationDate").asString().equals(java.time.LocalDate.now(GuidanceAllowance.SEOUL).toString()));
             check(request.path("instructions").asString().contains("consultationDate"));
             for(var p:payload.path("passages")) check(!p.path("published").asString("").isBlank());
@@ -210,7 +211,7 @@ public final class PublishedConsultationTrial extends ResponsesTransport {
             return;
         }
         if(!"CHOOSING".equals(initial.body().path("state").asString()) || questions.isEmpty()) return;
-        if(campaign && !"conditional".equals(frozen.path("ai").asString())) {
+        if(campaign && !INDEPENDENT && !"conditional".equals(frozen.path("ai").asString())) {
             check(api.call(owner,"guidance/"+id+"/end",Map.of()).code()==204);
             return;
         }
@@ -219,7 +220,7 @@ public final class PublishedConsultationTrial extends ResponsesTransport {
         long until=System.nanoTime()+Duration.ofMinutes(8).toNanos();
         while(!Files.exists(decision) && System.nanoTime()<until) Thread.sleep(250);
         if(!Files.exists(decision)) {
-            if(V2) check(api.call(owner,"guidance/"+id+"/end",Map.of()).code()==204);
+            if(V2 || INDEPENDENT) check(api.call(owner,"guidance/"+id+"/end",Map.of()).code()==204);
             return;
         }
         var indices=read(decision);
@@ -234,6 +235,13 @@ public final class PublishedConsultationTrial extends ResponsesTransport {
             var q=questions.get(i);
             check(position.isInt() && position.asInt()>=0 && position.asInt()<q.path("options").size());
             choices.add(Map.of("questionId",q.path("id"),"optionId",q.path("options").get(position.asInt()).path("id")));
+        }
+        if (INDEPENDENT) {
+            long spent=db.queryForObject("select coalesce(sum(cost_nano_usd),0) from guidance_call_budget",Long.class);
+            int remaining=24-Integer.parseInt(caseId.substring(1));
+            check(db.queryForObject("select count(*) from guidance_call_budget where slot=3 and sent_at is not null",Integer.class)<8);
+            check(db.queryForObject("select count(*) from guidance_call_budget where sent_at is not null and cost_nano_usd is null",Integer.class)==0);
+            check(spent+74_100_000L+remaining*80_100_000L+(remaining>0?74_100_000L:0)<=CAMPAIGN_BUDGET);
         }
         limit=4; start=System.nanoTime(); sessionDbNs=0;
         var last=api.call(owner,"guidance/"+id+"/answers",Map.of("choices",choices));
@@ -257,6 +265,21 @@ public final class PublishedConsultationTrial extends ResponsesTransport {
         var saved=api.call(owner,"guidance/reports/"+id,null);
         check(saved.code()==200 && saved.body().path("guide").equals(guide));
         record("read", Map.of("sameGuide",true,"used",api.used(owner),"slots",slot));
+        if (INDEPENDENT) {
+            // Only the local browser probe reads this private FIFO. No credential file or log.
+            var pipe=Path.of("/tmp/fh-browser-print");
+            check(Files.getAttribute(pipe,"unix:mode") instanceof Integer mode && (mode & 0170000)==0010000);
+            record("print-ready",Map.of("id",id));
+            try (var stream=Files.newOutputStream(pipe,StandardOpenOption.WRITE)) {
+                stream.write(json.writeValueAsBytes(Map.of("id",id,
+                    "cookieName",app.getBean(AccountProperties.class).cookieName(),"token",owner.token())));
+            }
+            var until=System.nanoTime()+Duration.ofSeconds(100).toNanos();
+            while (!Files.exists(dir.resolve("browser-print-ok")) && System.nanoTime()<until) Thread.sleep(200);
+            check(Files.exists(dir.resolve("browser-print-ok")) && slot==previous && api.used(owner)==1);
+            record("print",Map.of("verified",true,"used",1,"slots",slot));
+            return;
+        }
         var pb=new ProcessBuilder("node",FILES.resolve("guidance-trial-print.cjs").toString());
         pb.environment().keySet().removeIf(k->!Set.of("PATH","SYSTEMROOT","TEMP","TMP","USERPROFILE",
                 "LOCALAPPDATA","APPDATA","WINDIR","COMSPEC","PATHEXT").contains(k.toUpperCase(Locale.ROOT)));
@@ -275,7 +298,7 @@ public final class PublishedConsultationTrial extends ResponsesTransport {
     }
     public static void main(String[] args) throws Exception {
         if(System.getenv("FH_FINAL_CASE")==null) DocumentHybridScenario.verifyIsolation();
-        else check(("jdbc:postgresql://127.0.0.1:15485/"+DATABASE).equals(System.getenv("DB_URL")));
+        else check(((INDEPENDENT?"jdbc:postgresql://fh-cutover-check-db-1:5432/":"jdbc:postgresql://127.0.0.1:15485/")+DATABASE).equals(System.getenv("DB_URL")));
         try(var app=SpringApplication.run(FinancialHelperBackendApplication.class,args)) {
             var trial=new PublishedConsultationTrial(app);
             try {trial.run(app);} finally {
