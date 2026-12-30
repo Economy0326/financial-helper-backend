@@ -1,6 +1,37 @@
 # 금융도우미 로컬 실행과 점검
 
-Windows 기본 PowerShell 5.1로 예행한 뒤, 사용자가 실제 PC 재부팅 후 아래 네이티브 절차로 직접 업무 서비스를 복구했다. Docker 절차는 PowerShell 7.6에서 확인했다. Backend와 Frontend 저장소를 같은 상위 폴더에 둔다. 업무 서비스는 PostgreSQL 5432, KURE 8091, Backend 8080, Frontend 3000을 사용한다. Docker 검증용 포트는 각각 15483, 내부 전용, 18080, 13000이다.
+권장 경로는 Docker Desktop Linux 엔진과 업무용 `fh-business` Compose다. 업무 웹 주소는 localhost:13000, Backend 주소는 localhost:18080이다. PostgreSQL과 KURE는 업무 Compose 내부에서만 접근한다. 복구용 네이티브 환경은 5432·8091·8080·3000 포트를 사용한다. 네이티브의 실제 PC 재부팅 복구는 Windows PowerShell 5.1, Docker의 전체 서비스 종료·재기동은 PowerShell 7.6에서 검증했다.
+
+## 업무 Docker 실행
+
+Backend와 Frontend 저장소를 같은 상위 폴더에 둔다. 이 PC에서는 Docker Desktop의 Linux 엔진을 시작한 뒤 PowerShell에서 아래 명령을 사용한다. 업무 프로젝트는 `fh-business`이고 네이티브 서비스와 예행용 `fh-final13`은 중지해 둔다. 특히 예행 스택은 같은 웹 포트를 사용한다.
+
+```powershell
+Set-Location "$env:USERPROFILE\Desktop\dev\financial-helper-backend"
+docker --context desktop-linux version
+$stack = @('--context','desktop-linux','compose','--env-file','var/business-local/business.env','-f','compose.yaml')
+docker @stack config -q
+docker @stack up -d --no-build --wait
+docker @stack ps
+(Invoke-RestMethod 'http://localhost:18080/health/readiness').dependencies
+```
+
+브라우저에서 [금융도우미](http://localhost:13000)와 [공식문서 목록](http://localhost:13000/official-documents)을 연다. 정상 상태는 네 서비스 healthy, DB UP, KURE READY, OpenAI DISABLED다. 종료는 `docker @stack stop`이다. PC 재부팅 후에도 Docker Desktop이 준비되면 위 시작 절차를 사용한다. 같은 프로젝트명·볼륨·모델 리비전에서는 재등록이나 재임베딩이 필요 없다. 볼륨 삭제 옵션을 사용하지 않는다.
+
+**처음 설치하는 개발자**는 [환경설정 예시](business-compose.env.example)를 Git 제외 경로 `var/business-local/business.env`에 복사한다. 최초 설치 때만 서로 다른 DB 암호 두 개를 정하고, 필요한 OAuth 공급자를 켜서 자기 앱의 ID와 비밀을 설정한다. Callback은 `http://localhost:18080/api/v1/auth/kakao/callback`, `http://localhost:18080/api/v1/auth/naver/callback`이다. API 키가 없어도 문서 검색이 가능하다. 앱은 일반 DB 역할을 사용하고 PostgreSQL 초기화 역할은 복원·관리용이다. 비밀 설정을 포함하는 전체 Compose 출력은 공유하지 않는다.
+
+최초 설치 순서는 `docker @stack build`, `docker @stack create --no-build db kure`, 고정 KURE 모델 복사, `docker @stack up -d --no-build --wait`이다. CPU 모델 리비전을 아래 디렉터리에 준비한 경우, 빈 업무 모델 볼륨에 한 번만 복사한다.
+
+```powershell
+$cache = (Resolve-Path "$env:USERPROFILE\.cache\huggingface\hub\models--nlpai-lab--KURE-v2").Path
+docker --context desktop-linux run --rm --network none --mount "type=bind,source=$cache,target=/src,readonly" --mount type=volume,source=fh-business_model,target=/dst postgres:18.6 sh -ec 'r=snapshots/3431f86d399d666083890dbb882aced6708873bc; test -d /src/$r; test ! -e /dst/$r; mkdir -p /dst/snapshots; cp -aL /src/$r /dst/snapshots/; cd /src/$r; find -L . -type f -exec sha256sum {} + | (cd /dst/$r; sha256sum -c --quiet)'
+```
+
+빈 DB의 최초 기동은 Flyway B83 경로다. 본인 OAuth 계정에만 문서 관리자 권한을 부여하고 아래 관리자 절차로 판본을 검토해 게시한다. 이 PC의 업무 전환은 별도로 검증한 V83 스냅샷을 복원한 경로다. `fh-business_pg`, `fh-business_indexes`, `fh-business_model` 및 비공개 설정을 보존한다. 업무 모델 볼륨은 실행 중 읽기 전용이다.
+
+최초 설치 예행은 두 저장소의 커밋된 소스와 이 업무 Compose 구성으로 별도 이미지를 빌드했다. 개인 업무 DB·인덱스 없이 새 PostgreSQL 볼륨으로 시작했고, 고정 모델만 읽기 전용으로 재사용했다. Flyway가 84개 파일을 검증한 뒤 `B83__baseline_schema.sql` 한 건만 적용했고 계정·공식문서는 각각 0건이었다. 실제 업무 환경에서 일상 시작 명령을 다시 실행했을 때 기존 컨테이너 ID 4개가 그대로 유지됐다. 이 PC를 Docker 업무 전환 뒤 물리적으로 재부팅한 시험은 아직 남아 있다.
+
+**기동 실패 시** `docker @stack ps -a`로 첫 실패 서비스를 확인한다. DB 암호·역할은 볼륨 생성 당시 설정과 같아야 한다. KURE는 고정 리비전의 파일, Backend는 DB와 인덱스의 같은 활성 세대, Frontend는 13000·18080 포트와 OAuth Callback을 확인한다. Docker에 쓰기 시작한 후에는 두 DB의 차이를 보존하고 복구 승인을 받을 때까지 네이티브 앱을 다시 열지 않는다.
 
 ## 준비
 
@@ -11,9 +42,9 @@ Windows 기본 PowerShell 5.1로 예행한 뒤, 사용자가 실제 PC 재부팅
 
 새 PC에서 빈 설치를 확인하려면 아래 Docker 절차에서 새 검증 볼륨과 `FH_VERIFY_DB=fh_verify_empty`를 사용한다. PostgreSQL이 처음 시작할 때 검증용 역할과 DB를 만들고 Backend 기동 때 Flyway가 B83을 적용한다. 모델 캐시의 지정 리비전은 미리 준비해야 한다. 빈 DB에는 게시 문서가 없으므로 검색 데이터까지 복구하려면 [게시 후 백업 복구 절차](../scripts/evaluation/published-snapshot-recovery.md)를 사용한다. 기존 V83 업무 DB를 사용하는 PC에서는 아래 재기동 절차부터 시작한다. Windows에 PostgreSQL·Java·Python·Node를 처음 설치하는 전 과정은 새 PC 실측 대상이다.
 
-## 게시 후 PC 재부팅 — 권장하는 네이티브 실행
+## 네이티브 복구 대안 — 게시 후 PC 재부팅 검증 기록
 
-이 PC의 업무 DB는 Windows PostgreSQL 서비스에 있다. 이번 복구 시험에는 Windows PowerShell 창 세 개만 사용한다. Docker Desktop은 꺼 두어도 된다. 모든 명령은 기존 게시본과 로컬 모델을 사용한다.
+아래는 전환 전 Windows PostgreSQL 서비스를 대상으로 한 복구 기록이다. 네이티브 DB는 전환 시점의 보존본이며 Docker의 새 쓰기를 반영하지 않는다. 복귀가 결정된 뒤 Windows PowerShell 창 세 개에서 기존 게시본과 로컬 모델을 사용한다.
 
 **재부팅 전**에는 진행 중인 관리자 작업을 마치고 격리 Compose를 정지한다. 직접 시작한 네이티브 서버는 Frontend → Backend → KURE 순서로 각 창에서 Ctrl+C를 눌러 끝낸다. Windows 서비스 `postgresql-x64-18`은 자동 시작이다. Windows의 정상적인 ‘다시 시작’을 사용한다. 이미 종료된 서버는 그대로 둔다.
 

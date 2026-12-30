@@ -71,3 +71,4 @@ __pycache__/
 /var/private-db-backups/
 /var/stack-verify-local/
 /var/native-runtime/
+/var/business-local/
