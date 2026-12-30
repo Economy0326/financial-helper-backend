@@ -30,10 +30,7 @@ class GuidanceAllowance {
         this.db = db;
         this.accounts = accounts;
         this.pricing = pricing;
-        // Live operation still requires a separate cutover. Only priced, local test traffic is enabled.
-        var target=java.net.URI.create(endpoint);
-        this.enabled = enabled && published && "http".equals(target.getScheme()) && "127.0.0.1".equals(target.getHost())
-                && pricing.supported();
+        this.enabled = enabled && published && pricing.supported() && ResponsesTransport.allows(java.net.URI.create(endpoint));
     }
 
     boolean admitsPublicTurns() { return enabled; }

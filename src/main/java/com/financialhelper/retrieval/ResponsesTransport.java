@@ -29,13 +29,17 @@ class ResponsesTransport implements GuidanceModel {
 
     ResponsesTransport(@Value("${app.rag.responses-endpoint:https://api.openai.com/v1/responses}") URI endpoint,
                        @Value("${app.rag.api-key:}") String key) {
-        boolean local="http".equals(endpoint.getScheme()) && "127.0.0.1".equals(endpoint.getHost())
-                && "/v1/responses".equals(endpoint.getRawPath()) && endpoint.getRawQuery()==null
-                && endpoint.getRawFragment()==null && endpoint.getRawUserInfo()==null;
-        if ((!local && !URI.create("https://api.openai.com/v1/responses").equals(endpoint)) || key.isBlank())
+        if (!allows(endpoint) || key.isBlank())
             throw new IllegalArgumentException("Invalid Responses provider configuration");
         this.endpoint=endpoint;
         this.key=key;
+    }
+
+    static boolean allows(URI endpoint) {
+        return "https://api.openai.com/v1/responses".equals(endpoint.toString()) ||
+                "http".equals(endpoint.getScheme()) && "127.0.0.1".equals(endpoint.getHost())
+                && "/v1/responses".equals(endpoint.getRawPath()) && endpoint.getRawQuery()==null
+                && endpoint.getRawFragment()==null && endpoint.getRawUserInfo()==null;
     }
 
     @Override public Completion exchange(String instructions, Map<String,?> payload, Observation observation,
