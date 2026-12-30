@@ -1,8 +1,23 @@
 # 금융도우미 로컬 실행과 점검
 
-권장 경로는 Docker Desktop Linux 엔진과 업무용 `fh-business` Compose다. 업무 웹 주소는 localhost:13000, Backend 주소는 localhost:18080이다. PostgreSQL과 KURE는 업무 Compose 내부에서만 접근한다. 복구용 네이티브 환경은 5432·8091·8080·3000 포트를 사용한다. 네이티브의 실제 PC 재부팅 복구는 Windows PowerShell 5.1, Docker의 전체 서비스 종료·재기동은 PowerShell 7.6에서 검증했다.
+Docker Desktop의 Linux 엔진이 준비되면 PowerShell에서 업무 환경을 시작한다.
+
+```powershell
+Set-Location "$env:USERPROFILE\Desktop\dev\financial-helper-backend"
+docker --context desktop-linux compose --env-file var/business-local/business.env -f compose.yaml up -d --no-build --wait
+```
+
+일상 종료 시에는 같은 디렉터리에서 실행한다.
+
+```powershell
+docker --context desktop-linux compose --env-file var/business-local/business.env -f compose.yaml stop
+```
+
+업무 웹 주소는 [localhost:13000](http://localhost:13000)이다. Backend는 18080을 사용하고 PostgreSQL과 KURE는 Compose 내부에서 접근한다. 복구용 네이티브 환경의 포트는 5432·8091·8080·3000이다.
 
 ## 업무 Docker 실행
+
+2026-12-30 실제 PC 종료·부팅 후 사용자가 위 시작 명령을 직접 실행했다. 시작 전 네 컨테이너의 `Exited (255)`는 사용자 관찰이다. 시작 후에는 부팅 전에 생성된 네 컨테이너가 모두 healthy였고 V83·게시 13판본·44 Chunk·PLAID 기존 파일 21개의 해시와 대표 공개 검색 4건이 유지됐다. 종료 코드만 보고 볼륨을 초기화하거나 다시 등록할 필요는 없다. 아래 점검으로 현재 상태를 확인한다.
 
 Backend와 Frontend 저장소를 같은 상위 폴더에 둔다. 이 PC에서는 Docker Desktop의 Linux 엔진을 시작한 뒤 PowerShell에서 아래 명령을 사용한다. 업무 프로젝트는 `fh-business`이고 네이티브 서비스와 예행용 `fh-final13`은 중지해 둔다. 특히 예행 스택은 같은 웹 포트를 사용한다.
 
