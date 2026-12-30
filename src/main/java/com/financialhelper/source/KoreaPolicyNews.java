@@ -74,7 +74,24 @@ final class KoreaPolicyNews {
                     : NEWS_CONTACT.matcher(last.text()).matches() || GENERAL_DESK.matcher(last.text()).matches()
                             || REGIONAL_DESK.matcher(last.text()).matches()))
             last.remove();
+        else if (!press) removePlainRegionalContact(root);
         return DocumentHtmlText.extractRoot(root, BODY);
+    }
+
+    // A publisher may end an otherwise plain contact line with bare HTML line breaks.
+    // Ignore only those breaks and blank text; a sibling clause must stay in the article.
+    private static void removePlainRegionalContact(org.jsoup.nodes.Element root) {
+        var node = root.lastChild();
+        while (node instanceof org.jsoup.nodes.TextNode text && text.isBlank()
+                || node instanceof org.jsoup.nodes.Element e && e.is("br") && e.attributesSize() == 0) {
+            node = node.previousSibling();
+        }
+        if (node instanceof org.jsoup.nodes.Element line && line.is("p,div") && line.attributesSize() == 0
+                && line.childNodes().stream().allMatch(child -> child instanceof org.jsoup.nodes.TextNode
+                    || child instanceof org.jsoup.nodes.Element br && br.is("br") && br.attributesSize() == 0)
+                && REGIONAL_DESK.matcher(line.text()).matches()) {
+            line.remove();
+        }
     }
 
     private static java.util.regex.Pattern contactLine(String label, String office, String areaCode) {
@@ -86,11 +103,13 @@ final class KoreaPolicyNews {
     private static final java.util.regex.Pattern NEWS_CONTACT = contactLine("문의(?:\\(총괄\\))?\\s*[:：]\\s*", DEPARTMENT, "0[0-9]{1,2}");
     private static final java.util.regex.Pattern GENERAL_DESK = contactLine(
             "문의\\s*[:：]\\s*(?:\\(총괄\\)|<총괄>)\\s*", DEPARTMENT, "(?:02|0[3-6][1-5])");
+    private static final String INSTITUTION = "[가-힣]{1,24}(?:회|원|부|처|청|공사|공단|은행|기관) +";
+    private static final String OFFICE_NAME = "[가-힣]{1,24}(?:[A-Z]{2,5}[가-힣]{1,20})?";
     // Allow a department's embedded initialism only on a complete regional office phone line.
     private static final java.util.regex.Pattern REGIONAL_DESK = contactLine(
             "문의\\s*[:：]\\s*",
-            "(?:[가-힣]{1,24}(?:회|원|부|처|청|공사|공단|은행|기관) +)?"
-                    + "[가-힣]{1,24}(?:[A-Z]{2,5}[가-힣]{1,20})?(?:과|팀|센터|처|국|부|대응단|지원단)",
+            "(?:(?:" + INSTITUTION + ")?" + OFFICE_NAME + "(?:과|팀|센터|처|국|부|대응단|지원단)"
+                    + "|" + INSTITUTION + OFFICE_NAME + "실)",
             "(?:02|03[1-3]|04[1-4]|05[1-5]|06[1-4])");
 
     // The reviewer attests that the text stands on its own in this edition.

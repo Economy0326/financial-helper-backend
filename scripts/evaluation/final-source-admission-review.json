@@ -1,0 +1,942 @@
+{
+  "method": "보존 HTML 또는 리디렉션 없는 공식 URL 응답 → 제품 미리보기 → 로컬 KURE 제품 청킹. DB 등록·인덱싱·모델 호출 없음. 인용 위치는 정규화 본문 UTF-16 반개구간.",
+  "held55": {
+    "148882096": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148882096",
+      "preview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "htmlSha256": "be85d2325b55b04dde072fb4cbcd65a31b0569b0fcc136c4a6bbd0c18bf1b503",
+      "previousPreview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "observedOldBlock": "이미지와 캡션의 구조적 짝 미확인"
+    },
+    "148911531": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148911531",
+      "preview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "htmlSha256": "d808fd17b59f3f6ead1b535301cb03854c1c67403c857dd421deff1f91c0d3df",
+      "previousPreview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "observedOldBlock": "하나 이상의 캡션이 비어 있어 대체텍스트와 대조 불가"
+    },
+    "148922557": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148922557",
+      "preview": "PREVIEW",
+      "htmlSha256": "407a9ce9a1a68ee449bfcb8259e19351357c8e5a3d263671ed4d1d4526ea9934",
+      "previousPreview": "PRIVACY",
+      "observedOldBlock": "마지막 부서 연락처가 단순 div"
+    },
+    "148924532": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148924532",
+      "preview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "htmlSha256": "b1fcbc936e57d23276b2d75ea79d46059cfd5ecbfce75709453a806743641647",
+      "previousPreview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "observedOldBlock": "하나 이상의 캡션이 비어 있어 대체텍스트와 대조 불가"
+    },
+    "148925358": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148925358",
+      "preview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "htmlSha256": "87df5f20d17e0fafa6047e26f46bf6605028519709f654ecaaf351bbb2a53f9b",
+      "previousPreview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "observedOldBlock": "하나 이상의 캡션이 비어 있어 대체텍스트와 대조 불가"
+    },
+    "148928311": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148928311",
+      "preview": "PREVIEW",
+      "htmlSha256": "8c9ab93eaa836ee62af84c671d84eb28d1ab941caf2c95e66672cb974c6fc49d",
+      "previousPreview": "PRIVACY",
+      "observedOldBlock": "마지막 연락처 문단 안의 속성 없는 줄바꿈"
+    },
+    "148929830": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148929830",
+      "preview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "htmlSha256": "55b0a3ccf4aa2a7497f3d2ac21badbd60f53eb4bf63205e7deeb391bf5e625ea",
+      "previousPreview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "observedOldBlock": "대체텍스트와 캡션이 다름"
+    },
+    "148930474": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148930474",
+      "preview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "htmlSha256": "246fc197a9723df88e1cf5cb27dc5ba9bfe46d6fa3edf78bbbaa22d16670ed85",
+      "previousPreview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "observedOldBlock": "대체텍스트에 본문 설명 안내가 붙은 도표. 본문이 같은 조건·수치를 보존한다는 증거 부족"
+    },
+    "148932996": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148932996",
+      "preview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "htmlSha256": "315a5b5c74a2602275b47dff3bb8dd16154d9431b8865d7983e9afe7349b9093",
+      "previousPreview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "observedOldBlock": "대체텍스트에 본문 설명 안내가 붙은 도표. 본문이 같은 조건·수치를 보존한다는 증거 부족"
+    },
+    "148934567": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148934567",
+      "preview": "PREVIEW",
+      "htmlSha256": "b1286af55c60de321950ffb51d522b021f3b705220613f03f9a88f8ee8f4a888",
+      "previousPreview": "PREVIEW"
+    },
+    "148934615": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148934615",
+      "preview": "PREVIEW",
+      "htmlSha256": "527503d4b1dab154fb24dc20873eab75078035e080ec3fcc720ae43dca7e0b03",
+      "previousPreview": "PREVIEW"
+    },
+    "148939672": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148939672",
+      "preview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "htmlSha256": "9082969460afd7542d6ace8e0a4c3384fe31d024860e63db024ae491ffcd037c",
+      "previousPreview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "observedOldBlock": "대체텍스트에 본문 설명 안내가 붙은 도표. 본문이 같은 조건·수치를 보존한다는 증거 부족"
+    },
+    "148946162": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148946162",
+      "preview": "PREVIEW",
+      "htmlSha256": "8cd6f8ef6b8481423b566b161d338c565489696e0475e065558c52464dabe8cf",
+      "previousPreview": "PRIVACY",
+      "observedOldBlock": "마지막 연락처 뒤 빈 줄바꿈 형제"
+    },
+    "148948650": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148948650",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "2e5381eedc3c0ab59dc97fd18faf06880be68eb7c455ad66f8c8dc409fc84e7e",
+      "previousPreview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "observedOldBlock": "본문 이미지가 남음. 도표·셀 이미지 또는 설명 없는 이미지의 생략 근거 미확인"
+    },
+    "148954752": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148954752",
+      "preview": "PREVIEW",
+      "htmlSha256": "76ecd1a1f72f582ba5f24a8881424bc0021e8f6c3b4e15a397cb6068a7a878b6",
+      "previousPreview": "PREVIEW"
+    },
+    "148957716": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148957716",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "a0416557485f4512b6a28d44ee7a8fd89608086d096781652b51a5c7b0e661f1",
+      "previousPreview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "observedOldBlock": "본문 이미지가 남음. 도표·셀 이미지 또는 설명 없는 이미지의 생략 근거 미확인"
+    },
+    "148960036": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148960036",
+      "preview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "htmlSha256": "8ba6509e5e1813cf896bcf617892ce1039c6076cd6eb1538520416af2bb1387b",
+      "previousPreview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "observedOldBlock": "대체텍스트와 캡션이 다름"
+    },
+    "148960086": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148960086",
+      "preview": "PREVIEW",
+      "htmlSha256": "2ba963bb95b6a72d5ea70ab2a0afb74666b5cb91702cd0ab802fc796a15f6302",
+      "previousPreview": "PREVIEW"
+    },
+    "148960978": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148960978",
+      "preview": "PRIVACY",
+      "htmlSha256": "91e2206e0fd316d6ed6ccf25a6c1adc968247df4d48d0b581dee2d8c50343934",
+      "previousPreview": "PRIVACY",
+      "observedOldBlock": "부서와 별도로 협회·연합회 명의 연락처 혼재"
+    },
+    "148963507": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148963507",
+      "preview": "PREVIEW",
+      "htmlSha256": "a208bf218593331d8577399ff36dd30829467c4f18f4e75a272567aa9ad4ac68",
+      "previousPreview": "PRIVACY",
+      "observedOldBlock": "기관명과 실 단위 부서가 함께 표시된 마지막 연락처"
+    },
+    "148966534": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148966534",
+      "preview": "PREVIEW",
+      "htmlSha256": "49bd55d7d2ca92d6ade4e0911f8cee795896abba6e35c72df6c1d6e4fbaedfbd",
+      "previousPreview": "PREVIEW"
+    },
+    "148967101": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148967101",
+      "preview": "PREVIEW",
+      "htmlSha256": "b54b313928e79b62bc6989dd99c24d641814bde4cffe3bb479bde6d1aaa46730",
+      "previousPreview": "PREVIEW"
+    },
+    "148967285": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148967285",
+      "preview": "PREVIEW",
+      "htmlSha256": "2d6b01bc395ef101e8f0216235b7b9ff84ca1fbd6214fef2e88582ebb3ed4b32",
+      "previousPreview": "PREVIEW"
+    },
+    "148970363": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148970363",
+      "preview": "PREVIEW",
+      "htmlSha256": "b77a39746d8d6048e5e8a4de40fba423e4ea54e0df4d53def3c6be4f40460cf7",
+      "previousPreview": "PREVIEW"
+    },
+    "148972958": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148972958",
+      "preview": "PREVIEW",
+      "htmlSha256": "5e54e2aeec8dc17f9be68a761e11a928c45f375005f0d7aa19ff0ded2cb0da22",
+      "previousPreview": "PREVIEW"
+    },
+    "148973066": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148973066",
+      "preview": "PREVIEW",
+      "htmlSha256": "61da56a2c47aba213c436b52b508d7509ad7fecce364483f92ce52b3746620c3",
+      "previousPreview": "PREVIEW"
+    },
+    "148973764": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148973764",
+      "preview": "PRIVACY",
+      "htmlSha256": "31b58325956a27dc57c969a1e484d080456b2b541448899199212ee7432922d9",
+      "previousPreview": "PRIVACY",
+      "observedOldBlock": "부서와 별도로 협회·재단 명의 연락처 혼재"
+    },
+    "148976084": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148976084",
+      "preview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "htmlSha256": "7119fd580bd6e71ed5e9e9ada6bfd6643a3a75678fc62ef9a85e38a8bffbba74",
+      "previousPreview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "observedOldBlock": "대체텍스트와 캡션이 다름"
+    },
+    "148976996": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148976996",
+      "preview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "htmlSha256": "6fdd86eb2d792357d2786b416ac1ed70d1fddece9f5e2e120b208ea96f5885b4",
+      "previousPreview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "observedOldBlock": "이미지와 캡션의 구조적 짝 미확인"
+    },
+    "148977107": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148977107",
+      "preview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "htmlSha256": "0c70f9b3525efc3cc47a932056efa7b8d80759c634548c77e94f7cf38d148684",
+      "previousPreview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "observedOldBlock": "이미지와 캡션의 구조적 짝 미확인"
+    },
+    "148978733": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148978733",
+      "preview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "htmlSha256": "e7a5fee1ca0ecab40d2c9f5147ea857c2e6e26c278af18dd289c2af13cd94828",
+      "previousPreview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "observedOldBlock": "이미지와 캡션의 구조적 짝 미확인"
+    },
+    "156419900": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156419900",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "3b9d733948f554b679b54f803eece294b239f8e0d907427a31f026cc65395041",
+      "previousPreview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "observedOldBlock": "본문 이미지가 남음. 도표·셀 이미지 또는 설명 없는 이미지의 생략 근거 미확인"
+    },
+    "156440312": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156440312",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "ac9274ff87caad0adbd248fd8e00000169debbebb184c767bdfb5dcf94e46ed9",
+      "previousPreview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "observedOldBlock": "표 다음 요소가 문단이나 제목이 아님. 인접 패널 등의 적용 범위 불명"
+    },
+    "156513679": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156513679",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "4a602fb714ac839017b58b507ed5e7c470b4bd997e3fcc50c2fbfaa0c9a379f5",
+      "previousPreview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "observedOldBlock": "표 다음 요소가 문단이나 제목이 아님. 인접 패널 등의 적용 범위 불명"
+    },
+    "156551584": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156551584",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "75167e2f605135162e0ddd3780c0c11bd1c5ef5689e59b563363db8698577132",
+      "previousPreview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "observedOldBlock": "표 다음 요소가 문단이나 제목이 아님. 인접 패널 등의 적용 범위 불명"
+    },
+    "156599250": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156599250",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "72940855a415cd09a734f08a786b043358437179d288bfae63bf7418391dbd74",
+      "previousPreview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "observedOldBlock": "여러 열의 머리글·본문 관계 불명"
+    },
+    "156633807": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156633807",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "f74d641572375f34d9d05ea639d1d23420ca2e29c06c9937fdd9d3d403f1f1ff",
+      "previousPreview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "observedOldBlock": "본문 이미지가 남음. 도표·셀 이미지 또는 설명 없는 이미지의 생략 근거 미확인"
+    },
+    "156639507": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156639507",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "6090bfa6f9a9f2321a87c40394a1f03756a7a1d06eed65ac1a0ad032152d3210",
+      "previousPreview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "observedOldBlock": "본문 이미지가 남음. 도표·셀 이미지 또는 설명 없는 이미지의 생략 근거 미확인"
+    },
+    "156646229": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156646229",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "879f5e8865e43f85e60f9114c2d79032808e6d22a753f47e31bb625b15267927",
+      "previousPreview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "observedOldBlock": "본문 이미지가 남음. 도표·셀 이미지 또는 설명 없는 이미지의 생략 근거 미확인"
+    },
+    "156646932": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156646932",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "915fb38aad22818b5e296230d408efc12bc170d6f1e33f8bb510d63cc9ddb6d2",
+      "previousPreview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "observedOldBlock": "본문 이미지가 남음. 도표·셀 이미지 또는 설명 없는 이미지의 생략 근거 미확인"
+    },
+    "156652894": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156652894",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "bfc76e91234141526557d102253273d99027b9adc3cbaf1b96a1559ef11c2c05",
+      "previousPreview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "observedOldBlock": "각주 문단 안 인라인 구조 및 여러 표식"
+    },
+    "156667367": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156667367",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "156c850baa8075efac8d01853d1949c63b64e2e6777533d92982f80404ecc6e0",
+      "previousPreview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "observedOldBlock": "패널 뒤 여러 문단의 적용 범위 불명"
+    },
+    "156723362": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723362",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "72f973b561a7b9b06fdc4a5b746b4b804fdb916d713e8ff04cf10b491d2191a7",
+      "previousPreview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "observedOldBlock": "본문 이미지가 남음. 도표·셀 이미지 또는 설명 없는 이미지의 생략 근거 미확인"
+    },
+    "156723424": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723424",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "7d5430ee0d3d7156440f00d759bdf13e21d7debf1b4c1a9e29a10274e218f109",
+      "previousPreview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "observedOldBlock": "본문 이미지가 남음. 도표·셀 이미지 또는 설명 없는 이미지의 생략 근거 미확인"
+    },
+    "156723592": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723592",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "70a96bcdd1393927d13e8344a84ef6a7091929dfac2d38a544a70875315e4cda",
+      "previousPreview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "observedOldBlock": "표·패널 셀의 지원 구조 불일치"
+    },
+    "156723710": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723710",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "0ae573b5c143205e5c149680174483d4b43c03f242d53788d83979c91d7c34e3",
+      "previousPreview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "observedOldBlock": "위첨자 기호와 각주 정의 범위 미확인"
+    },
+    "156728327": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156728327",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "80d876a56538f885ce8e2a6c72d44208fc7b508b01738f447dc1ccdf19b97af5",
+      "previousPreview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "observedOldBlock": "본문 이미지가 남음. 도표·셀 이미지 또는 설명 없는 이미지의 생략 근거 미확인"
+    },
+    "156737139": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156737139",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "cfc285364d9362b05e84a186f7a077685a87f7a1dd9245ea9c5ddf02e445d576",
+      "previousPreview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "observedOldBlock": "본문 이미지가 남음. 도표·셀 이미지 또는 설명 없는 이미지의 생략 근거 미확인"
+    },
+    "156739644": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156739644",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "9c445da803768bfbde7b1cf0d978fd566018b1819d6d555e8f333a8766c35748",
+      "previousPreview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "observedOldBlock": "본문 이미지가 남음. 도표·셀 이미지 또는 설명 없는 이미지의 생략 근거 미확인"
+    },
+    "156746020": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156746020",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "3e196961647ff7a54f4fa0b224dfa5a412ca787138e054837d7ea7fb10ac4584",
+      "previousPreview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "observedOldBlock": "본문 이미지가 남음. 도표·셀 이미지 또는 설명 없는 이미지의 생략 근거 미확인"
+    },
+    "156783656": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156783656",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "c62a0c9245aa6705f33294dc8fe476778cbcb5f5c1063d84523e9f9bb55e47e6",
+      "previousPreview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "observedOldBlock": "본문 이미지가 남음. 도표·셀 이미지 또는 설명 없는 이미지의 생략 근거 미확인"
+    },
+    "156784414": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156784414",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "062abbdede7b8894755d6f827d2c930055ca07dbebc7ab4aa9e66d74a28d75ad",
+      "previousPreview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "observedOldBlock": "표 다음 요소가 문단이나 제목이 아님. 인접 패널 등의 적용 범위 불명"
+    },
+    "156787075": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156787075",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "503f372e6be8e4964739b088a17970bf1777271a2e11cff4f10b87a23c3b9c1b",
+      "previousPreview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "observedOldBlock": "본문 이미지가 남음. 도표·셀 이미지 또는 설명 없는 이미지의 생략 근거 미확인"
+    },
+    "156791464": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156791464",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "1b2776884af67eaac78400c3297ad3f90f3429ca4cf1b933556a6b8a5f358ade",
+      "previousPreview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "observedOldBlock": "본문 이미지가 남음. 도표·셀 이미지 또는 설명 없는 이미지의 생략 근거 미확인"
+    },
+    "156791710": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156791710",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "117b84c0acb3daf72fd595518f736c4f07244500656bc16c4061e04a4ae687f9",
+      "previousPreview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "observedOldBlock": "본문 이미지가 남음. 도표·셀 이미지 또는 설명 없는 이미지의 생략 근거 미확인"
+    }
+  },
+  "outside55": {
+    "148885436": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148885436",
+      "preview": "PREVIEW",
+      "htmlSha256": "21039baf02fe17cf309ffed14498f35fc017ca2b995fcfcc79cca06032bf2f97",
+      "http": 200
+    },
+    "148888889": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148888889",
+      "preview": "HTTP_REDIRECT",
+      "http": 302
+    },
+    "148895182": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148895182",
+      "preview": "HTTP_REDIRECT",
+      "http": 302
+    },
+    "148895539": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148895539",
+      "preview": "HTTP_REDIRECT",
+      "http": 302
+    },
+    "148901831": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148901831",
+      "preview": "HTTP_REDIRECT",
+      "http": 302
+    },
+    "148903092": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148903092",
+      "preview": "HTTP_REDIRECT",
+      "http": 302
+    },
+    "148908850": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148908850",
+      "preview": "HTTP_REDIRECT",
+      "http": 302
+    },
+    "148911129": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148911129",
+      "preview": "PREVIEW",
+      "htmlSha256": "3bb53a818d18370568f2de176306c4338f649554f5a02ac833751d483f017a5a",
+      "http": 200
+    },
+    "148915906": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148915906",
+      "preview": "HTTP_REDIRECT",
+      "http": 302
+    },
+    "148916959": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148916959",
+      "preview": "HTTP_REDIRECT",
+      "http": 302
+    },
+    "148927921": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148927921",
+      "preview": "PREVIEW",
+      "htmlSha256": "fc203e859a3ed81866b587251f4444344ab79b2e83149d4eaa1e39b868255c07",
+      "http": 200
+    },
+    "148936892": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148936892",
+      "preview": "HTTP_REDIRECT",
+      "http": 302
+    },
+    "148937291": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148937291",
+      "preview": "PREVIEW",
+      "htmlSha256": "0a6cbb906834430f99c67bbc12d2115c1b5f6a16c188f90864d1d210e6373874",
+      "http": 200
+    },
+    "148942611": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148942611",
+      "preview": "PREVIEW",
+      "htmlSha256": "4b40d1dce8e4700d496e9156bba86073240c03c3cc90663bd109f9f7c9a992d7",
+      "http": 200
+    },
+    "148944065": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148944065",
+      "preview": "HTTP_REDIRECT",
+      "http": 302
+    },
+    "148945175": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148945175",
+      "preview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "htmlSha256": "b7b81f2adeb4a8207ee4ab70fc6897319870fc92fe600baa4bb389b17b4daaa4",
+      "http": 200
+    },
+    "148947736": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148947736",
+      "preview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "htmlSha256": "2a163422ea198fddde6ea340f984d7abd2307bbf1bc2b44b04fcb339dde57673",
+      "http": 200
+    },
+    "148947821": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148947821",
+      "preview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "htmlSha256": "e01c7ba53db8079dd1b0a2ca0d8944f19a7157326770c00669a84cae33818303",
+      "http": 200
+    },
+    "148949284": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148949284",
+      "preview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "htmlSha256": "af4e16189944b77a69977a285da7ac0c35b89d3b65b24a70a81cb98b2c7486ff",
+      "http": 200
+    },
+    "148949499": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148949499",
+      "preview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "htmlSha256": "b7356009f29d0c53f97d84c27b72ca0d1479e54aa2bdfcada41ce79780e2d419",
+      "http": 200
+    },
+    "148954136": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148954136",
+      "preview": "HTTP_REDIRECT",
+      "http": 302
+    },
+    "148957062": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148957062",
+      "preview": "HTTP_REDIRECT",
+      "http": 302
+    },
+    "148957250": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148957250",
+      "preview": "HTTP_REDIRECT",
+      "http": 302
+    },
+    "148959585": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148959585",
+      "preview": "HTTP_REDIRECT",
+      "http": 302
+    },
+    "148961599": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148961599",
+      "preview": "HTTP_REDIRECT",
+      "http": 302
+    },
+    "148971352": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148971352",
+      "preview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "htmlSha256": "68272816cca6f33e9144a0e0ac69a52664589508c7993dd1778675bcc8a795cd",
+      "http": 200
+    },
+    "148971445": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148971445",
+      "preview": "HTTP_REDIRECT",
+      "http": 302
+    },
+    "148971558": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148971558",
+      "preview": "HTTP_REDIRECT",
+      "http": 302
+    },
+    "148971991": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148971991",
+      "preview": "HTTP_REDIRECT",
+      "http": 302
+    },
+    "148973086": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148973086",
+      "preview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "htmlSha256": "7f66262ebf2d72acac4c1548507ab5c21fd9fb14932819032daed7792c399e30",
+      "http": 200
+    },
+    "148975668": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975668",
+      "preview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "htmlSha256": "de70d0c39cb76ac6ad5c03340293c61d09c68d80706f86e06ba544b978d2a257",
+      "http": 200
+    },
+    "148976774": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148976774",
+      "preview": "PREVIEW",
+      "htmlSha256": "e2bffad582734a21b4892c1d63a4faf441b1dc0edd22a2bfd773109b173931e4",
+      "http": 200
+    },
+    "148977899": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148977899",
+      "preview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "htmlSha256": "428849bce1580ee2735c986905e2ccecff018c688bdb3c9546ef5542db8efedb",
+      "http": 200
+    },
+    "148978205": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148978205",
+      "preview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "htmlSha256": "bd3294fc47e2423a85e35c2b8b3157dbfa6d51fefe232c444e5ec60d74fe1a4d",
+      "http": 200
+    },
+    "156456459": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156456459",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "32b1503cd834a3df31d1e57f2d475a688715ed81cf6712b73c1e03e70ecc5f77",
+      "http": 200
+    },
+    "156775451": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156775451",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "0f4e234962687ca7e3b74c248a202874e0ae2d3a3712b9eff262cc34209e27b5",
+      "http": 200
+    },
+    "156780434": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156780434",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "062ff0427b50cb4c77774f37592ba023c1f04d69402b535b8eb11823ef64e2cc",
+      "http": 200
+    },
+    "148917179": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148917179",
+      "preview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "htmlSha256": "9ab059c2e8aa86a3e05842c069901270388d3233eb438c4851762575c276d9d1",
+      "http": 200
+    },
+    "148932788": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148932788",
+      "preview": "PRIVACY",
+      "htmlSha256": "3f8902294e2b1f58b53eae93b7a8d3a4ed910e3787c94c2d6155b45d13d5971f",
+      "http": 200
+    },
+    "148941625": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148941625",
+      "preview": "HTTP_REDIRECT",
+      "http": 302
+    },
+    "148942114": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148942114",
+      "preview": "HTTP_REDIRECT",
+      "http": 302
+    },
+    "148946037": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148946037",
+      "preview": "DOCUMENT_SYNDICATION_REVIEW_REQUIRED",
+      "htmlSha256": "c838ac971172ab328dad04f3cace7257b96e29f4e0872fe9a29501764c88a283",
+      "http": 200
+    },
+    "148961779": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148961779",
+      "preview": "PRIVACY",
+      "htmlSha256": "719ac70c9dc93affdf6b2a1520c74599242d08885f69129a9122a5e208509c3e",
+      "http": 200
+    },
+    "156737456": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156737456",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "adcd39e568324deb89529cbf15aa44a8d2d141015822fc902a14d62350d7a0a5",
+      "http": 200
+    },
+    "156795851": {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156795851",
+      "preview": "DOCUMENT_STRUCTURE_UNSUPPORTED",
+      "htmlSha256": "de6d4ac79270ee105260a9db5d00d14abb6d5654813fec94e6512e266caafe52",
+      "http": 200
+    }
+  },
+  "technicalPassEditions": {
+    "148922557": {
+      "sha256": "32261f1ffd53b2a4a57234a0fc2ed938a99520318fad30b0aca65b9743d3852a",
+      "date": "2023-11-13",
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148922557",
+      "chunks": {
+        "0-746": "87e495c9c6d01d7097f5e9b1457d981dcab09dc4e6d87bd988a248be4f70e55a",
+        "747-894": "7b0ff32866dad080c79b614b6594efc0453e64bfd14655ad9e7bc30a60b1cdcc"
+      },
+      "title": "숨은 금융자산 17조 9000억 원…확인하고 찾아가세요",
+      "id": "148922557",
+      "basis": "https://www.korea.kr/news/policyNewsView.do?newsId=148922557",
+      "decision": "추천",
+      "scope": "숨은 금융자산의 조회 경로와 자산 구분. 17.9조원은 2023년 캠페인 통계"
+    },
+    "148928311": {
+      "sha256": "ac3aaac7fab463903fb3504b5bf016f66b1dcb0e79ecd143d44f1574e68f62a4",
+      "date": "2024-04-18",
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148928311",
+      "chunks": {
+        "0-912": "5f68b451ae290c03eeaeb6ca786feec982a60cb3935862ac09f59f76fa20c957",
+        "913-1686": "8e3cabec98e4eb6f86172ccfec05f42896275b9752c30ff43b3b99ff6d69bd46",
+        "1687-1884": "5eb89e7c992c8e9ebd442c105a790d03119c65c0d641039628952dd269046f58"
+      },
+      "title": "보이스피싱 피해 막는다…‘금융거래 안심차단 서비스’ 도입",
+      "id": "148928311",
+      "basis": "https://www.korea.kr/news/policyNewsView.do?newsId=148928311",
+      "decision": "발표 이력",
+      "scope": "실제 시행 전 안내. 이미 시행을 확인할 수 있는 후속자료 우선"
+    },
+    "148934567": {
+      "sha256": "eb6a195f5b3628ca7c3b3afaf8269856ccc99f89e4845164bdf8083151af08e1",
+      "date": "2024-09-30",
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148934567",
+      "chunks": {
+        "0-863": "313e9262cd99e574d212d8c3292939b1a8cf2265ae99671dbec0727a506f8eb8",
+        "864-1799": "bca8422dec46c9d9350825484329abcde38f1355ecb462fedfeb7df15946a08c"
+      },
+      "title": "주거용 오피스텔·빌라 담보대출 ‘온라인 갈아타기 가능’",
+      "id": "148934567",
+      "basis": "https://www.korea.kr/news/policyNewsView.do?newsId=148934567",
+      "decision": "추천",
+      "scope": "도입 당시 주거용 담보와 시세 조회 조건. 개인 대환 승인 및 현재 취급 금융회사 제외"
+    },
+    "148934615": {
+      "sha256": "92cc4af1581bb3c24b59f50284aea36e372fae95f3f44f871174878027339e26",
+      "date": "2024-10-02",
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148934615",
+      "chunks": {
+        "0-862": "e2db6b54cd1daab3d93c537aa428e9f202ab374c8f2c4943a5a78c356c485aae",
+        "863-1673": "96f7f05b5f151e1617f201d2f0ba758f01b6489bc532eb38e18a43a56792e4b1",
+        "1674-2486": "df24612e60fcde4301a87c18a80138e08ac56e56910f54dcd60d9aedc7c01936",
+        "2487-3282": "34a2cc1512bba9bd7b9ad76713791e52833b086e6138ea3f757190893579afeb",
+        "3283-3389": "bdd850c9aec5994e77e0d3961af68d933818179be9d85e2076038053b1c82b81"
+      },
+      "title": "취약계층 소액채무 면제…햇살론뱅크 채무자 ‘최장 10년 분할상환’ 지원",
+      "id": "148934615",
+      "basis": "https://www.korea.kr/news/policyNewsView.do?newsId=148934615",
+      "decision": "발표 이력",
+      "scope": "종합대책의 조치마다 시행일·종료일이 다름"
+    },
+    "148946162": {
+      "sha256": "637630d3ecea2909061c6064de9143a650d1f5311d4f66f0887b6e9d9b02fc6a",
+      "date": "2025-07-17",
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148946162",
+      "chunks": {
+        "0-888": "28307ae671266410b73b1762562e4a213702d524a20076c4f07ebdf10e0551ea",
+        "889-1643": "390d5a92a1c3ea3d2536bfe0dd22b6fe40b3ee855532c5c79927694aecad5b6f"
+      },
+      "title": "'소비쿠폰 스미싱 경보'…문자메시지 내 URL 절대 누르지 마세요!",
+      "id": "148946162",
+      "basis": "https://www.korea.kr/news/policyNewsView.do?newsId=148946162",
+      "decision": "추천",
+      "scope": "2025년 소비쿠폰 안내를 사칭한 스미싱 사례와 대응. 현재 모집이나 모든 공공 문자로 일반화 금지"
+    },
+    "148954752": {
+      "sha256": "ae5d3fce222473315978968d6d2522422b05aa49429379429a98cde85ed1cc81",
+      "date": "2025-11-14",
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148954752",
+      "chunks": {
+        "0-852": "cef0d5de54a4ab26ca96af176571f2b3d2e9d04fac0b9c980796d32e98cf3d12",
+        "853-1565": "73959e1141f0d0abb682579459a91afcd3c7d0dbdb005a741369072615311d5f"
+      },
+      "title": "오픈뱅킹에도 안심차단서비스 도입…보이스피싱 막는다",
+      "id": "148954752",
+      "basis": "https://www.korea.kr/news/policyNewsView.do?newsId=148954752",
+      "decision": "추천",
+      "scope": "오픈뱅킹 차단 대상과 신청 단위. 여신 차단 및 이미 이체한 금액의 회수와 구분"
+    },
+    "148960086": {
+      "sha256": "7651accd892a4ed7f12b078af2d9a05e8ce19a2ea9db93bae2ecfba0404c29c4",
+      "date": "2026-02-27",
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148960086",
+      "chunks": {
+        "0-819": "2c72bec83ee4078018f588d9b7ffe31a3a70cf5f85c0cbf45b6bae67082903e7",
+        "820-1680": "a12c60ac6a15d8f1af74640d4b3212a8891db62fc822394b77967c68bc9dc4de",
+        "1681-2430": "8738fbb9bea7eb9e313b43769643dcce6a27444910090679dbdf8c1f4c6141ed"
+      },
+      "title": "새출발기금 성실상환 인센티브 강화…조기상환시 5~10% 추가 감면",
+      "id": "148960086",
+      "basis": "https://www.korea.kr/news/policyNewsView.do?newsId=148960086",
+      "decision": "추천",
+      "scope": "성실상환 인센티브 발표에서 부실차주와 부실우려차주의 지원 방식·시점 구분. 개인 감면율 확정 불가"
+    },
+    "148963507": {
+      "sha256": "b7f45dd188270fc452d28b516d9c1ecc376e4b1b35d7474a076ca72513aab976",
+      "date": "2026-04-27",
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148963507",
+      "chunks": {
+        "0-890": "1222ff79103285d2e52ac444afb4fc70970826066ac66046d97ce7577c99ed75",
+        "891-1579": "f05866327ecc6ec26caa2b7a4dc93fac14b0c75f07daa83fa11ab9df735ea3d3"
+      },
+      "title": "'5부제' 참여 차량 보험료 연 2% 할인…1700만 대 차주 혜택",
+      "id": "148963507",
+      "basis": "https://www.korea.kr/news/policyNewsView.do?newsId=148963507",
+      "decision": "한시 범위",
+      "scope": "특정 차량 운행 프로그램 특약의 기간·가입 및 운영 지속 여부 확인 필요"
+    },
+    "148966534": {
+      "sha256": "b1f655b36446dedfefeb324160fb56ee47b26e006e38007599636077300b560f",
+      "date": "2026-06-15",
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148966534",
+      "chunks": {
+        "0-858": "5a5366c6d2d083ab22e7bd401412000dc5b0f7ffb3260a48a6437e492cc7ba9d",
+        "859-1756": "69b2af4f4ea2cb5c909c01243cd83ea8136e8c00aacb7611b6b72df9243914c2",
+        "1757-2557": "f9a5001924eadf6952abf16fb0aa58aa51e589b5a0cc496d886d74b0898f6c9e",
+        "2558-3355": "b67e70b0ef20e33d1c10bede344d0da7647a64bdcb4d3c94965bc0652dcae157",
+        "3356-3768": "f23bb9aefcd8ef528ecce9643f2fdebea5b2997aa6cb4a5c9f6e005bf35e96b6"
+      },
+      "title": "청년미래적금 6월 22일 출시…7월 3일까지 가입 신청",
+      "id": "148966534",
+      "basis": "https://www.korea.kr/news/policyNewsView.do?newsId=148966534",
+      "decision": "종료 모집",
+      "scope": "첫 모집 일정. 후속 모집과 신청 방법이 달라짐"
+    },
+    "148967101": {
+      "sha256": "e59da784da394873c4cc9ebadac347c38d7f03f7cdd0c395c2c9487c1feded4b",
+      "date": "2026-06-25",
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148967101",
+      "chunks": {
+        "0-835": "75f701bed519f91647a77c550ad7e95876c00e13c6e69b7ad2e23788e1521adc",
+        "836-1631": "1aa95860e15507330a3983c48da71a596581cdd6a73c20417a964f4f2a200a77",
+        "1632-2411": "dda28b40754f824d3221dffef5dd4bba0f4cd1206d1fca6f990e66c1ea89b5cb",
+        "2412-2862": "c61f7f239311f6692631176034ddc00b6c7008028993d5febcd24b010b481825"
+      },
+      "title": "'새출발기금' 재산심사 강화…가상자산·비상장주식 등도 면밀히 확인",
+      "id": "148967101",
+      "basis": "https://www.korea.kr/news/policyNewsView.do?newsId=148967101",
+      "decision": "발표 이력",
+      "scope": "가상자산·비상장주식 재산심사 개선 예정과 실제 시행 분리"
+    },
+    "148967285": {
+      "sha256": "634b0732fb451f31c5c88c7bcfac89add1457d704f82741a708cc9015ef96b24",
+      "date": "2026-06-29",
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148967285",
+      "chunks": {
+        "0-797": "32c95193550a48c0eeca8f69c22709a1a51f0220421e18534ba646ed0d540f84",
+        "798-1496": "150502f4ab37ee152046f86f663ec8e032e214215fea6d66646672b47e591dc9"
+      },
+      "title": "취약차주 위한 중금리 생활안정대출 상품 출시…금리 5.9~15.27%",
+      "id": "148967285",
+      "basis": "https://www.korea.kr/news/policyNewsView.do?newsId=148967285",
+      "decision": "추천",
+      "scope": "출시 당시 참여 저축은행과 심사·상품 범위. 현재 제시금리나 특정인의 대출 가능 금액 제외"
+    },
+    "148970363": {
+      "sha256": "7a09f1ab887aec88f09862eb322b1338f2bd20ad86ea3dd97a6742406bd626b8",
+      "date": "2026-08-20",
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148970363",
+      "chunks": {
+        "0-793": "57f5daf3d775cc17d0c1cf6f9c40f45dbae48c136aea4f3353d1b07a23bf7f7c",
+        "794-1631": "02892edcf3071c084841eca7b101946f525cfebbe1374563d026ecb76fc0a000",
+        "1632-2295": "4257d24967cfe1d333c678589725891abb68f41823abca218040fc8c2c6cdc64"
+      },
+      "title": "금융위, 남부 수해 피해 가계·중소기업에 긴급 금융지원",
+      "id": "148970363",
+      "basis": "https://www.korea.kr/news/policyNewsView.do?newsId=148970363",
+      "decision": "한시 범위",
+      "scope": "특정 수해 피해지역·기간 긴급지원 공고"
+    },
+    "148972958": {
+      "sha256": "51be10ef5c896cab5f376409b9f0ca3ba1858acb7e1ab2a6190febc07ab5ed5d",
+      "date": "2026-10-02",
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148972958",
+      "chunks": {
+        "0-794": "fe5e8fed8cf4d01373b6955aedd4e0300f9ffceb221def506ba6402c2d4bc051",
+        "795-879": "7eb3bc9c47201af00cafd9f55e4c3a47f8c179c08584accbf391c40b0655287f"
+      },
+      "title": "새도약기금, 취약계층 장기 연체채권 4차 소각…18.3만 명 대상",
+      "id": "148972958",
+      "basis": "https://www.korea.kr/news/policyNewsView.do?newsId=148972958",
+      "decision": "회차별 실적",
+      "scope": "4차 소각 기록으로 개인 채권의 실제 소각 여부 확인 불가"
+    },
+    "148973066": {
+      "sha256": "799a793a33a88c86eaf6c044a83f2f0851c57e3feca25a14fe7dd8109c26586d",
+      "date": "2026-10-06",
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148973066",
+      "chunks": {
+        "0-804": "74bfd5f7faae06105844a034332fc5bb7651c6ec7f6308ae101967c1ef4ff30b",
+        "805-1228": "ca750f77d73021b4b1e52c93cf59c0bccaf2351cec87a66724a4830c80791bf0"
+      },
+      "title": "7일부터 청년미래적금 2차 가입 신청…은행 앱으로 간편하게",
+      "id": "148973066",
+      "basis": "https://www.korea.kr/news/policyNewsView.do?newsId=148973066",
+      "decision": "종료 모집",
+      "scope": "2차 모집 일정. 현재 접수 근거 부족"
+    },
+    "148885436": {
+      "basis": "https://www.korea.kr/news/policyNewsView.do?newsId=148885436",
+      "id": "148885436",
+      "title": "금융상품 위법계약 해지때 투자손실은 반환 안된다",
+      "chunks": {
+        "0-856": "01f923be93198a939e2f8f2e6e1873f182dee1e72e512443b54b8c7e577afdb6",
+        "857-1624": "f9434109977ec5afb9f9c1c25604f1865b9b66e86840d5252cec8ab46e8ddd29",
+        "1625-2510": "6a7ba35e2212cce60fc94c96280263b7175ae0df82356c43c14c8bb407a06056",
+        "2511-3218": "0ea3bab75d95da920503050c53520e64e747a9ef74643ff4294feeb436552f91"
+      },
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148885436",
+      "date": "2021-03-25",
+      "sha256": "770a24d98211da9c0fe44c57c126471e40767967c060d311bf0a19a43b281f75",
+      "decision": "원문 불일치",
+      "scope": "위법계약 해지 요건 수가 금융위 원자료와 다름"
+    },
+    "148911129": {
+      "basis": "https://www.korea.kr/news/policyNewsView.do?newsId=148911129",
+      "id": "148911129",
+      "title": "안 찾아간 금융자산 17조원…금융사 소비자보호기준 개선",
+      "chunks": {
+        "0-699": "854d09f26afc87717e88ff2e8984fd0458325e6d80d5289544af3cee33572456"
+      },
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148911129",
+      "date": "2023-01-31",
+      "sha256": "854d09f26afc87717e88ff2e8984fd0458325e6d80d5289544af3cee33572456",
+      "decision": "추천",
+      "scope": "2023년 금융회사 소비자보호기준 개선 내용과 만기 안내. 개인 계좌의 실제 자동환급·현재 지급보장 제외"
+    },
+    "148927921": {
+      "basis": "https://www.korea.kr/news/policyNewsView.do?newsId=148927921",
+      "id": "148927921",
+      "title": "‘용돈 관리 쉬워진다’…14세 이상 청소년도 마이데이터 이용 가능",
+      "chunks": {
+        "0-839": "07ea8d0fecf582504e7334e553dfabab70e36948ac4b52c4c618c724aeedf89e",
+        "840-1760": "1528df4bc7b0cb9af6738acd24af3dfcac592f28bb7ec6644e6c5fcc32a3b12f",
+        "1761-2531": "a7486b568a84ac89e0fa260e797bf901aed6459f566141e358bbd0d0f36bdb7a"
+      },
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148927921",
+      "date": "2024-04-05",
+      "sha256": "cc49c186b59208d5d743c248a35b4f09f979efd5f2bf0efc61c922f5ebd5d618",
+      "decision": "발표 이력",
+      "scope": "마이데이터 추진계획의 제목만으로 당시 개별 서비스 시행을 확정하기 어려움"
+    },
+    "148937291": {
+      "basis": "https://www.korea.kr/news/policyNewsView.do?newsId=148937291",
+      "id": "148937291",
+      "title": "12억 초과 주택 보유 노령가구 위한 ‘민간 종신 주택연금’ 출시",
+      "chunks": {
+        "0-826": "926dc6ad11e05805058039ebc8d96899ebb830173ef662ba586a50c20a146f9e",
+        "827-998": "13ec50966b4cca107adf822b0557fb3e034cdd7c867d887ae7f383d48d0e53ab"
+      },
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148937291",
+      "date": "2024-12-11",
+      "sha256": "e80b5b7202363771af6a116c7cd5c2fde3831926cc37838f81071238316d58d6",
+      "decision": "발표 이력",
+      "scope": "특정 민간 사업자 혁신금융서비스 지정. 공적 보증 및 실제 계약 접수와 구분"
+    },
+    "148942611": {
+      "basis": "https://www.korea.kr/news/policyNewsView.do?newsId=148942611",
+      "id": "148942611",
+      "title": "9월부터 밀린 알뜰폰 통신비·휴대폰 소액결제도 채무조정 가능",
+      "chunks": {
+        "0-780": "d8088d27a6924ff7291f1d4883f6198a0768e3189dce2cd506e668f80b11cb0c",
+        "781-848": "a5addf072c6177fb7873eac9e0ea8710edca5d462b597172588916eb28897760"
+      },
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148942611",
+      "date": "2025-04-30",
+      "sha256": "d0afd9eada8323e724c4cbe35c54ce28e881fe941149e1a95c6d6760138d397d",
+      "decision": "발표 이력",
+      "scope": "입법예고로 이후 의결 자료와 구분"
+    },
+    "148976774": {
+      "basis": "https://www.korea.kr/news/policyNewsView.do?newsId=148976774",
+      "id": "148976774",
+      "title": "새도약기금, 15만 3000명 빚 2.3조 원 소각…첫 상환능력 심사",
+      "chunks": {
+        "0-816": "fc8e3b6447f8a208bfc6bf2703511ea23b2e8e6186a1db8bb5ea8f52480157e7",
+        "817-1592": "19d2e7435b13a5fb3079803dcbe0b98c1d6a78321991a46990d60f1840f4822c",
+        "1593-2263": "61534ebc02eedb09a69c1fcb136cccd98e074e0e5a893fa9114129af2e0368a2"
+      },
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148976774",
+      "date": "2026-11-30",
+      "sha256": "e16a9a1863a58ef7b976c97f09ff15bd4b3e9a3b70a57b0f4ded5a00d01f49f0",
+      "decision": "원문 불일치",
+      "scope": "같은 판본의 누계 수치가 일치하지 않음"
+    }
+  },
+  "recommended": [
+    "148922557",
+    "148934567",
+    "148946162",
+    "148954752",
+    "148960086",
+    "148967285",
+    "148911129"
+  ],
+  "publishedBaselineMatched": {
+    "editions": 13,
+    "chunkRangesAndHashes": 44
+  },
+  "recommendedNewChunks": 14
+}

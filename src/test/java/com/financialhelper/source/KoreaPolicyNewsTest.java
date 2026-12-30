@@ -119,6 +119,17 @@ class KoreaPolicyNewsTest {
         var plain=KoreaPolicyNews.reviewedText(Jsoup.parse(page.replace("FOOTER","")),url);
         String desks="<p>문의: 안내기관 정보ICT운영팀(02-0000-0000), 안내기관 공동대응단(044-000-0000)</p>";
         assertThat(KoreaPolicyNews.reviewedText(Jsoup.parse(page.replace("FOOTER",desks)),url)).isEqualTo(plain);
+        String regional = "문의: 안내기관 기록관리실(044-000-0000)";
+        for (String layout : java.util.List.of("<div>"+regional+"</div>", "<p>"+regional+"<br></p>",
+                "<p>"+regional+"</p><br>\n<br>")) {
+            assertThat(KoreaPolicyNews.reviewedText(Jsoup.parse(page.replace("FOOTER",layout)),url)).isEqualTo(plain);
+        }
+        for (String layout : java.util.List.of("<div>"+regional+"</div><br><p>적용 기한</p>",
+                "<div>"+regional+"<br>예외가 있습니다</div>", "<div>"+regional+"</div> 별도 조건",
+                "<div>문의: 독서실(044-000-0000)</div>", "<div>"+regional.replace("044-", "010-")+"</div>", "<div>"+regional+"</div><br id='note'>")) {
+            assertThatThrownBy(() -> KoreaPolicyNews.reviewedText(Jsoup.parse(page.replace("FOOTER",layout)),url))
+                    .isInstanceOfAny(com.financialhelper.consultation.UnsafeConsultationInputException.class,IllegalArgumentException.class);
+        }
         for (var unsafe:java.util.List.of(desks.replace("문의", "신청"), desks+"<p>적용 예외</p>",
                 desks.replace("정보ICT운영팀", "작성자"), desks.replace("044-", "010-"),
                 desks.replace("공동대응단", "단체협회"), desks.replace("</p>", " 신청 마감</p>"),
