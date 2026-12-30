@@ -1,0 +1,374 @@
+{
+  "scope": "신규 7판본을 격리 관리자 화면에 등록한 뒤 문서별 질문 1개. 검색 요청에는 자연어 질문만 전송. 표식은 실행 결과의 대상 판본 안에서만 확인. 공개 순위는 문서별, 상담 순위는 Chunk별. 외부 AI 호출·계수 없음.",
+  "activeGeneration": "3d6eacc0-fdec-4e94-9162-51187dfed9e1",
+  "oldPreserved": 44,
+  "publishedEditions": 20,
+  "activeChunks": 58,
+  "checks": [
+    {
+      "id": "148922557",
+      "question": "오래 거래하지 않은 계좌는 어떤 경우에 바로 환급받을 수 있고, 숨은 자산은 어디서 조회하나요?",
+      "scopeMarkers": [
+        "1년 이상 거래가 없는 잔고가 100만 원 이하",
+        "예·적금, 투자자예탁금, 신탁계좌",
+        "어카운트인포"
+      ],
+      "publicHitRankByDocument": 1,
+      "publicExcerptHasMarkers": [
+        true,
+        true,
+        true
+      ],
+      "publicDocumentOrder": [
+        "148922557",
+        "148954752",
+        "148967724",
+        "148911129",
+        "156655160"
+      ],
+      "consultationTop5": [
+        "148922557",
+        "148954752",
+        "148967724",
+        "148911129",
+        "156655160"
+      ],
+      "consultationOffered": [
+        "148922557",
+        "148954752",
+        "148967724",
+        "148911129",
+        "156655160"
+      ],
+      "consultationTargetRanges": [
+        {
+          "start": 0,
+          "end": 746,
+          "rank": 1,
+          "chunk": "c299a1fe-91c2-4f76-9c8b-65614217c594"
+        }
+      ],
+      "consultationEvidenceHasMarkers": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "id": "148934567",
+      "question": "빌라 담보대출을 온라인으로 갈아타려는데 집값 조회나 대출받은 시기, 연체 여부에 제한이 있나요?",
+      "scopeMarkers": [
+        "실시간 시세 조회가 가능한 주거용",
+        "기존 대출을 받은 지 6개월이 지난 이후",
+        "연체 상태인 대출, 법적 분쟁 상태인 대출"
+      ],
+      "publicHitRankByDocument": 1,
+      "publicExcerptHasMarkers": [
+        true,
+        true,
+        true
+      ],
+      "publicDocumentOrder": [
+        "148934567",
+        "156655160",
+        "148967285"
+      ],
+      "consultationTop5": [
+        "148934567",
+        "148934567",
+        "156655160",
+        "148967285",
+        "156655160"
+      ],
+      "consultationOffered": [
+        "148934567",
+        "148934567",
+        "156655160",
+        "148967285",
+        "156655160"
+      ],
+      "consultationTargetRanges": [
+        {
+          "start": 0,
+          "end": 863,
+          "rank": 1,
+          "chunk": "6c98085c-6e5d-42db-9d1b-79d36b043a70"
+        },
+        {
+          "start": 864,
+          "end": 1799,
+          "rank": 2,
+          "chunk": "c182a7d2-ced6-45b8-bc09-61ce51f9bc51"
+        }
+      ],
+      "consultationEvidenceHasMarkers": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "id": "148946162",
+      "question": "소비쿠폰을 신청하라는 문자에 링크가 있고 신분증을 요구합니다. 당시 안내에서 어떻게 대응하라고 했나요?",
+      "scopeMarkers": [
+        "소비쿠폰 신청·지급 관련 안내 문자메시지",
+        "인터넷주소(URL)가 있다면 절대 클릭해선 안된다",
+        "신분증 등 개인정보·금융정보를 요구하면 진행을 중단"
+      ],
+      "publicHitRankByDocument": 1,
+      "publicExcerptHasMarkers": [
+        true,
+        true,
+        true
+      ],
+      "publicDocumentOrder": [
+        "148946162",
+        "148911129",
+        "148934567",
+        "148954752"
+      ],
+      "consultationTop5": [
+        "148946162",
+        "148946162",
+        "148911129",
+        "148934567",
+        "148954752"
+      ],
+      "consultationOffered": [
+        "148946162",
+        "148946162",
+        "148911129",
+        "148934567",
+        "148954752"
+      ],
+      "consultationTargetRanges": [
+        {
+          "start": 0,
+          "end": 888,
+          "rank": 1,
+          "chunk": "193578e7-4d79-44b9-9002-bc78c8322003"
+        },
+        {
+          "start": 889,
+          "end": 1643,
+          "rank": 2,
+          "chunk": "54a83159-60a7-42d2-9ca0-b3372a7d6e5a"
+        }
+      ],
+      "consultationEvidenceHasMarkers": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "id": "148954752",
+      "question": "오픈뱅킹 차단은 은행별로 고를 수 있나요? 이미 연결한 계좌와 나중에 차단을 푸는 방법도 궁금해요.",
+      "scopeMarkers": [
+        "차단하고 싶은 금융회사를 선택",
+        "이미 등록된 계좌라면 오픈뱅킹을 통한 출금·조회 거래가 모두 중단",
+        "해제는 영업점에서 대면 본인확인 시에만"
+      ],
+      "publicHitRankByDocument": 1,
+      "publicExcerptHasMarkers": [
+        true,
+        true,
+        true
+      ],
+      "publicDocumentOrder": [
+        "148954752",
+        "148946162",
+        "148957159"
+      ],
+      "consultationTop5": [
+        "148954752",
+        "148954752",
+        "148946162",
+        "148946162",
+        "148957159"
+      ],
+      "consultationOffered": [
+        "148954752",
+        "148954752",
+        "148946162",
+        "148946162",
+        "148957159"
+      ],
+      "consultationTargetRanges": [
+        {
+          "start": 0,
+          "end": 852,
+          "rank": 1,
+          "chunk": "11b3f749-f61f-4a95-b0ff-d83519ff849c"
+        },
+        {
+          "start": 853,
+          "end": 1565,
+          "rank": 2,
+          "chunk": "d9e51527-6319-4b63-adce-aa42a185a12b"
+        }
+      ],
+      "consultationEvidenceHasMarkers": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "id": "148960086",
+      "question": "새출발기금으로 조정된 빚을 일찍 갚으면 누구에게 어떤 조건으로 추가 감면이 적용된다고 발표했나요?",
+      "scopeMarkers": [
+        "부실차주의 무담보 채무조정",
+        "연체 없이 1년 이상 성실히 상환",
+        "잔여채무부담액을 일시 조기상환"
+      ],
+      "publicHitRankByDocument": 1,
+      "publicExcerptHasMarkers": [
+        true,
+        true,
+        true
+      ],
+      "publicDocumentOrder": [
+        "148960086",
+        "148938089",
+        "148946162"
+      ],
+      "consultationTop5": [
+        "148960086",
+        "148960086",
+        "148960086",
+        "148938089",
+        "148946162"
+      ],
+      "consultationOffered": [
+        "148960086",
+        "148960086",
+        "148960086",
+        "148938089",
+        "148946162"
+      ],
+      "consultationTargetRanges": [
+        {
+          "start": 0,
+          "end": 819,
+          "rank": 1,
+          "chunk": "6b3a0261-59fd-46f8-8021-c6a07f10af14"
+        },
+        {
+          "start": 1681,
+          "end": 2430,
+          "rank": 2,
+          "chunk": "4da2832d-7e79-4b08-a582-c02575ca81d9"
+        },
+        {
+          "start": 820,
+          "end": 1680,
+          "rank": 3,
+          "chunk": "8b243000-4067-4ac3-a352-e06c082e8625"
+        }
+      ],
+      "consultationEvidenceHasMarkers": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "id": "148967285",
+      "question": "저축은행 중금리 생활안정대출은 어느 시점의 신용평점을 보나요? 은행마다 신청 요건이 같나요?",
+      "scopeMarkers": [
+        "대출 취급 시점 기준 신용평점 하위 50% 이하",
+        "구체적인 자격 요건은 취급 기관별로 다를 수 있어"
+      ],
+      "publicHitRankByDocument": 1,
+      "publicExcerptHasMarkers": [
+        true,
+        true
+      ],
+      "publicDocumentOrder": [
+        "148967285",
+        "148967673",
+        "148975784",
+        "148961691"
+      ],
+      "consultationTop5": [
+        "148967285",
+        "148967285",
+        "148967673",
+        "148975784",
+        "148961691"
+      ],
+      "consultationOffered": [
+        "148967285",
+        "148967285",
+        "148967673",
+        "148975784",
+        "148961691"
+      ],
+      "consultationTargetRanges": [
+        {
+          "start": 0,
+          "end": 797,
+          "rank": 1,
+          "chunk": "1ab435e6-1ed4-4b33-9e58-843102448465"
+        },
+        {
+          "start": 798,
+          "end": 1496,
+          "rank": 2,
+          "chunk": "d669e1b1-5816-4947-a29e-d819a2da9e44"
+        }
+      ],
+      "consultationEvidenceHasMarkers": [
+        true,
+        true
+      ]
+    },
+    {
+      "id": "148911129",
+      "question": "예금 만기 뒤 돈을 어떻게 처리할지 은행이 언제 안내하고, 계약 중에 제가 설정을 바꿀 수 있나요?",
+      "scopeMarkers": [
+        "계약 때와 계약기간 중 연 1회 및 만기 직전에 안내",
+        "계약기간 중 언제나 고객이 만기 때 자동처리방법을 설정·변경"
+      ],
+      "publicHitRankByDocument": 2,
+      "publicExcerptHasMarkers": [
+        true,
+        true
+      ],
+      "publicDocumentOrder": [
+        "156723554",
+        "148911129",
+        "148967673",
+        "156723438",
+        "148934567"
+      ],
+      "consultationTop5": [
+        "156723554",
+        "148911129",
+        "148967673",
+        "156723438",
+        "148934567"
+      ],
+      "consultationOffered": [
+        "156723554",
+        "148911129",
+        "148967673",
+        "156723438",
+        "148934567"
+      ],
+      "consultationTargetRanges": [
+        {
+          "start": 0,
+          "end": 699,
+          "rank": 2,
+          "chunk": "2dc0fa9b-a509-46ac-b707-06ac26e38c10"
+        }
+      ],
+      "consultationEvidenceHasMarkers": [
+        true,
+        true
+      ]
+    }
+  ]
+}
