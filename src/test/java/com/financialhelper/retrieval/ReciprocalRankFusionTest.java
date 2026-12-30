@@ -22,7 +22,7 @@ class ReciprocalRankFusionTest {
 
         assertThat(result).extracting(ReciprocalRankFusion.FusedHit::sourceChunkId)
                 .containsExactly(first, second);
-        assertThat(result.getFirst().rrfScore()).isEqualTo(1.0 / 61.0);
+        assertThat(result.getFirst().rrfScore()).isEqualTo(1.0 / 2.0);
     }
 
     @Test
@@ -37,7 +37,7 @@ class ReciprocalRankFusionTest {
 
         assertThat(result).hasSize(1);
         assertThat(result.getFirst().rrfScore())
-                .isEqualTo(1.0 / 62.0 + 1.0 / 61.0);
+                .isEqualTo(1.0 / 3.0 + 1.0 / 2.0);
         assertThat(result.getFirst().semanticScore()).isEqualTo(3.0);
         assertThat(result.getFirst().keywordScore()).isEqualTo(4.0);
     }
