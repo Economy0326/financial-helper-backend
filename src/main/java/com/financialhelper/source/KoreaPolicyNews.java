@@ -71,19 +71,27 @@ final class KoreaPolicyNews {
                 && root.childNodes().stream().skip(last.siblingIndex()+1L)
                         .allMatch(n -> n instanceof org.jsoup.nodes.TextNode t && t.isBlank())
                 && (press ? last.text().matches("문의\\s*[:：]\\s*[가-힣 ]{1,50}(?:과|팀|센터)\\s*\\(0[0-9]{1,2}-[0-9]{3,4}-[0-9]{4}\\)")
-                    : NEWS_CONTACT.matcher(last.text()).matches() || GENERAL_DESK.matcher(last.text()).matches()))
+                    : NEWS_CONTACT.matcher(last.text()).matches() || GENERAL_DESK.matcher(last.text()).matches()
+                            || REGIONAL_DESK.matcher(last.text()).matches()))
             last.remove();
         return DocumentHtmlText.extractRoot(root, BODY);
     }
 
-    private static java.util.regex.Pattern contactLine(String label, String areaCode) {
-        String desk = "[가-힣 ]{1,60}(?:과|팀|센터|처|국|부)\\s*\\(" + areaCode
+    private static java.util.regex.Pattern contactLine(String label, String office, String areaCode) {
+        String desk = office + "\\s*\\(" + areaCode
                 + "-[0-9]{3,4}-[0-9]{4}(?:,\\s*[0-9]{4})*\\)";
         return java.util.regex.Pattern.compile(label + desk + "(?:\\s*,\\s*" + desk + ")*");
     }
-    private static final java.util.regex.Pattern NEWS_CONTACT = contactLine("문의(?:\\(총괄\\))?\\s*[:：]\\s*", "0[0-9]{1,2}");
+    private static final String DEPARTMENT = "[가-힣 ]{1,60}(?:과|팀|센터|처|국|부)";
+    private static final java.util.regex.Pattern NEWS_CONTACT = contactLine("문의(?:\\(총괄\\))?\\s*[:：]\\s*", DEPARTMENT, "0[0-9]{1,2}");
     private static final java.util.regex.Pattern GENERAL_DESK = contactLine(
-            "문의\\s*[:：]\\s*(?:\\(총괄\\)|<총괄>)\\s*", "(?:02|0[3-6][1-5])");
+            "문의\\s*[:：]\\s*(?:\\(총괄\\)|<총괄>)\\s*", DEPARTMENT, "(?:02|0[3-6][1-5])");
+    // Allow a department's embedded initialism only on a complete regional office phone line.
+    private static final java.util.regex.Pattern REGIONAL_DESK = contactLine(
+            "문의\\s*[:：]\\s*",
+            "(?:[가-힣]{1,24}(?:회|원|부|처|청|공사|공단|은행|기관) +)?"
+                    + "[가-힣]{1,24}(?:[A-Z]{2,5}[가-힣]{1,20})?(?:과|팀|센터|처|국|부|대응단|지원단)",
+            "(?:02|03[1-3]|04[1-4]|05[1-5]|06[1-4])");
 
     // The reviewer attests that the text stands on its own in this edition.
     // A photo credit or matching alt text alone says nothing about omitted conditions.

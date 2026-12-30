@@ -117,6 +117,15 @@ class KoreaPolicyNewsTest {
                 .replace("/images/common/","/images/v5/common/")
                 .replaceAll("<p class=remark_briefing>.*?</p>","FOOTER");
         var plain=KoreaPolicyNews.reviewedText(Jsoup.parse(page.replace("FOOTER","")),url);
+        String desks="<p>문의: 안내기관 정보ICT운영팀(02-0000-0000), 안내기관 공동대응단(044-000-0000)</p>";
+        assertThat(KoreaPolicyNews.reviewedText(Jsoup.parse(page.replace("FOOTER",desks)),url)).isEqualTo(plain);
+        for (var unsafe:java.util.List.of(desks.replace("문의", "신청"), desks+"<p>적용 예외</p>",
+                desks.replace("정보ICT운영팀", "작성자"), desks.replace("044-", "010-"),
+                desks.replace("공동대응단", "단체협회"), desks.replace("</p>", " 신청 마감</p>"),
+                desks.replace("정보ICT운영팀", "신청 기간 연장 시 정보ICT운영팀"))) {
+            assertThatThrownBy(() -> KoreaPolicyNews.reviewedText(Jsoup.parse(page.replace("FOOTER",unsafe)),url))
+                    .isInstanceOfAny(com.financialhelper.consultation.UnsafeConsultationInputException.class,IllegalArgumentException.class);
+        }
         for (var label:java.util.List.of("(총괄)", "&lt;총괄&gt;")) {
             String footer="<p>문의 : "+label+"안내기관 담당부서팀(02-0000-0000)</p>";
             var extracted=KoreaPolicyNews.reviewedText(Jsoup.parse(page.replace("FOOTER",footer)),url);
