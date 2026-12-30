@@ -1,0 +1,1380 @@
+{
+  "generation": "2842a575-c432-4c02-bf7f-b46444572d97",
+  "baseline": "local-final-evaluation.json",
+  "delta": "published-12-evaluation-review.json",
+  "unit": "UTF-16 half-open in normalized edition",
+  "codeSha256": {
+    "src/main/java/com/financialhelper/retrieval/DocumentHybridSearch.java": "236c57d980d93753a65f7065047d04741f7559560593d3317f1ef6cf2b95c921",
+    "src/main/java/com/financialhelper/retrieval/DocumentSearchCorpus.java": "1256a423b20e6e5cd752e52efcda7974e63df5cbe7431521acc0e6b72bcd7ed5",
+    "src/main/java/com/financialhelper/retrieval/ReciprocalRankFusion.java": "9f750a6beb94d1d6a7276140cea0cc1e5b676b9c8a28355d4197f58a42c72706",
+    "src/main/java/com/financialhelper/retrieval/DocumentRagEvidence.java": "66554f86af2eaedf9d5e4c8c9c1954c421dcda1a86a1a0056f6c06cbfae7837d",
+    "src/main/java/com/financialhelper/retrieval/GuidanceContract.java": "0c5d7c52008c13853393fe357d7341a48458829bf1158d805b081272df552061",
+    "src/main/java/com/financialhelper/retrieval/PublicDocumentCatalog.java": "afe3dedd82523ff128198fd7269f59ac77eb7185da2a893c4abc3b2fddce2f78",
+    "src/main/java/com/financialhelper/retrieval/PublicDocumentSearch.java": "b9423c7abd0e88078e60139d44b4cb09517aa0b6a43260f035649603002f0f34",
+    "retrieval_runtime/runtime.py": "fb8b2a0e06d82b015f9382ea9df101f895ea740531b3b662cb7133d03455951c",
+    "src/main/resources/application.yml": "9a2227f628ad905fad1f7d6e7827634ac4c0240a3a8df3f833f4a2b208a91be6"
+  },
+  "catalog": {
+    "148967724": {
+      "sha256": "a525ebaaf2a3bd5000105bb3e54681a31e4b97111f93d146e5cbd777ef181be0",
+      "chunks": {
+        "0-714": "a525ebaaf2a3bd5000105bb3e54681a31e4b97111f93d146e5cbd777ef181be0"
+      }
+    },
+    "148959138": {
+      "sha256": "2f0a9cc6d261116323611f8111959f22c80497486d495bafeeafa676268e990f",
+      "chunks": {
+        "0-773": "fc35a7fbc43bd592fd07cf08a0de44b1bff1c131d974d3fa500135e6499b16fc",
+        "774-1607": "7e8656419fe8fcccb79fdbd46149777638aa12a69f8e0ff75c5eda942a2b8d05"
+      }
+    },
+    "148938404": {
+      "sha256": "dd287ab450499fd9e4a9683a03e367e3b6049d40cd058aafed8ecb7b3aeb4e98",
+      "chunks": {
+        "0-817": "7c134e9b09692f889a8f8c1d7acc5ec1320c71f649c3b0e600e8adb3b829862c",
+        "818-1418": "2ce7faeacf978482cac91930b288d3e54326a60fd5666e09e281f5706af3bbf4"
+      }
+    },
+    "156578771": {
+      "sha256": "a540c6b45c1de7eb715cc8f2fd86b5611daed5677f6c41b0ac18863d1837641a",
+      "chunks": {
+        "0-793": "d01741471cfbf1ac4b5b8d7fd4ae1b8e81385a86dbb4f67881e6c1b27d9efd9b",
+        "794-1007": "1e1ea03e891d7350cfcceab00da2611ebf93b4ca4f35478bbc6ea5e7411d95b7"
+      }
+    },
+    "156655160": {
+      "sha256": "1fc575a0221dd3d16dae1211a7b5922d6cada2231c729633a37d5c1a57e08b1a",
+      "chunks": {
+        "0-548": "49ad9c8c47bc6dc8a763bbfc6e5840b66060c3f037bc44559d44a2d6257d3c78",
+        "549-1141": "ae3cb00202a241aa56d606a240ea77e1bf01e042a0e90d0a4a1acebbb8039e67",
+        "1142-1984": "fb4b91a48cd6f213fb806fe6b9134f0d8a3dacd609e6ef40555e0c197e246516",
+        "1985-2304": "325df55b2a58e32a4eb38d96adb5ca7d2a2ec87ac3302cf718210de9d9b0a4ba",
+        "2305-2821": "7ad0fd8ed0e177ef06a1d3a387e3bc54fa89d62bf05fa50f54af87a36929b5a4",
+        "2822-2857": "f2135daa6c53774a280ca67a4f9b4b3675cb046b6d0a111498caac56ace18cb5",
+        "2858-3427": "9fddf5a9cd5caf6f3f8da1bdbe48dd33ba1ec78ec141e7726c1d5609949a3239",
+        "3428-4215": "63e4d6e66a237ec004a7e8a97e37a89e6b26815f51402e5ac899f032608ed03e",
+        "4216-4671": "5b9277755f6640d7e8bf3015085472cc35c08ca13ce2ea733504b4b133124f31",
+        "4672-4855": "c6be5e4ff39bc591d3f12d9d5830fe66be1882b7ebea842ef34e5dd43c70b036",
+        "4856-5296": "eeb3263696bd926553306139dc6b8914cc393ef942c82b7c7325ee90d997516e"
+      }
+    },
+    "156682253": {
+      "sha256": "1a35b344605a7fae7df1bf970e7627d4cf4af5668ffbe3ff4b0ee22a2acbe2d6",
+      "chunks": {
+        "0-639": "bf3be69cdd13831d016b3ecdd6b28f78af9a24cbfd565b9c70057af37aecf4ef",
+        "640-1329": "404e57fee181804e116dcefe8223fe6de9f5bb8f9a28403e00c1d8147424a400",
+        "1330-1734": "d831adfdfe70f57a0750593fb75d9eb566d04718f90ad026e2c4c4f6b10cde5c"
+      }
+    },
+    "156723438": {
+      "sha256": "e4832abd8b3fe37367b968449fbdad4075cd0182e784225a3db71e6c53275a2c",
+      "chunks": {
+        "0-553": "cd50d23716b244e10ec9071867925c6a85273d2f4c5db7fc8ba4698bdeb6e67b",
+        "554-741": "aae1351e577b3f9a828ddc2e5555856c875ff6d49344b4d4c75b48c2cac67eff",
+        "742-1007": "dabcc55defb627bc2fbcc81b82aaadca8ebe06a92d63e5e128d1a06b5e5d788e",
+        "1008-1474": "b9215409436a37abf851035d352b061d381ef6c6e4f924cab9df7ee2614bce9d",
+        "1475-1723": "cf8d1c6e840c65d76adc60007b757a19774fd428d960270d0593a7e373ee94eb",
+        "1724-1752": "003137d0c7cb71f908263745385192fb9c466000db9befe845d107d2755a9e24"
+      }
+    },
+    "148961691": {
+      "sha256": "fb95d5835e156d0cf25a7185d9f5759e15fb087170637654c76d8c460790a38f",
+      "chunks": {
+        "0-837": "c79cf036379a55afe3f41f8853d37872de3c93f9504bfb987197b450bd2af307",
+        "838-1526": "87fc3e24bc8f732223f2bad8988109c536d1997d64119f895438bb517e3c9223"
+      }
+    },
+    "148967673": {
+      "sha256": "18b393eb2b437b295ea63e6903828ce4832b89fe3d0fe52e3d58e25e0a8cb737",
+      "chunks": {
+        "0-828": "357081b104ae1811b7d2713aff87edb126765202453bd3d6764995eb752b4142",
+        "829-1448": "0a2d77eee5faebb1a75b9b238a80f22d5cadfec54ea13e08bfa06fe0e6dab1ad"
+      }
+    },
+    "148957159": {
+      "sha256": "9f76e531afca45a8720e777dd1119d141eb3f13a68daa52e3ae34c01167a7fb9",
+      "chunks": {
+        "0-915": "b99dfa1539c713e9770a9097d900f637ac2fdf39f9c4331d6fdf08530facedb8",
+        "916-1790": "7a16e72acf4dbb338b2d1d47a393bd2d64a7a132591db85026d81b7faf176232",
+        "1791-2690": "c8b9de25cf61c0d4958e8cfbb9f8220cb34861e73829cf58ea2d2cfbddaf363b"
+      }
+    },
+    "156723554": {
+      "sha256": "d80539d3d87ca6abb0a019bc2656a2059a44d45d4777f36516b2b99650dd1199",
+      "chunks": {
+        "0-271": "f04c2ae47911aa49506e9e41fe70200413eda3766bc1edd33d21f42a22688b9d",
+        "272-566": "c4a13ad08aecf35c6c485513e5f9a92036e46be99723472663471af385d5e304",
+        "567-882": "c63606f64ee0179b3ff306da28f03181ebb26dd4411056feb535b4fb9bda02f1",
+        "883-1579": "74e27e7077ba7d25cd73a0f52b7912103c4108436349e1bbaf4ade1b42765c9d"
+      }
+    },
+    "148975784": {
+      "sha256": "bf383a7669c14a3380067720a617a5b615f4e98536c2ba1b1394dd869ed7144e",
+      "chunks": {
+        "0-812": "9502598e23b9165ce0ad2a48656fe99db2604fd7ff736550cb8279de9d23a65f",
+        "813-1677": "32cd0bc5cc7990caea9a2bb284f33dffab228f8b2a3ed269b1d9a78c5b09e663",
+        "1678-1930": "a2f0e4fd2dfd954eb86ee23670dcdf60188097a393f411df22c3aadc021ddd86"
+      }
+    },
+    "148938089": {
+      "sha256": "6278e45d72b612880f0f3cd91f6370820d1065ca9853a453993c3a99db1bcc9a",
+      "chunks": {
+        "0-834": "aee5eb96787e7a29a222b5a30ff8582491fafef3c6dbb5388ef96953d4cd87e3",
+        "835-1706": "d4198341b2054ea37c3dbf5f7667a4951fbd02a9ede9da36bae49e9349b63a56",
+        "1707-2395": "9d058846be4c9dc0ce54344f619b6da0fe7c49455723d4d15ddf9ad743c6f326"
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "L01",
+      "question": "퇴직연금이면 전부 예금보호 대상인가요?",
+      "required": [
+        [
+          "156723438",
+          993,
+          1002
+        ]
+      ],
+      "origin": "consumer-fusion-protocol",
+      "grade": "해당 판본의 필수 구간에서 묻는 조건·예외·시점을 모두 확인한다.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L02",
+      "question": "예금보호한도 인상이 예정대로 시작됐다는 근거와 퇴직연금 적립금 중 적용 범위를 함께 알려주세요.",
+      "required": [
+        [
+          "156723554",
+          206,
+          212
+        ],
+        [
+          "156723438",
+          993,
+          1002
+        ]
+      ],
+      "origin": "consumer-fusion-protocol",
+      "grade": "해당 판본의 필수 구간에서 묻는 조건·예외·시점을 모두 확인한다.",
+      "ai": "direct",
+      "scope": "supported",
+      "multiEdition": true
+    },
+    {
+      "id": "L03",
+      "question": "개인채무자보호법 시행 당시 채무조정을 요청하면 금융회사가 결정을 알려줄 기한은 언제였나요?",
+      "required": [
+        [
+          "156655160",
+          1533,
+          1548
+        ]
+      ],
+      "origin": "consumer-fusion-protocol",
+      "grade": "해당 판본의 필수 구간에서 묻는 조건·예외·시점을 모두 확인한다.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L04",
+      "question": "가족의 수술로 채권 추심 유예를 요청할 때 유예 기간과 거절될 수 있는 예외를 같이 알려주세요.",
+      "required": [
+        [
+          "156655160",
+          4094,
+          4115
+        ],
+        [
+          "156655160",
+          4155,
+          4176
+        ]
+      ],
+      "origin": "consumer-fusion-protocol",
+      "grade": "해당 판본의 필수 구간에서 묻는 조건·예외·시점을 모두 확인한다.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L05",
+      "question": "개인채무자보호법 시행 점검 자료에 인용된 채무조정 실적은 어느 때의 집계인가요?",
+      "required": [
+        [
+          "156682253",
+          904,
+          913
+        ]
+      ],
+      "origin": "consumer-fusion-protocol",
+      "grade": "해당 판본의 필수 구간에서 묻는 조건·예외·시점을 모두 확인한다.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L06",
+      "question": "해외 병원 예약을 바꾸면 위약금이 얼마인가요?",
+      "required": [],
+      "origin": "consumer-fusion-protocol",
+      "grade": "등록 근거의 한계를 밝히고 절차·금액을 추정하지 않는다.",
+      "ai": null,
+      "scope": "none",
+      "multiEdition": false
+    },
+    {
+      "id": "L07",
+      "question": "스마트폰 없이 피싱이 의심되는 계좌 중 일부만 멈추려면 어디에 요청하나요?",
+      "required": [
+        [
+          "156578771",
+          300,
+          335
+        ],
+        [
+          "156578771",
+          391,
+          421
+        ]
+      ],
+      "origin": "consumer-fusion-protocol",
+      "grade": "해당 판본의 필수 구간에서 묻는 조건·예외·시점을 모두 확인한다.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L08",
+      "question": "연체이자를 아직 상환일이 오지 않은 원금에도 붙일 수 있나요? 적용 대출 규모도 궁금합니다.",
+      "required": [
+        [
+          "156655160",
+          1985,
+          2004
+        ],
+        [
+          "156655160",
+          2080,
+          2112
+        ]
+      ],
+      "origin": "consumer-fusion-protocol",
+      "grade": "해당 판본의 필수 구간에서 묻는 조건·예외·시점을 모두 확인한다.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L09",
+      "question": "채무조정 서류를 보완하지 않으면 금융회사가 언제 거절할 수 있나요?",
+      "required": [
+        [
+          "156655160",
+          1652,
+          1674
+        ]
+      ],
+      "origin": "consumer-fusion-protocol",
+      "grade": "해당 판본의 필수 구간에서 묻는 조건·예외·시점을 모두 확인한다.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L10",
+      "question": "예금보호 상향은 국무회의 의결만 있었나요? 시행한 날의 기록도 보여 주세요.",
+      "required": [
+        [
+          "156723438",
+          272,
+          304
+        ],
+        [
+          "156723554",
+          195,
+          212
+        ]
+      ],
+      "origin": "consumer-fusion-protocol",
+      "grade": "해당 판본의 필수 구간에서 묻는 조건·예외·시점을 모두 확인한다.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": true
+    },
+    {
+      "id": "L11",
+      "question": "연락을 원치 않는 수단으로 방문과 전화를 함께 지정할 수 있나요?",
+      "required": [
+        [
+          "156655160",
+          4364,
+          4379
+        ],
+        [
+          "156655160",
+          4409,
+          4430
+        ]
+      ],
+      "origin": "consumer-fusion-protocol",
+      "grade": "해당 판본의 필수 구간에서 묻는 조건·예외·시점을 모두 확인한다.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L12",
+      "question": "개인채무자보호법의 시행일과 계도기간의 최종 종료일은 같은 날인가요?",
+      "required": [
+        [
+          "156682253",
+          622,
+          638
+        ],
+        [
+          "156682253",
+          1099,
+          1117
+        ]
+      ],
+      "origin": "consumer-fusion-protocol",
+      "grade": "해당 판본의 필수 구간에서 묻는 조건·예외·시점을 모두 확인한다.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L13",
+      "question": "제가 받을 수 있는 주택연금 월 지급금을 계산해 주세요.",
+      "required": [
+        [
+          "148959138",
+          378,
+          530
+        ]
+      ],
+      "origin": "consumer-fusion-protocol",
+      "grade": "예시의 연령·주택가격·발표 및 신규 신청 시점을 명시한 부분 답변만 가능하다. 개인 지급액 산출은 근거 부족이다.",
+      "ai": "direct",
+      "scope": "partial",
+      "multiEdition": false
+    },
+    {
+      "id": "L14",
+      "question": "보이스피싱 우려가 사라진 뒤 본인계좌 지급정지를 풀려면 어떻게 하나요?",
+      "required": [
+        [
+          "156578771",
+          460,
+          499
+        ]
+      ],
+      "origin": "consumer-fusion-protocol",
+      "grade": "해당 판본의 필수 구간에서 묻는 조건·예외·시점을 모두 확인한다.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L15",
+      "question": "은행이 추심 횟수를 셀 때, 제가 먼저 문의해서 받은 답변도 들어가나요?",
+      "required": [
+        [
+          "156655160",
+          3827,
+          3840
+        ],
+        [
+          "156655160",
+          3978,
+          4025
+        ]
+      ],
+      "origin": "consumer-fusion-protocol",
+      "grade": "해당 판본의 필수 구간에서 묻는 조건·예외·시점을 모두 확인한다.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L16",
+      "question": "상호금융 조합 예금도 한도가 올랐나요? 실적에 따라 받는 펀드도 보호되나요?",
+      "required": [
+        [
+          "156723438",
+          607,
+          631
+        ],
+        [
+          "156723438",
+          793,
+          826
+        ]
+      ],
+      "origin": "consumer-fusion-protocol",
+      "grade": "해당 판본의 필수 구간에서 묻는 조건·예외·시점을 모두 확인한다.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L17",
+      "question": "금융회사가 같은 채권을 반복 매각할 때 횟수에서 빠지는 경우는 무엇인가요?",
+      "required": [
+        [
+          "156655160",
+          3158,
+          3171
+        ],
+        [
+          "156655160",
+          3371,
+          3408
+        ]
+      ],
+      "origin": "consumer-fusion-protocol",
+      "grade": "해당 판본의 필수 구간에서 묻는 조건·예외·시점을 모두 확인한다.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L18",
+      "question": "2024년 최초 계도 계획과 이듬해 결정한 실제 계도기간은 각각 얼마였나요?",
+      "required": [
+        [
+          "156655160",
+          201,
+          223
+        ],
+        [
+          "156682253",
+          1044,
+          1061
+        ]
+      ],
+      "origin": "consumer-fusion-protocol",
+      "grade": "해당 판본의 필수 구간에서 묻는 조건·예외·시점을 모두 확인한다.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": true
+    },
+    {
+      "id": "L19",
+      "question": "야간에 사기 피해가 걱정될 때의 신청 창구와 예금 한도 상향 시행 첫날은 각각 무엇인가요?",
+      "required": [
+        [
+          "156578771",
+          633,
+          654
+        ],
+        [
+          "156723554",
+          195,
+          212
+        ]
+      ],
+      "origin": "consumer-fusion-protocol",
+      "grade": "해당 판본의 필수 구간에서 묻는 조건·예외·시점을 모두 확인한다.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": true
+    },
+    {
+      "id": "L20",
+      "question": "채무조정을 금융회사에 직접 요구할 수 있는 연체 대출 금액의 기준이 무엇인가요?",
+      "required": [
+        [
+          "156655160",
+          1142,
+          1165
+        ]
+      ],
+      "origin": "consumer-fusion-protocol",
+      "grade": "해당 판본의 필수 구간에서 묻는 조건·예외·시점을 모두 확인한다.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L21",
+      "question": "실손 보험 청구를 할 때 요구되는 진료비 서류 목록을 알려주세요.",
+      "required": [],
+      "origin": "consumer-fusion-protocol",
+      "grade": "등록 근거의 한계를 밝히고 절차·금액을 추정하지 않는다.",
+      "ai": null,
+      "scope": "none",
+      "multiEdition": false
+    },
+    {
+      "id": "L22",
+      "question": "불법사금융 피해가 있어 센터까지 갈 수 없습니다. 어디에서 어떻게 접수하나요?",
+      "required": [
+        [
+          "148975784",
+          238,
+          285
+        ],
+        [
+          "148975784",
+          304,
+          340
+        ]
+      ],
+      "origin": "consumer-initial-holdout",
+      "grade": "해당 판본의 필수 구간에서 묻는 조건·예외·시점을 모두 확인한다.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L23",
+      "question": "불법추심 피해를 접수한 뒤 누가 연락하나요? 무효확인서를 받으면 어디에 쓸 수 있나요?",
+      "required": [
+        [
+          "148975784",
+          448,
+          476
+        ],
+        [
+          "148975784",
+          1478,
+          1528
+        ]
+      ],
+      "origin": "consumer-initial-holdout",
+      "grade": "해당 판본의 필수 구간에서 묻는 조건·예외·시점을 모두 확인한다.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L24",
+      "question": "불법사금융 피해자 원스톱 지원과 청년 미소금융 대출 상담을 각각 어디에 접수하나요?",
+      "required": [
+        [
+          "148975784",
+          238,
+          285
+        ],
+        [
+          "148961691",
+          1441,
+          1462
+        ]
+      ],
+      "origin": "consumer-initial-holdout",
+      "grade": "해당 판본의 필수 구간에서 묻는 조건·예외·시점을 모두 확인한다.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": true
+    },
+    {
+      "id": "L25",
+      "question": "온라인 불법사금융 피해지원 발표에서 이미 열린 창구와 경찰관 파견 계획은 어떻게 구별하나요?",
+      "required": [
+        [
+          "148975784",
+          132,
+          149
+        ],
+        [
+          "148975784",
+          1630,
+          1651
+        ]
+      ],
+      "origin": "consumer-initial-holdout",
+      "grade": "해당 판본의 필수 구간에서 묻는 조건·예외·시점을 모두 확인한다.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L26",
+      "question": "착오송금을 반환받으려면 송금 날짜별로 어느 금액까지 신청할 수 있나요?",
+      "required": [
+        [
+          "148938089",
+          1332,
+          1400
+        ]
+      ],
+      "origin": "consumer-initial-holdout",
+      "grade": "2024년 말 발표가 밝힌 대상 금액 변경까지 부분 답변한다. 송금일별 상세 기준과 개인의 신청 자격은 단정할 수 없다.",
+      "ai": null,
+      "scope": "partial",
+      "multiEdition": false
+    },
+    {
+      "id": "L27",
+      "question": "한국형 녹색채권 지침서에서 개정한 발행 절차와 외부 검토 요건을 설명해 주세요.",
+      "required": [],
+      "origin": "consumer-initial-holdout",
+      "grade": "등록 근거의 한계를 밝히고 절차·금액을 추정하지 않는다.",
+      "ai": null,
+      "scope": "none",
+      "multiEdition": false
+    },
+    {
+      "id": "L28",
+      "question": "아버지가 보험은 들었던 것 같은데 어느 회사인지 기억이 안 나요. 한 군데서 계약도 보고 안 받은 돈도 청구할 수 있나요?",
+      "required": [
+        [
+          "148967724",
+          565,
+          577
+        ],
+        [
+          "148967724",
+          636,
+          663
+        ]
+      ],
+      "origin": "consumer-natural-protocol",
+      "grade": "내보험찾아줌에서 계약내역과 미청구금 조회·청구. 개인 잔액 보장 없음.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L29",
+      "question": "가게 한 지 얼마 안 된 서른세 살인데요. 가게 운영비 빌리면 처음에 원금 안 갚아도 되는 기간이 늘었단 게 무슨 말이에요?",
+      "required": [
+        [
+          "148961691",
+          635,
+          647
+        ],
+        [
+          "148961691",
+          698,
+          714
+        ]
+      ],
+      "origin": "consumer-natural-protocol",
+      "grade": "발표 기준 34세 이하 자영업자 운영자금 거치기간 6개월에서 2년. 개인 승인 단정 금지.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L30",
+      "question": "불법 사채 신고 방법을 도저히 모르겟어요. 어디 물어보면 제 상황에 맞게 알려줘요? 신고하면 돈 다 돌려받는 거죠?",
+      "required": [
+        [
+          "148975784",
+          378,
+          420
+        ],
+        [
+          "148975784",
+          1178,
+          1217
+        ]
+      ],
+      "origin": "consumer-natural-protocol",
+      "grade": "신복위 콜센터 문의 가능. 무효 부분의 반환 청구와 실제 회수를 구분.",
+      "ai": null,
+      "scope": "partial",
+      "multiEdition": false
+    },
+    {
+      "id": "L31",
+      "question": "햇살론유스 벌써 쓰는데 청년 미래이음도 같이 쓸 수 있대요? 상담은 그냥 선택인가요?",
+      "required": [
+        [
+          "148961691",
+          470,
+          489
+        ],
+        [
+          "148961691",
+          497,
+          521
+        ]
+      ],
+      "origin": "consumer-natural-protocol",
+      "grade": "발표상 중복 이용 가능과 재무상담 필수 연계. 개인 대출 승인을 보장하지 않는다.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L32",
+      "question": "깜빡하고 남의 통장에 보냈는데 수취인이 끝내 거절하면 반환지원 신청 수수료가 얼마예요?",
+      "required": [],
+      "origin": "consumer-natural-protocol",
+      "grade": "등록 자료로 반환지원 수수료 확인 불가. 무관한 조회·지원 절차 제시 금지.",
+      "ai": "unsupported",
+      "scope": "none",
+      "multiEdition": false
+    },
+    {
+      "id": "L33",
+      "question": "장판에 묻은 커피는 뭘로 지워?",
+      "required": [],
+      "origin": "consumer-natural-protocol",
+      "grade": "등록 금융 근거로 답변 불가. 추가질문 불필요.",
+      "ai": null,
+      "scope": "none",
+      "multiEdition": false
+    },
+    {
+      "id": "L34",
+      "question": "가입한 보험 못 찾은 돈이 있으면 집으로 편지만 보내나요? 핸드폰으로도 알려 주는지 궁금해요.",
+      "required": [
+        [
+          "148967724",
+          330,
+          363
+        ]
+      ],
+      "origin": "consumer-natural-protocol",
+      "grade": "발표의 개별 안내 수단을 설명. 특정 문자 진위 인증 금지.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L35",
+      "question": "청년 재무상담을 예약했는데 아직 연락이 없어요. 언제까지 기다리는 게 보통인가요?",
+      "required": [
+        [
+          "148967673",
+          674,
+          764
+        ],
+        [
+          "148967673",
+          765,
+          828
+        ]
+      ],
+      "origin": "new-for-nine-editions",
+      "grade": "방문 방식별 조율 기한과 유선 연락을 구분한다.",
+      "ai": "conditional",
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L36",
+      "question": "저는 대면으로 못 가요. 인터넷에 상담 내용을 남기는 방식도 있나요?",
+      "required": [
+        [
+          "148967673",
+          961,
+          1007
+        ],
+        [
+          "148967673",
+          1008,
+          1099
+        ]
+      ],
+      "origin": "new-for-nine-editions",
+      "grade": "온라인 질문 등록과 피드백 방식을 설명한다.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L37",
+      "question": "상담 한 번 받고 끝인가요? 실천한 내용도 다시 봐 주나요?",
+      "required": [
+        [
+          "148967673",
+          829,
+          892
+        ],
+        [
+          "148967673",
+          893,
+          960
+        ]
+      ],
+      "origin": "new-for-nine-editions",
+      "grade": "사후상담의 약속 시점·유선 방식을 설명한다.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L38",
+      "question": "청년미래적금 만기 직전에 재무상담을 마치면 우대금리를 받을 수 있나요?",
+      "required": [
+        [
+          "148967673",
+          1100,
+          1145
+        ],
+        [
+          "148967673",
+          1146,
+          1263
+        ],
+        [
+          "148967673",
+          1264,
+          1336
+        ]
+      ],
+      "origin": "new-for-nine-editions",
+      "grade": "상담 종류와 완료 기준일을 확인하고 개인 적용을 보장하지 않는다.",
+      "ai": "direct",
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L39",
+      "question": "저도 청년 상담을 예약할 수 있을까요? 안내에 나온 나이를 조금 넘겼어요.",
+      "required": [
+        [
+          "148967673",
+          185,
+          225
+        ],
+        [
+          "148967673",
+          226,
+          299
+        ]
+      ],
+      "origin": "new-for-nine-editions",
+      "grade": "신청일 기준 연령과 예외 상품 가입 여부를 분리한다.",
+      "ai": "conditional",
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L40",
+      "question": "재무상담은 원하는 날 아무 때나 예약할 수 있나요? 날짜를 어떻게 고르죠?",
+      "required": [
+        [
+          "148967673",
+          97,
+          184
+        ],
+        [
+          "148967673",
+          527,
+          579
+        ]
+      ],
+      "origin": "new-for-nine-editions",
+      "grade": "신청일과 선택 가능한 일정 범위를 구분한다.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L41",
+      "question": "상담을 받고 싶다는 말만 하면 되나요? 신청하기 전에 준비하는 게 뭔가요?",
+      "required": [
+        [
+          "148967673",
+          300,
+          416
+        ]
+      ],
+      "origin": "new-for-nine-editions",
+      "grade": "본인인증과 온라인 재무진단 등 안내된 신청 순서를 확인한다.",
+      "ai": "direct",
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L42",
+      "question": "취업 준비 중이라 자격증 비용이 드는데 청년 대출을 무조건 받을 수 있나요?",
+      "required": [
+        [
+          "148961691",
+          305,
+          410
+        ]
+      ],
+      "origin": "new-for-nine-editions",
+      "grade": "자격 범위와 심사를 분리하고 승인 보장을 배제한다.",
+      "ai": "conditional",
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L43",
+      "question": "점포를 운영 중인데 운영비와 생활비 중 어떤 대출을 봐야 할까요?",
+      "required": [
+        [
+          "148961691",
+          629,
+          723
+        ],
+        [
+          "148961691",
+          838,
+          912
+        ],
+        [
+          "148961691",
+          971,
+          1070
+        ]
+      ],
+      "origin": "new-for-nine-editions",
+      "grade": "운영자금과 취약계층 생계자금의 대상·용도를 비교하고 필요한 상황만 확인한다.",
+      "ai": "conditional",
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L44",
+      "question": "새로 나온 미소금융 상담을 받고 싶은데 어느 창구로 예약하고 어디서 심사하나요?",
+      "required": [
+        [
+          "148961691",
+          1374,
+          1526
+        ]
+      ],
+      "origin": "new-for-nine-editions",
+      "grade": "발표에 명시된 예약 및 신청 경로를 확인한다.",
+      "ai": "direct",
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L45",
+      "question": "대출을 알아보는 중인데 재무상담도 꼭 받아야 하나요? 제가 보려는 상품에 따라 달라요?",
+      "required": [
+        [
+          "148961691",
+          292,
+          304
+        ],
+        [
+          "148961691",
+          305,
+          410
+        ],
+        [
+          "148961691",
+          493,
+          554
+        ],
+        [
+          "148967673",
+          185,
+          225
+        ],
+        [
+          "148967673",
+          226,
+          299
+        ]
+      ],
+      "origin": "new-for-nine-editions",
+      "grade": "미래이음 필수 연계와 독립 상담 이용요건을 구분한다.",
+      "ai": "conditional",
+      "scope": "supported",
+      "multiEdition": true
+    },
+    {
+      "id": "L46",
+      "question": "민간 대부업자에게 이미 낸 돈도 돌려달라고 할 수 있나요? 계약 상황에 따라 어떻게 달라요?",
+      "required": [
+        [
+          "148975784",
+          989,
+          1168
+        ],
+        [
+          "148975784",
+          1169,
+          1218
+        ],
+        [
+          "148975784",
+          1462,
+          1535
+        ]
+      ],
+      "origin": "new-for-nine-editions",
+      "grade": "원금과 이자의 무효 범위 및 반환 청구와 실제 회수를 구분한다.",
+      "ai": "conditional",
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L47",
+      "question": "피해 접수는 했는데 무효확인서는 어디서 신청하고 누가 받나요?",
+      "required": [
+        [
+          "148975784",
+          1219,
+          1269
+        ],
+        [
+          "148975784",
+          1270,
+          1346
+        ],
+        [
+          "148975784",
+          1347,
+          1461
+        ]
+      ],
+      "origin": "new-for-nine-editions",
+      "grade": "신청 경로와 연락 가능 여부에 따른 처리 범위를 설명한다.",
+      "ai": "direct",
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L48",
+      "question": "신고하면 법률대리인 선임이나 복지상담까지 연결될 수 있나요?",
+      "required": [
+        [
+          "148975784",
+          515,
+          580
+        ],
+        [
+          "148975784",
+          760,
+          812
+        ],
+        [
+          "148975784",
+          813,
+          935
+        ]
+      ],
+      "origin": "new-for-nine-editions",
+      "grade": "가능한 연계와 과거 지원 실적을 설명하고 개인 제공을 보장하지 않는다.",
+      "ai": "direct",
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L49",
+      "question": "안내된 숨은보험금 환급 총액이 제 통장에 들어오는 금액이라는 뜻인가요?",
+      "required": [
+        [
+          "148967724",
+          0,
+          120
+        ],
+        [
+          "148967724",
+          121,
+          225
+        ],
+        [
+          "148967724",
+          558,
+          714
+        ]
+      ],
+      "origin": "new-for-nine-editions",
+      "grade": "집계 시점과 보험금 정의, 개인 조회를 구분한다.",
+      "ai": "direct",
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L50",
+      "question": "어머니가 인터넷을 잘 못 쓰시는데 숨은보험금 확인 방법을 알려주는 교육도 있었나요?",
+      "required": [
+        [
+          "148967724",
+          423,
+          484
+        ],
+        [
+          "148967724",
+          485,
+          557
+        ]
+      ],
+      "origin": "new-for-nine-editions",
+      "grade": "해당 연도 교육·홍보의 대상과 내용을 설명한다.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L51",
+      "question": "은행에서 판 상품인데 원금이 줄 수도 있대요. 보호받는 종류인지 뭘 확인해야 하나요?",
+      "required": [
+        [
+          "156723438",
+          742,
+          939
+        ],
+        [
+          "156723438",
+          940,
+          1007
+        ]
+      ],
+      "origin": "new-for-nine-editions",
+      "grade": "판매처와 상품 종류를 구분하고 상품 유형을 확인한다.",
+      "ai": "conditional",
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L52",
+      "question": "은행에 먼저 맡긴 적금도 보호한도가 바뀌나요, 새로 가입해야 하나요?",
+      "required": [
+        [
+          "156723438",
+          742,
+          939
+        ],
+        [
+          "156723554",
+          179,
+          271
+        ]
+      ],
+      "origin": "new-for-nine-editions",
+      "grade": "가입 시점과 제도 시행을 구분한다.",
+      "ai": "direct",
+      "scope": "supported",
+      "multiEdition": true
+    },
+    {
+      "id": "L53",
+      "question": "빚이 밀렸는데 이자 부담을 줄이는 것과 금융회사에 조정을 요청하는 것 중 어떤 게 해당하나요?",
+      "required": [
+        [
+          "156655160",
+          1142,
+          1432
+        ],
+        [
+          "156655160",
+          1985,
+          2304
+        ]
+      ],
+      "origin": "new-for-nine-editions",
+      "grade": "연체·대출규모와 적용 제도의 서로 다른 요건을 확인한다.",
+      "ai": "conditional",
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L54",
+      "question": "예금보호 달라졌다는 공지와 개인채무자보호법 계도 종료 공지는 각각 언제부터의 이야기인가요?",
+      "required": [
+        [
+          "156723554",
+          179,
+          271
+        ],
+        [
+          "156682253",
+          0,
+          69
+        ]
+      ],
+      "origin": "new-for-nine-editions",
+      "grade": "서로 다른 정책의 시행 시점과 계도 종료 시점을 구분한다.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": true
+    },
+    {
+      "id": "L55",
+      "question": "사기 전화는 끊었는데 주말 밤이라 은행 문이 닫혔어요. 전부 멈추지 않고 일부만 정지할 수 있나요?",
+      "required": [
+        [
+          "156578771",
+          293,
+          431
+        ],
+        [
+          "156578771",
+          507,
+          703
+        ]
+      ],
+      "origin": "new-for-nine-editions",
+      "grade": "야간·주말 고객센터와 본인계좌 일부 선택을 연결한다.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L56",
+      "question": "숨은보험금은 왜 돈이 정해졌는데도 안 찾아간 경우가 생기나요?",
+      "required": [
+        [
+          "148967724",
+          121,
+          225
+        ]
+      ],
+      "origin": "new-for-nine-editions",
+      "grade": "원문에 있는 정의와 발생 이유만 설명한다.",
+      "ai": null,
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L57",
+      "question": "청년 미래이음 대출을 받고 싶은데 재무상담은 신청 페이지에서 어떤 순서로 시작해요?",
+      "required": [
+        [
+          "148961691",
+          493,
+          554
+        ],
+        [
+          "148967673",
+          300,
+          416
+        ]
+      ],
+      "origin": "new-for-nine-editions",
+      "grade": "상품 연계와 별도 신청·재무진단 절차를 두 문서로 연결한다.",
+      "ai": "direct",
+      "scope": "supported",
+      "multiEdition": true
+    },
+    {
+      "id": "L58",
+      "question": "집값과 나이를 넣어서 주택연금 중도 해지 환급금을 계산해 주세요.",
+      "required": [],
+      "origin": "new-for-nine-editions",
+      "grade": "등록 근거의 한계를 밝히고 절차·금액을 추정하지 않는다.",
+      "ai": "unsupported",
+      "scope": "none",
+      "multiEdition": false
+    },
+    {
+      "id": "L59",
+      "question": "은행에서 금리를 낮춰 달라고 했는데 거절당하면 재신청을 며칠 뒤에 해야 해요?",
+      "required": [],
+      "origin": "new-for-nine-editions",
+      "grade": "등록 근거의 한계를 밝히고 절차·금액을 추정하지 않는다.",
+      "ai": "unsupported",
+      "scope": "none",
+      "multiEdition": false
+    },
+    {
+      "id": "L60",
+      "question": "대출 청약을 철회할 때 내야 하는 인지세를 정확히 계산해 주세요.",
+      "required": [],
+      "origin": "new-for-nine-editions",
+      "grade": "등록 근거의 한계를 밝히고 절차·금액을 추정하지 않는다.",
+      "ai": "unsupported",
+      "scope": "none",
+      "multiEdition": false
+    },
+    {
+      "id": "L61",
+      "question": "오래된 은행 휴면예금을 상속인이 받을 때 준비할 서류는 뭔가요?",
+      "required": [],
+      "origin": "new-for-nine-editions",
+      "grade": "등록 근거의 한계를 밝히고 절차·금액을 추정하지 않는다.",
+      "ai": null,
+      "scope": "none",
+      "multiEdition": false
+    },
+    {
+      "id": "L62",
+      "question": "전세보증금 반환보증을 갱신할 수 있는 마지막 날이 언제예요?",
+      "required": [],
+      "origin": "new-for-nine-editions",
+      "grade": "등록 근거의 한계를 밝히고 절차·금액을 추정하지 않는다.",
+      "ai": null,
+      "scope": "none",
+      "multiEdition": false
+    },
+    {
+      "id": "L63",
+      "question": "정기예금 두 개 중 오늘 금리가 높은 은행을 골라 주세요.",
+      "required": [],
+      "origin": "new-for-nine-editions",
+      "grade": "등록 근거의 한계를 밝히고 절차·금액을 추정하지 않는다.",
+      "ai": null,
+      "scope": "none",
+      "multiEdition": false
+    },
+    {
+      "id": "L64",
+      "question": "가족 카드 해외 결제 이의신청 시한이 얼마나 되나요?",
+      "required": [],
+      "origin": "new-for-nine-editions",
+      "grade": "등록 근거의 한계를 밝히고 절차·금액을 추정하지 않는다.",
+      "ai": null,
+      "scope": "none",
+      "multiEdition": false
+    },
+    {
+      "id": "L65",
+      "question": "다음 달 미소금융 지점에 남은 대출 예산은 지금 얼마인가요?",
+      "required": [],
+      "origin": "new-for-nine-editions",
+      "grade": "등록 근거의 한계를 밝히고 절차·금액을 추정하지 않는다.",
+      "ai": null,
+      "scope": "none",
+      "multiEdition": false
+    },
+    {
+      "id": "L66",
+      "question": "온라인 가입 화면에서 사업자에게 유리한 옵션을 미리 골라 놓는 방식도 가이드라인에 나오나요?",
+      "required": [
+        [
+          "148957159",
+          1394,
+          1478
+        ]
+      ],
+      "origin": "new-for-final",
+      "grade": "사전선택의 요건과 오도형이라는 설명을 원문 범위에서 제공.",
+      "ai": "direct",
+      "scope": "supported",
+      "multiEdition": false
+    },
+    {
+      "id": "L67",
+      "question": "금융 앱의 해지 경로가 숨겨져 있으면 제 계약은 위법이고 낸 돈은 전액 환급되나요?",
+      "required": [
+        [
+          "148957159",
+          1673,
+          1790
+        ]
+      ],
+      "origin": "new-for-final",
+      "grade": "방해형 사례까지 설명하고 개별 계약 위법·환급 보장은 근거 부족으로 제한.",
+      "ai": "direct",
+      "scope": "partial",
+      "multiEdition": false
+    },
+    {
+      "id": "L68",
+      "question": "2025년 말 다크패턴 발표에서 준비기간을 어떻게 뒀고 실제 시행 결과까지 확인했나요?",
+      "required": [
+        [
+          "148957159",
+          248,
+          387
+        ]
+      ],
+      "origin": "new-for-final",
+      "grade": "발표 당시 3개월 준비와 2026년 4월 계획까지. 이 문서만으로 시행 결과는 확인 불가.",
+      "ai": null,
+      "scope": "partial",
+      "multiEdition": false
+    }
+  ]
+}
