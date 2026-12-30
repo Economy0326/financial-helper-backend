@@ -1,0 +1,151 @@
+{
+  "frozenAt": "2026-12-30T17:48:51.187233+09:00",
+  "backendProductCommit": "4a2b7533894a9212bf1c52831c5d25d260608737",
+  "frontendCommit": "04ac24d234fde509b6e08b14e3b8fbeaed910060",
+  "dockerImages": {
+    "backendBase": "sha256:54b347ee69c777b14ea3e76db710d90d34fcca45c36819a7d9e6abe1a622d3bc",
+    "frontend": "sha256:cb53f1cb185210698855be91e75982b3f989dfa079fe000aa44d4f4a6942479b",
+    "kure": "sha256:d62a2e93bd388795164d24799d88f5f58e72ea98ad382ca49bb5ac75dd013596",
+    "postgres": "sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42"
+  },
+  "backendJarSha256": "e64610742df49595e9c37e14e0a6747bca4fad4bf8717e4bbd6a4ce83d956cd0",
+  "backendCompiledClasses": {
+    "count": 260,
+    "sha256": "330ec11fec4c066e4b993ac8b11eda6bab9b8f4e22fcceee9cb0ea39900010a6"
+  },
+  "productFiles": {
+    "Dockerfile": "4304cc5ed2ac3a7d58cde3f8e0bb2c5550414d5fe9379603e27244876b6b8239",
+    "retrieval_runtime/runtime.py": "fb8b2a0e06d82b015f9382ea9df101f895ea740531b3b662cb7133d03455951c",
+    "src/main/java/com/financialhelper/retrieval/DocumentHybridSearch.java": "236c57d980d93753a65f7065047d04741f7559560593d3317f1ef6cf2b95c921",
+    "src/main/java/com/financialhelper/retrieval/DocumentRagEvidence.java": "66554f86af2eaedf9d5e4c8c9c1954c421dcda1a86a1a0056f6c06cbfae7837d",
+    "src/main/java/com/financialhelper/retrieval/DocumentResponseFormat.java": "44a58fdc35d401db5944010eeb813fd7217ee9342623b80be4110d4ba04823df",
+    "src/main/java/com/financialhelper/retrieval/DocumentSearchCorpus.java": "1256a423b20e6e5cd752e52efcda7974e63df5cbe7431521acc0e6b72bcd7ed5",
+    "src/main/java/com/financialhelper/retrieval/GuidanceContract.java": "0c5d7c52008c13853393fe357d7341a48458829bf1158d805b081272df552061",
+    "src/main/java/com/financialhelper/retrieval/GuidancePricing.java": "5ec8d924a730ff4dd1eca9da394662d67962d19d417c4f5c41093836d138e3e9",
+    "src/main/java/com/financialhelper/retrieval/GuidanceTurn.java": "d536c39f7afa280ebf512202a0ede119a8e4cd586d7bcab4af065f3b919055bb",
+    "src/main/java/com/financialhelper/retrieval/PublicDocumentCatalog.java": "afe3dedd82523ff128198fd7269f59ac77eb7185da2a893c4abc3b2fddce2f78",
+    "src/main/java/com/financialhelper/retrieval/PublicDocumentSearch.java": "b9423c7abd0e88078e60139d44b4cb09517aa0b6a43260f035649603002f0f34",
+    "src/main/java/com/financialhelper/retrieval/ReciprocalRankFusion.java": "9f750a6beb94d1d6a7276140cea0cc1e5b676b9c8a28355d4197f58a42c72706",
+    "src/main/java/com/financialhelper/retrieval/ResponsesRequest.java": "12ed8db2d923c803e4412c836e7673ba896cd220ea36da1423377c8f0df18fef",
+    "src/main/resources/application.yml": "9a2227f628ad905fad1f7d6e7827634ac4c0240a3a8df3f833f4a2b208a91be6"
+  },
+  "backendSourceAndResources": "0bf7476183aeebb3923bc73e0e5f4c2d14af1168c066191070bba3f0018fcf86",
+  "corpusAndLabels": {
+    "file": "final-13-evaluation.json",
+    "sha256": "d945d380cd6a0d60f45a20f44164ea9ae22e359ddd8f4b9e41bd25a1c80625c3",
+    "generation": "2842a575-c432-4c02-bf7f-b46444572d97",
+    "editions": 13,
+    "chunks": 44
+  },
+  "authorAttachmentSha256": "ef89a99b0add7d0c9275a509f742af7e70cd3e71c61291414edddb8989ac2003",
+  "kureModelRevision": "3431f86d399d666083890dbb882aced6708873bc",
+  "search": "KURE PLAID + PostgreSQL FTS/GIN; RRF Top 5",
+  "contract": {
+    "api": "Responses + official input count",
+    "generator": "gpt-5.4-2026-03-05",
+    "reviewer": "gpt-5.4-mini-2026-03-17",
+    "reviewReasoning": "low",
+    "maxOutput": [
+      1200,
+      800,
+      800,
+      800
+    ],
+    "maxOfficialInput": 18000,
+    "maxWireBytes": 65536,
+    "turnSeconds": 90,
+    "sessionReserveUsd": "0.15420",
+    "automaticPaidRetries": 0
+  },
+  "searchComparison": {
+    "previous": "final-13-metrics.json",
+    "ranksAndHashes": {
+      "equal": 136,
+      "total": 136
+    },
+    "offered": {
+      "equal": 136,
+      "total": 136
+    },
+    "publicUrlOrder": {
+      "equal": 68,
+      "total": 68
+    },
+    "multipleEditionMisses": {
+      "L02": [
+        {
+          "doc": "156723554",
+          "required": [
+            206,
+            212
+          ],
+          "containingChunksAndRanks": [
+            [
+              0,
+              271,
+              9,
+              12,
+              11
+            ]
+          ]
+        }
+      ],
+      "L19": [
+        {
+          "doc": "156723554",
+          "required": [
+            195,
+            212
+          ],
+          "containingChunksAndRanks": [
+            [
+              0,
+              271,
+              2,
+              16,
+              7
+            ]
+          ]
+        }
+      ],
+      "L52": [
+        {
+          "doc": "156723554",
+          "required": [
+            179,
+            271
+          ],
+          "containingChunksAndRanks": [
+            [
+              0,
+              271,
+              17,
+              7,
+              7
+            ]
+          ]
+        }
+      ],
+      "L54": [
+        {
+          "doc": "156723554",
+          "required": [
+            179,
+            271
+          ],
+          "containingChunksAndRanks": [
+            [
+              0,
+              271,
+              21,
+              12,
+              17
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "newPaidCalls": 0,
+  "newExternalCountCalls": 0
+}
