@@ -17,8 +17,11 @@ def distribution(values):
 
 def summarize(journal):
     freeze = json.loads((HERE / "final-13-evaluation.json").read_bytes())
+    return summarize_rows(freeze, [json.loads(line) for line in journal.read_bytes().splitlines()])
+
+
+def summarize_rows(freeze, data):
     cases = {c["id"]: c for c in freeze["cases"]}
-    data = [json.loads(line) for line in journal.read_bytes().splitlines()]
     rows = {(r["id"], r["pass"]): r for r in data}
     assert len(rows) == len(data) == 2 * len(cases)
     scores = []
