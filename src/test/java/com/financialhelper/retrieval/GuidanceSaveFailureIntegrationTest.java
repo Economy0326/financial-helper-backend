@@ -24,6 +24,7 @@ class GuidanceSaveFailureIntegrationTest {
     @MockitoBean GuidanceTurn turn;
     @MockitoBean GuidanceBudget budget;
     @Autowired GuidanceSessions sessions;
+    @Autowired GuidanceAllowance allowance;
     @Autowired AccountSessionService accounts;
     @Autowired JdbcTemplate db;
     @Autowired SavedGuidanceReports reports;
@@ -45,14 +46,18 @@ class GuidanceSaveFailureIntegrationTest {
                     .thenThrow(new IllegalArgumentException("Review rejected"));
             var first=sessions.start(UUID.randomUUID(),"검증용 질문",true);
             assertThat(first.state()).isEqualTo(GuidanceSessions.State.CHOOSING);
+            var initialUsage=allowance.usage();
+            assertThat(initialUsage.used()).isOne();
             var selection=List.of(new GuidanceSessions.Choice(question.id(),option.id()));
             var fallback=sessions.submit(first.id(),selection);
             assertThat(fallback.state()).isEqualTo(GuidanceSessions.State.FALLBACK);
             assertThat(fallback.guide()).isEqualTo(first.guide());
             assertThat(fallback.questions()).isEmpty();
             assertThat(sessions.submit(first.id(),selection)).isEqualTo(fallback);
+            assertThat(sessions.view(first.id()).guide()).isEqualTo(first.guide());
             assertThat(reports.save(first.id())).isEqualTo(reports.save(first.id()));
             assertThat(reports.read(first.id()).guide()).isEqualTo(first.guide());
+            assertThat(allowance.usage().used()).isEqualTo(initialUsage.used());
             assertThat(db.queryForObject("select count(*) from document_guidance_session where account_id=?",Integer.class,owner)).isOne();
             verify(turn,times(2)).run(anyString(),anyList(),anyList(),any(),any());
             verify(budget).admit(first.id(),true);
