@@ -6,7 +6,18 @@
 
 읽기 전용 앱과 닫힌 웹 포트로 전체 서비스를 종료·재기동했다. 새 모델 볼륨의 고정 리비전과 인덱스의 21개 파일 해시가 일치했고, 검색 후 추가된 파일은 Linux PLAID의 0바이트 잠금 파일 하나였다. 업무 포트를 연 뒤에도 대표 L02·L33·L66·L68의 공개 검색 결과 순서가 같았다. 상담 근거의 원문 구간·순위도 쓰기 개방 전 동결값과 대조했다. 최종 평가 68문항의 원자료와 분모는 보존한다.
 
-업무 데이터의 현재 위치는 `fh-business_pg`, 활성 인덱스는 `fh-business_indexes`다. 네이티브 전용 백업 도구는 전환 이후의 업무 쓰기를 담지 못한다. 복귀가 필요하면 Docker 쓰기와 자동 갱신을 중지하고 **현재 Docker DB와 그 활성 세대**를 새로 보존·독립 복원한 뒤 네이티브 기준점과 차이를 대조해 승인받는다. 네이티브 보존본을 그대로 열거나 이전 백업으로 덮어쓰면 전환 후 갱신·세션·상담 기록을 잃을 수 있다. 현재 백업과 원본은 같은 물리 디스크에 있다. [업무 실행 및 종료](../../docs/local-operation.md)
+업무 데이터의 현재 위치는 `fh-business_pg`, 활성 인덱스는 `fh-business_indexes`다. 네이티브 전용 백업 도구는 전환 이후의 업무 쓰기를 담지 못한다. 복귀가 필요하면 Docker 쓰기와 자동 갱신을 중지하고 **현재 Docker DB와 그 활성 세대**를 새로 보존·독립 복원한 뒤 네이티브 기준점과 차이를 대조해 승인받는다. 네이티브 보존본을 그대로 열거나 이전 백업으로 덮어쓰면 전환 후 갱신·세션·상담 기록을 잃을 수 있다. 현재 백업과 원본은 같은 물리 디스크에 있다.
+
+업무 복구 확인에는 기존 Compose 프로젝트와 볼륨을 사용한다. Docker Desktop의 Linux 엔진이 준비된 뒤 Backend 폴더에서 실행한다.
+
+```powershell
+Set-Location "$env:USERPROFILE\Desktop\dev\financial-helper-backend"
+$stack = @('--context','desktop-linux','compose','--env-file','var/business-local/business.env','-f','compose.yaml')
+docker @stack up -d --no-build --wait
+docker @stack ps
+```
+
+공식문서 목록은 http://localhost:13000/official-documents 에서 확인한다. 일상 종료는 같은 PowerShell 창에서 `docker @stack stop`을 실행한다. 빈 설치에는 최초 이미지 빌드와 고정 모델 준비가 선행된다.
 
 ## 9판본 게시 후 복구 기준점
 
