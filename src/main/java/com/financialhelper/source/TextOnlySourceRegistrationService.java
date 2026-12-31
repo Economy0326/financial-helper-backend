@@ -11,7 +11,6 @@ import java.time.LocalDate;
 import java.util.Locale;
 import java.util.UUID;
 
-/** Resolves registered HTML sources and fetches their content for review. */
 @Service
 public class TextOnlySourceRegistrationService {
     private final SourceRegistryRepository registries;

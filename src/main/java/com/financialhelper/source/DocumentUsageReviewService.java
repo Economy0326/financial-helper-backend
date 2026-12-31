@@ -21,7 +21,7 @@ public class DocumentUsageReviewService {
         this.jdbc = jdbc;
     }
 
-    /** Append a human rights decision; document lock serializes it with claim decisions. */
+    /** The document lock serializes updates to the edition's usage review history. */
     @Transactional
     public UsageReview decideUsage(UUID documentId, String expectedRaw, int expectedVersion, String basisUrl,
             List<String> scopes, boolean privacyReviewed, boolean thirdPartyReviewed, String decision, String reason,
