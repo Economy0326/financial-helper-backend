@@ -1,0 +1,42 @@
+{
+  "stage": "independent-authorship-reviewed-before-product-evaluation",
+  "encodingForFileDigests": "UTF-8 text with LF, without a BOM (preserve terminal newline if present)",
+  "corpus": {
+    "editions": 20,
+    "chunks": 58,
+    "isolatedGeneration": "3d6eacc0-fdec-4e94-9162-51187dfed9e1",
+    "manifestSha256": "d9f367f1184687689b818eea74c7c94feea02cad1945093f9cbb2e64b3e0d8e7",
+    "catalogFile": "published-20-search-protocol.json",
+    "catalogCanonicalSha256": "84c4ee48cde7b24bcd6cee64345d19ff8616f2a84a4cd545e7f8bdb462f2d49c",
+    "modelRevision": "3431f86d399d666083890dbb882aced6708873bc",
+    "indexBackend": "PLAID",
+    "chunkConfigVersion": "document-html-v1"
+  },
+  "groups": {
+    "direct": 12,
+    "conditional": 8,
+    "unsupported": 4
+  },
+  "historicalDistinctQuestionsCompared": 147,
+  "requiredClaimCount": 31,
+  "differentEditionsWithRequiredClaims": 12,
+  "crossEditionQuestions": [
+    "A02",
+    "A03",
+    "A10"
+  ],
+  "sources": "private grading key uses end-exclusive UTF-16 in normalized edition body",
+  "modelInput": "initial: question only; follow-up: actual accepted option only",
+  "paidCalls": 0,
+  "externalInputCounts": 0,
+  "files": {
+    "stage2-20-questions.json": "173fbd0cd872f8c86d813a2afb70bef2dab03585571ed17a376044a9839879e8",
+    "stage2-20-rubric.json": "ade110821c64e2f84f9fc73a926a0451d539a0043fbeeece93f1a86936835df1",
+    "stage1-20-product-freeze.json": "dd965a438c2956b95daa5557fe6b8221c5041a2d98fab18098101a74f7ce77d2",
+    "stage2-independent-author-request.md": "212c9d35231b806426306e2c83d584a11474a8a7ec5d0623985393980fc7f8d6",
+    "stage2-independent-review.md": "b3ed48b34f920f2b4323e9a739d06248090f260bcf45646e1037bafdb3292e18",
+    "stage2-author-first.txt": "105ee894c1a2f2d93ef751d4fd112ec7b230c63926e9c488c54a9d718c3ee99f",
+    "stage2-author-revision1.txt": "b848d5739041ed6a1e3b8288bb94be3b5bc0f0c2fe698e5288c5301187f90f4e",
+    "stage2-author-revision2.txt": "c4f6dbb15e0222b773f6d5d9ccebf2318d97fab090d51255d31480da27213437"
+  }
+}

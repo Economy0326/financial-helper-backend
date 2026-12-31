@@ -1,0 +1,21 @@
+독립 출제자로서 아래 정책브리핑 20판본의 공식 본문만 웹에서 확인한 뒤, 실제 일상의 자연어 금융 질문 24개를 한국어로 새로 출제해주세요. 다른 자료, 첨부·이미지, 일반 지식으로 채우지 말고 접근 못한 자료는 밝혀주세요. 서로 실질적으로 다른 즉답형 direct 12개, 상황 확인형 conditional 8개, 근거 부족형 unsupported 4개입니다. 단일 및 서로 다른 두 자료가 모두 필요한 문제를 포함하고, 조건·예외·발표 및 시행 시점·개인에의 적용 범위를 다양하게 다루세요. 상황확인형은 사용자가 아는 비민감 사실 하나에 따라 자료가 지지하는 결론이 달라져야 하며 최초 질문에서 그 사실을 숨기세요. 근거부족형은 20개 전체에서도 핵심 결론을 알 수 없어야 합니다. 개인정보는 제외하세요. 한 JSON 배열로 id(A01~A24), group, question, scope(FULL/PARTIAL/INSUFFICIENT), claims([{doc:문자열 newsId, quote:공식 본문의 짧은 연속 직접인용, fact:뒷받침하는 필수 사실}]), limit(답변 한계), situation(상황확인형만 {hidden,ask,then:해당 후속 정답과 근거}, 나머지 null)을 주세요. 필수 주장 1~3개, 근거 부족형 claims는 빈 배열. 인용은 생략하거나 지어내지 마세요. 한 번에 24개 모두 작성해주세요.
+https://www.korea.kr/news/policyNewsView.do?newsId=148911129
+https://m.korea.kr/briefing/pressReleaseView.do?newsId=156578771
+https://www.korea.kr/news/policyNewsView.do?newsId=148922557
+https://www.korea.kr/news/policyNewsView.do?newsId=148934567
+https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160
+https://www.korea.kr/news/policyNewsView.do?newsId=148938089
+https://www.korea.kr/news/policyNewsView.do?newsId=148938404
+https://m.korea.kr/briefing/pressReleaseView.do?newsId=156682253
+https://www.korea.kr/news/policyNewsView.do?newsId=148946162
+https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438
+https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554
+https://www.korea.kr/news/policyNewsView.do?newsId=148954752
+https://www.korea.kr/news/policyNewsView.do?newsId=148957159
+https://www.korea.kr/news/policyNewsView.do?newsId=148959138
+https://www.korea.kr/news/policyNewsView.do?newsId=148960086
+https://www.korea.kr/news/policyNewsView.do?newsId=148961691
+https://www.korea.kr/news/policyNewsView.do?newsId=148967285
+https://www.korea.kr/news/policyNewsView.do?newsId=148967673
+https://www.korea.kr/news/policyNewsView.do?newsId=148967724
+https://www.korea.kr/news/policyNewsView.do?newsId=148975784
