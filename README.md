@@ -1,366 +1,99 @@
 # 금융도우미 Backend
 
-> **공식 금융 근거 검색부터 저장 기록의 변경 추적까지 담당하는 Spring Boot 서비스**
+공식 금융문서를 검색하고, 검색된 원문을 인용해 개인용 AI 안내문을 만드는 로컬 서비스입니다. 일반 검색은 로그인과 OpenAI API 키 없이 이용할 수 있습니다.
 
-금융도우미는 사용자의 자연어 금융 질문을 공식문서에서 추출한 **Claim(근거 후보)**과 연결하는 금융정보 안내 프로젝트입니다
+상담에서는 두 가지를 따로 확인합니다. **인용문이 실제 원문에 존재하는지**는 Backend가 검사하고, **그 인용이 사용자의 상황에 대한 설명을 뒷받침하는지**는 독립 검증 모델이 판단합니다.
 
-검색 유사도만으로 금융정보의 정확성을 보장할 수 없다는 문제에서 출발해, **Reviewer 승인 → READY Generation 활성화 → Hybrid 검색 → 관련성 및 공개 자격 검증**으로 책임을 분리했습니다
+**Java 21 · Spring Boot 4.1 · PostgreSQL 18 · Flyway · Python · KURE-v2 / PLAID · OpenAI Responses API**
 
-공식문서가 변경되면 Reviewer가 이전 Claim과 새 Claim의 대응 관계를 확인하고, 사용자가 과거에 저장한 **불변 Snapshot A와 현재 승인 READY Claim C**를 비교할 수 있도록 설계했습니다
-
-**[Frontend 저장소](https://github.com/Economy0326/financial-helper-frontend) | [프로젝트 문서(Notion)](https://app.notion.com/p/3bd25931ce3580ae8ad8f0fa3acdf41a)**
-
-> **프로젝트 상태:** 포트폴리오용 MVP입니다. 실제 KURE 검색과 근거 공개 자격, 데이터 호환성을 검증했지만 질문 관련성 판단에는 무관 근거 반환과 정답 누락이 남아 있습니다. 일반 사용자 대상 금융정보 자동 안내 서비스의 운영 준비가 완료된 것은 아닙니다
-
-## 1. 핵심 설계
-
-| 설계 과제 | 해결 방식 |
-| --- | --- |
-| 금융정보의 신뢰성 | 공식 원문의 무결성을 확인하고 Reviewer가 조건과 예외를 검토 |
-| 승인과 검색 공개 분리 | 승인된 Claim 중 공개 적격 근거만 READY Generation에 활성화 |
-| 다양한 질문 표현 대응 | PostgreSQL FTS와 KURE-v2 의미 검색을 RRF로 결합 |
-| 검색 결과의 안전성 | 질문 관련성과 별도로 승인, 무결성, 이용권, READY 상태 재검증 |
-| 공식문서 변경 관리 | HTML/PDF 재조회와 해시 비교, 실패 및 비교 불가 상태 관리 |
-| 저장 기록의 변경 추적 | Reviewer 변경 결정과 Snapshot 기반 A→C 비교, 사용자별 알림 |
-
-### 시스템 아키텍처
-
-```mermaid
-flowchart TB
-    U["사용자 / Reviewer"] --> FE["Next.js Frontend"]
-    FE --> API["Spring Boot REST API"]
-
-    API --> DOC["공식문서 및 Claim 관리"]
-    API --> SEARCH["검색과 공개 자격 검증"]
-    API --> RECORD["FAQ 및 사용자 기록"]
-
-    DOC --> PG[("PostgreSQL")]
-    RECORD --> PG
-    SEARCH --> PG
-
-    SEARCH --> FTS["PostgreSQL FTS"]
-    SEARCH --> KURE["KURE-v2 / PyLate / PLAID"]
-
-    FTS --> RRF["RRF 후보 결합"]
-    KURE --> RRF
-    RRF --> SEARCH
-
-    DOC --> READY["READY Generation"]
-    READY --> PG
-    READY --> KURE
-
-    DOC --> CHANGE["문서 변경 감지 및 Reviewer 결정"]
-    CHANGE --> RECORD
-```
-
-근거의 공개 여부는 Backend에서 결정합니다. Frontend는 승인 또는 제한 판정 결과를 사용자에게 표시합니다
-
-KURE-v2는 **한국어 의미 검색 모델**이며 생성형 AI 답변 기능이 아닙니다. MVP에서 선택적 생성형 AI 설명과 외부 OpenAI SDK, 호출 경로를 제거했으며, 과거 보고서 호환 데이터는 유지합니다
-
-## 2. Hybrid 검색
-
-사용자 질문의 키워드와 의미적 유사성을 함께 고려하기 위해 PostgreSQL FTS와 KURE-v2 검색을 결합했습니다
+## 문서 등록부터 검색·상담까지
 
 ```mermaid
 flowchart TD
-    Q["자연어 질문"] --> VALID["입력과 질문 범위 검사"]
+    A["관리자 · 공식 URL 등록"] --> P["원문·이용권 확인 · 판본 생성 · Chunking"]
+    P --> DB[("PostgreSQL · 원문 위치 / 권리 / 검색 세대")]
+    P --> IDX["KURE-v2 인코딩 · PLAID 인덱스"]
 
-    VALID --> FTS["PostgreSQL FTS"]
-    VALID --> KURE["KURE-v2 의미 검색"]
+    Q["사용자 질문 또는 후속 선택"] --> K["KURE / PLAID 의미 검색"]
+    Q --> F["PostgreSQL FTS / GIN 어휘 검색"]
+    IDX --> K
+    DB --> F
+    K --> R["RRF Top-5 · 현재 이용권 확인"]
+    F --> R
 
-    FTS --> RRF["RRF 후보 결합"]
-    KURE --> RRF
-
-    RRF --> REL["질문 관련성 검사"]
-    REL --> RIGHTS["승인, READY, 무결성, 이용권 검사"]
-
-    RIGHTS --> RESULT{"안내 가능?"}
-
-    RESULT -->|가능| E["공식 근거와 적용 조건"]
-    RESULT -->|모호함| C["선택형 추가질문"]
-    RESULT -->|부족함| N["NO_MATCH"]
+    R --> PUB["일반 검색 · 발췌와 공식 출처"]
+    R --> G["예산 확인 · 공식 입력 계수 · GPT-5.4 생성"]
+    G --> V["직접 인용 검사 · 공식 입력 계수 · GPT-5.4 mini 독립 검증"]
+    V --> SAVE["판본·권리·실행 시도 재확인 후 안내문 확정"]
 ```
 
-### 검색 단계별 역할
+**문서 게시.** 관리자가 공식 URL을 입력하면 출처·이용 조건·본문을 확인해 미리보기를 제공합니다. 등록 시 원문을 다시 수집해 관리자가 확인한 판본과 대조하고, Chunk마다 원문 인용 위치를 보존합니다. 새 검색 세대는 적격 Chunk 전체를 다시 인코딩해 구축합니다. 구축 중에는 기존 세대로 검색을 제공합니다. 새 인덱스의 manifest와 구성원이 일치해야 마지막 DB 트랜잭션에서 활성 세대와 게시 상태가 함께 바뀝니다.
 
-| 구성 요소 | 역할 |
-| --- | --- |
-| PostgreSQL FTS | 키워드 기반 검색 후보 확보 |
-| KURE-v2 / PyLate / PLAID | 한국어 의미 기반 멀티벡터 검색 |
-| RRF | 두 검색 경로의 순위 결합 |
-| 질문 관련성 검사 | 상품, 질문 목적, 적용 조건의 적합성 확인 |
-| 공개 자격 검사 | Reviewer 승인, READY, 원문 무결성, 발췌 권한 확인 |
+**검색과 상담.** KURE·PLAID가 찾은 의미 검색 순위와 PostgreSQL FTS·GIN이 찾은 어휘 검색 순위를 RRF로 결합합니다. 일반 검색은 발췌와 출처를 보여줍니다. AI 상담은 상위 5개 근거의 판본·권리·인용 범위를 확인한 뒤 안내문을 생성합니다. 독립 검증이 거절하거나 필수 검증 블록이 누락되면 해당 초안의 제공을 차단합니다.
 
-KURE-v2는 token-level multi-vector 표현과 MaxSim late interaction 방식을 활용합니다
+## 트랜잭션·동시성·비용 보호
 
-RRF는 후보 순위를 결합하는 방식이며, 결합 점수를 금융정보의 사실 확률로 해석하지 않습니다
+상담 한 턴은 동기로 처리합니다. 외부 모델이 응답하는 동안 DB 커넥션을 계속 점유하지 않도록 **접수와 결과 확정을 각각 짧은 트랜잭션으로 분리**했습니다.
 
-검색 상위에 등장한 Claim이라도 적용 대상이나 목적이 일치하지 않으면 최종 근거로 확정하지 않습니다. 질문이 모호한 경우에는 추가질문을 제공하고, 충분한 근거가 없으면 `NO_MATCH`를 반환합니다
+| 처리 단계 | 구현과 보호 대상 |
+|---|---|
+| 상담 접수 | 계정 소유권·서울 날짜별 사용량·예산을 확인하고 세션과 실행 시도를 확보합니다. 최초 요청 키와 요청 내용, 후속의 검증된 선택지 ID로 같은 요청의 재전송을 식별합니다. |
+| 검색·모델 호출 | 접수 트랜잭션을 종료한 뒤 검색·공식 토큰 계수·생성·독립 검증을 수행합니다. 한 턴의 처리 기한은 90초입니다. |
+| 결과 확정 | 새 트랜잭션에서 시도 ID·기한·판본·권리를 다시 확인합니다. 늦게 도착한 응답이 이미 확정된 결과를 덮어쓰는 것을 막습니다. 후속 상담 실패 시 유효한 최초 검증본을 다시 조회하거나 저장할 수 있습니다. |
+| 비용 정산 | 상담당 최대 **$0.15420**을 선예약합니다. 생성·검증 요청마다 공식 입력 계수로 **18,000토큰**과 비용 상한을 확인합니다. 출력 상한은 최초 생성 1,200·후속 생성 800·검증 800토큰입니다. 확인된 사용량을 정산하고, 전송 후 비용이 불명확하면 예약을 보존합니다. 자동 유료 재시도는 없습니다. |
 
-다만 실제 평가에서 **무관한 근거가 허용되거나 관련 근거가 과도하게 제외되는 문제**가 확인됐으며, 이는 현재 개선이 필요한 영역입니다
+문서 한 판본에는 원문 위치를 가진 여러 Chunk가 연결됩니다. 검색 세대 구성원은 세대 ID와 Chunk ID의 조합으로 식별합니다. 비용은 호출 단위로 원장에 기록해 상담 세션이 정리된 뒤에도 정산 이력과 미확인 예약을 추적할 수 있습니다.
 
-## 3. 공식 근거와 Reviewer 승인
+[핵심 ERD와 문서 게시·상담 처리 시퀀스](docs/architecture-final.md) · [상담 실행 코드](src/main/java/com/financialhelper/retrieval/GuidanceSessions.java) · [설계 결정과 상세 데이터 관계](https://app.notion.com/p/42325931ce358179acaccec647626559)
 
-### 공식 근거 공개 과정
+## 최종 평가
 
-```text
-공식문서 등록
-  ↓
-원문, 출처, 이용조건 확인
-  ↓
-문서 판본과 해시 보존
-  ↓
-Claim 후보 추출
-  ↓
-Reviewer 원문 및 적용 조건 검토
-  ↓
-Claim 승인과 감사 기록
-  ↓
-READY Generation 활성화
-  ↓
-사용자 검색 시 관련성 및 공개 자격 재검증
-```
+최종 게시 문서 **20판본·58 Chunk**를 기준으로 평가했습니다. 일반 검색은 업무 Docker에서 68문항을 측정했습니다. 실제 AI 상담은 같은 문서 집합을 사용하는 격리 Docker에서 별도 출제한 최초 24문항을 평가하고, 적격 선택지가 나온 2건의 후속 상담을 실행했습니다.
 
-Claim의 원문 위치와 해시가 일치해도 금융적 의미까지 정확하다는 뜻은 아닙니다
+| 무엇을 측정했나 | 결과 |
+|---|---|
+| 필요한 원문이 검색 상위 5개에 들어왔는가 | 필수 원문 구간 **100/103** 회수. 복수 문서의 필수 구간을 모두 회수한 질문 **6/9** |
+| 사용자가 정확한 최초 안내를 받았는가 | 원문·동결 채점 기준 대조 후 **15/24**. 즉답형 **11/12**, 상황 확인형 **2/8**, 근거 부족형 **2/4** |
+| 인용이 정확하고 실제 주장을 뒷받침했는가 | 인용 문자열 원문 일치 **117/117**. 연결된 주장을 지지한 인용 **105/117** |
+| 사용자 상황을 좁혀 후속 안내까지 제공했는가 | 상황 확인형에서 적격 선택지 확보 **2/8**. 실제 제출한 **2/2**건에서 후속 안내·저장·재조회·인쇄 확인 |
+| 응답시간과 비용은 얼마였는가 | 최초 상담 p50 **15.64초**, p95 **20.88초**. 최초·후속 전체 유료 호출 **51회**, 실비 **$0.59800850** |
 
-Reviewer는 원문과 문맥, 적용 조건, 예외를 검토한 뒤 승인 여부를 결정합니다
+**남은 한계.** 의미 있는 근거가 없는 검색 질문 13건 모두에서 후보가 반환됐습니다. 독립 검증은 오류 초안 7건 중 4건을 차단했고 3건을 승인했습니다. 인용문을 정확히 찾았더라도 개인의 계약 조건과 적용 시점을 잘못 해석할 수 있습니다. 위 수치는 동일 문서 집합을 대상으로 한 소규모 개발자 채점 결과입니다.
 
-승인된 Claim이더라도 실제 검색 반영은 별도의 READY Generation 과정을 거쳐야 합니다
+[무료 검색 원자료](scripts/evaluation/business-20-search-metrics.json) · [실제 AI 상담 평가](scripts/evaluation/stage3-20-results.json) · [평가 정의와 실패 사례](https://app.notion.com/p/42325931ce3581f3a3dfd3a8a48990dd)
 
-### 문서 변경 감지
+## 로컬 실행
 
-등록된 공식 URL을 주기적으로 재조회하고 HTML/PDF 본문을 정규화해 SHA-256 해시 변화를 확인합니다
+Docker Compose가 **Frontend·Backend·KURE·PostgreSQL** 네 서비스를 연결합니다. Frontend·Backend·KURE는 프로젝트 소스로 빌드하고, DB는 PostgreSQL 공식 이미지를 사용합니다. DB 데이터·KURE 모델·PLAID 인덱스는 각각 별도 볼륨에 보관합니다. 기본 접속 주소는 `http://localhost:13000`입니다.
 
-스케줄러는 5분마다 점검 대상을 확인하며, 문서별 재확인 주기는 24시간, 실패 재시도는 1시간을 기준으로 합니다
+### 최초 설치
 
-| 상태 | 의미 |
-| --- | --- |
-| `UNCHANGED` | 기존 추출 내용과 일치 |
-| `CHANGED` | 비교 가능한 본문에서 변경 감지 |
-| `FAILED` | 요청 또는 처리 실패 |
-| `INCOMPARABLE` | 추출 신뢰도가 부족해 안전한 비교 불가 |
-
-문서 변경이 발견되더라도 시스템이 금융적 의미 변화를 자동 확정하지 않습니다
-
-Reviewer가 이전 판본과 현재 판본을 비교해 Claim의 대응 관계와 사용자 안내 필요 여부를 직접 판단합니다
-
-## 4. 사용자 기록의 변경 추적
-
-금융정보는 안내 당시의 내용과 이후 변경된 내용을 구분해야 합니다
-
-이를 위해 저장 당시 근거를 Snapshot으로 보존하고, Reviewer가 확인한 변경 관계를 통해 현재 승인된 근거와 비교하도록 구현했습니다
-
-```mermaid
-flowchart LR
-    A["A: 저장 당시 Snapshot"] --> B["B: Reviewer 검증 변경"]
-    B --> C["C: 현재 승인 READY"]
-
-    A -. "원본 보존" .-> COMP["A와 C 비교"]
-    C --> COMP
-
-    C --> NOTICE["홈 변경 알림"]
-    NOTICE --> READ["사용자 읽음 처리"]
-    READ --> HISTORY["기록 목록의 변경 이력 유지"]
-```
-
-### 변경 관계와 읽음 상태
-
-| 구성 요소 | 역할 |
-| --- | --- |
-| V67 `reviewed_claim_change` | Reviewer의 Claim 변경 관계와 안내 결정 기록 |
-| V68 `report_change_read` | 사용자별 변경 읽음 상태 관리 |
-| Snapshot | 사용자가 저장한 당시의 근거 보존 |
-| READY Generation | 현재 공개 가능한 최신 Claim 확인 |
-
-### 주요 동작
-
-- Reviewer가 확인한 연속 1:1 관계를 통해 A→B→C 변경 추적
-- 저장 당시 Snapshot A를 변경하지 않고 현재 READY C와 비교
-- 홈에서 미확인 변경이 있는 저장 기록 수 표시
-- 기록 상세 비교를 열면 읽음 처리
-- 읽음 이후에도 기록 목록의 `근거 변경` 표시 유지
-- 후속 변경이 승인되고 READY에 반영되면 새 미확인 알림 생성
-
-### 안전 경계
-
-최대 **8개 연속 1:1 변경 관계**를 추적합니다
-
-다음 상황에서는 현재 판본을 임의로 선택하거나 과거 본문을 무조건 공개하지 않습니다
-
-- 중간 판본 연결 누락
-- 분기 또는 병합 관계
-- 승인 감사 및 원문 무결성 불일치
-- 발췌 이용권 상실
-- 현재 READY 자격 미충족
-- 연결 탐색 한도 초과
-
-과거 원문의 발췌 권한이 없는 경우 문장뿐 아니라 조건, 예외, 출처 URL도 API 응답에서 제외합니다
-
-## 5. 보안과 데이터 정합성
-
-- 일반 사용자와 Reviewer 권한 분리
-- 로그인 세션 및 기록 소유권 검사
-- CSRF와 CORS 검증
-- 승인되지 않은 Claim의 검색 공개 차단
-- 승인 철회 및 원문 변경에 따른 `STALE`, `PARTIAL` 처리
-- 기록 Snapshot과 승인 감사 이력 보존
-- 근거 발췌 이용조건 재검증
-- KURE 및 DB 장애 시 `/ready` 503 응답
-- 사용하지 않는 Spring Security 기본 계정 생성 및 임시 비밀번호 로그 출력 방지
-
-기존 Flyway 이력과 과거 보고서 호환 데이터는 유지합니다
-
-생성형 AI SDK와 외부 호출 경로는 제거했으며, KURE 의미 검색은 별도 Python 런타임으로 실행합니다
-
-## 6. 검색 정량평가
-
-**검증 기준: 2026년 11월 29일**
-
-실제 KURE-v2/PyLate와 공식문서 5건, 활성 승인 Claim 41건, READY Generation revision 3을 사용해 검색과 API 응답을 검증했습니다
-
-원본 시연 DB는 변경하지 않고 격리된 물리 복제본과 인덱스 사본을 사용했습니다
-
-### 실제 KURE 및 API 회귀 검증
-
-| 평가 단계 | DEV 20문항 | 기존 heldout 10문항 |
-| --- | ---: | ---: |
-| 답변 가능 질문 | 11 | 5 |
-| FTS 원시 Hit@3 | 1/11 | 0/5 |
-| KURE 원시 Hit@3 | **11/11** | **5/5** |
-| RRF 원시 Hit@3 | 11/11 | 5/5 |
-| **제품 최초 응답 Hit@3** | **8/11** | **0/5** |
-| 제품 Precision@3 | 10/60 (16.7%) | 1/30 (3.3%) |
-| 반환 근거 중 관련 비율 | 10/10 | 1/5 |
-
-Precision@3는 모든 평가 질문의 상위 3개 슬롯을 고정 분모로 계산했습니다
-
-DEV20과 기존 heldout10의 총 **30/30 질문에서 내부 Trace와 실제 게스트 API의 최종 상태 및 근거 ID가 일치**했습니다
-
-이는 시스템 내부 결과와 실제 HTTP 응답의 정합성을 의미하며, **정답 정확도 100%를 의미하지 않습니다**
-
-### 평가에서 확인한 한계
-
-- **FD04, FD05:** KURE가 상위에서 찾은 기대 Claim을 최종 규칙에서 제외
-- **FD14:** 무관 근거를 막는 과정에서 관련 근거까지 제외
-- **FH06:** 관련 근거와 무관한 근거를 함께 반환
-- **FH07:** 반환 근거 3건 모두 사람 판정상 무관
-- **기존 heldout:** 답변 가능 5건 모두 KURE 상위 3위 내에 기대 근거가 있었지만 제품 최초 응답 Hit@3는 0/5
-
-해당 수치는 기존 질문 세트를 재사용한 **회귀 검증 결과**입니다
-
-최초 독립 heldout 평가의 제품 Hit@3는 0/5, Precision@3는 1/30, 실제 반환 관련 비율은 1/8이었으며, 이번 회귀 재생으로 기존 결과를 대체하지 않았습니다
-
-KURE의 후보 검색 성능과 최종 사용자 응답의 관련성은 서로 다른 평가 단계입니다
-
-공식적으로 승인된 근거라도 질문과 무관하게 반환될 수 있으므로, 실제 금융정보 서비스로 전환하기 전에는 관련성 판단을 추가 개선해야 합니다
-
-## 7. 데이터 보존과 E2E 검증
-
-| 검증 항목 | 결과 |
-| --- | --- |
-| Flyway V65→V68 | 기존 51개 테이블의 행과 기존 컬럼 값 보존 |
-| 과거 Snapshot | 42건, 항목 106건 정합성 확인 |
-| 활성 READY | 승인 Claim 41/41 정합성 확인 |
-| 실제 KURE 인덱스 | 기존 파일 21/21 해시 일치 |
-| Chrome E2E | **2종 시나리오 총 3/3 성공** |
-| Backend Java | **547 통과, 13 조건부 건너뜀** |
-| Python 검색 런타임 | **4/4 통과** |
-| Python 평가 도구 | **50/50 통과** |
-| Frontend | **15/15 통과**, TypeScript, lint, 빌드 성공 |
-| 동결 평가 원본 | **12/12 SHA-256 일치** |
-
-Chrome E2E에서는 실제 Next.js와 Spring Boot, Chrome을 연결해 질문, 추가질문, 기록 관리, Reviewer 변경 결정, A→B→C 비교, 읽음 처리와 보안 경계를 확인했습니다
-
-쓰기가 필요한 테스트는 격리 PostgreSQL과 합성 데이터에서 수행했습니다. Chrome에서 사용한 KURE와 외부 OAuth는 로컬 테스트 대역이며, 실제 KURE 검증은 별도 통합 실행으로 구분합니다
-
-외부 카카오, 네이버 실계정 로그인과 배포 HTTPS 구간은 미검증입니다
-
-## 8. 실서비스 전환을 위한 개선 과제
-
-현재는 포트폴리오용 MVP로서 주요 기능과 보안 경계를 검증한 상태입니다
-
-일반 사용자 대상 금융정보 안내 서비스로 확장하려면 다음 과제가 남아 있습니다
-
-| 우선순위 | 개선 과제 |
-| --- | --- |
-| P0 | 무관한 금융 근거 반환 억제 |
-| P0 | 최종 관련성 판단의 과잉 차단 개선 |
-| P1 | 새로운 독립 평가 데이터 확대 |
-| P1 | 조건과 예외의 관계 검증 강화 |
-| P1 | 실제 OAuth와 HTTPS 운영 환경 검증 |
-| P2 | 복잡한 PDF 표와 이미지 추출 개선 |
-| P2 | 분기 및 병합을 포함한 Claim 변경 관계 확장 |
-
-개선 과제의 상세 원인과 검증 기준은 [실서비스 전환을 위한 개선 로드맵](https://app.notion.com/p/42725931ce35811a9aadffbb2dac56d9)에 정리했습니다
-
-## 9. 기술 스택
-
-| 영역 | 기술 |
-| --- | --- |
-| Language | Java 21 |
-| Framework | Spring Boot 4.1.0 |
-| Security | Spring Security |
-| Database | PostgreSQL |
-| Data Access | Spring Data JPA |
-| Migration | Flyway |
-| HTML 처리 | jsoup |
-| PDF 처리 | Apache PDFBox |
-| 문서 처리 기반 | Apache POI |
-| 의미 검색 | KURE-v2, PyLate, PLAID |
-| 키워드 검색 | PostgreSQL FTS |
-| 검색 결합 | Reciprocal Rank Fusion |
-
-## 10. 로컬 실행
-
-### 요구 환경
-
-- Java 21
-- PostgreSQL
-- Python 및 KURE-v2 의존성
-- Gradle Wrapper
-- 필요시 Docker Desktop
-
-### Backend 실행
-
-데이터베이스 연결정보를 환경변수로 설정합니다
-
-```text
-DB_URL
-DB_USERNAME
-DB_PASSWORD
-```
-
-Windows PowerShell 기준 실행 명령
+1. Docker Desktop의 Linux 엔진을 실행하고, 같은 상위 폴더에 이 저장소와 [financial-helper-frontend](https://github.com/Economy0326/financial-helper-frontend)를 둡니다.
+2. Backend 루트의 [환경 설정 예시](docs/business-compose.env.example)를 `var/business-local/business.env`로 복사합니다. `FH_DB_BOOTSTRAP_PASSWORD`와 `FH_DB_PASSWORD`에는 서로 다른 비밀번호를 설정합니다. 기존 설치에서는 저장된 환경 파일을 재사용합니다.
+3. KURE 모델 볼륨 `fh-business_model`에 `nlpai-lab/KURE-v2`의 고정 리비전 `3431f86d399d666083890dbb882aced6708873bc` 파일을 준비합니다. 컨테이너가 읽는 경로는 `/model/snapshots/3431f86d399d666083890dbb882aced6708873bc`입니다. 모델은 읽기 전용·오프라인으로 사용하므로 최초 실행 전에 준비해야 합니다. [KURE 런타임과 리비전](retrieval_runtime/README.md)
+4. 아래 명령을 **Backend 루트**에서 실행합니다. 빈 DB는 Flyway B83으로 초기화됩니다. 개인 업무 DB와 평가에 사용한 게시 문서는 배포본에 포함되지 않으므로, 새 설치에서는 사용할 공식문서를 관리자 화면에서 등록합니다.
 
 ```powershell
-.\gradlew.bat bootRun
+docker --context desktop-linux compose --env-file var/business-local/business.env -f compose.yaml up -d --build --wait
 ```
 
-기본 Backend 포트는 `8080`입니다
-
-### KURE-v2 검색 런타임
+### 일상 실행과 종료
 
 ```powershell
-py -m pip install -r retrieval_runtime/requirements.txt
-py -m retrieval_runtime.runtime --host 127.0.0.1 --port 8091
+# PC 재부팅 후 또는 평소에 시작할 때
+docker --context desktop-linux compose --env-file var/business-local/business.env -f compose.yaml up -d --no-build --wait
+
+# 네 서비스 상태 확인
+docker --context desktop-linux compose --env-file var/business-local/business.env -f compose.yaml ps
+
+# 사용을 마치고 종료
+docker --context desktop-linux compose --env-file var/business-local/business.env -f compose.yaml stop
 ```
 
-실제 의미 검색에는 로컬 KURE 모델과 활성 READY Generation에 맞는 인덱스가 필요합니다
+일상 실행은 기존 이미지와 볼륨을 재사용합니다. 문서를 다시 등록하거나 매번 이미지를 빌드할 필요가 없습니다.
 
-Backend를 실행한다고 KURE 런타임이 자동으로 실행되지는 않습니다
+### 로그인·관리자·개인 AI
 
-### 테스트 및 빌드
-
-```powershell
-.\gradlew.bat test
-.\gradlew.bat build
-.\gradlew.bat bootJar
-```
-
-### 로컬 시연
-
-`scripts/local/separate-review-demo.ps1`은 분리된 PostgreSQL, Backend, Frontend, KURE 환경을 구성하는 시연 스크립트입니다
-
-실행 전에 DB 연결 대상과 인덱스 경로를 확인해 기존 시연 데이터를 변경하지 않도록 주의해야 합니다
-
-생성형 OpenAI API 키는 현행 MVP의 검색에 필요하지 않습니다
+- **로그인.** 사용할 카카오·네이버 앱의 키와 `FH_BUSINESS_KAKAO` 또는 `FH_BUSINESS_NAVER`를 개인 환경 파일에 설정합니다. Callback은 각각 `http://localhost:18080/api/v1/auth/kakao/callback`, `http://localhost:18080/api/v1/auth/naver/callback`입니다.
+- **문서 관리.** 최초 로그인 후 운영자가 본인 계정을 확인해 문서 관리 권한을 부여합니다. 이후 공식 URL 입력 → 원문 미리보기 → 이용 조건과 내용 확인 → 등록 순서로 게시합니다. 수동 갱신과 비활성화도 관리자 화면에서 처리합니다. [공식문서 후보 조사 프롬프트](docs/02_공식문서_유지보수_프롬프트.txt)
+- **개인 AI.** Git 기본 설정은 비활성입니다. 개인 환경에서 사용하려면 본인의 `FH_BUSINESS_OPENAI_API_KEY`, `FH_BUSINESS_AI_ENABLED=true`, DB 예산 정책이 필요합니다. 개인 운영 기준은 서울 기준 계정당 하루 최초 3회·상담당 후속 1회, 전체 동시 1턴·일 $0.60·월 $5입니다. 일반 문서 검색은 API 키 없이 동작합니다.
