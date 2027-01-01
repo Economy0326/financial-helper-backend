@@ -1,0 +1,505 @@
+{
+  "dateKST": "2026-12-15",
+  "status": "STOPPED_BEFORE_FIRST_COMPLETION",
+  "productCommit": "f8ae63c",
+  "retrieval": "RRF Top-5, isolated cluster, one immutable active generation during all nine searches",
+  "limits": {
+    "input": 7000,
+    "completionIncludingReasoning": 800,
+    "generation": 7,
+    "review": 11,
+    "attempts": 18,
+    "campaignUsd": "0.1593"
+  },
+  "execution": {
+    "generationAttempts": 0,
+    "verificationAttempts": 0,
+    "failedProviderRequests": 0,
+    "completedPaidCases": 0,
+    "notRunPaidCases": 9,
+    "inputTokens": 0,
+    "cachedInputTokens": 0,
+    "outputTokens": 0,
+    "reasoningTokens": 0,
+    "confirmedUsd": "0",
+    "unknownUsageReservedUsd": "0",
+    "netUsd": "0",
+    "modelAvailabilityGetHttpStatus": 200,
+    "qualityMetrics": null
+  },
+  "methods": {
+    "catalogOrdinal": "Zero-based ordinal in consumer-initial-search-results.json catalog. This run stores the new isolated chunk ID, digest and edition-specific permission ID.",
+    "requiredIntervalsCovered": "One boolean per UTF-16 span in consumer-paid-rubric.json, checked against the offered body or table context from the same edition.",
+    "existingMeterInputBound": "Serialized product request bytes + 128, as in GuidanceStudyMeter; not billed tokens.",
+    "rawWireLocalTokens": "tiktoken 0.14.0 o200k_base encoding of the exact serialized JSON; diagnostic only. Provider message framing and internal schema representation may differ.",
+    "textTokensPlusResidualBytesAnd128": "Sum of tokens in each messages[].content + total wire bytes less UTF-8 bytes of these two content strings + 128. Retains the byte allowance for schema, escaping and framing; diagnostic, not a provider token count.",
+    "controlMinimum": "Verification-only inputs contain a minimal non-dispatched draft placeholder. A complete control or a real generated draft would change the request.",
+    "decision": "First initial generation: existing meter 14777; even the alternative allowance 7478 is above 7000. No attempt reserved or dispatched. Prices per million: 0.75 input, 0.075 cached, 4.50 output. Source editions, project opt-out, snapshot name and list price matched."
+  },
+  "model": "gpt-5.4-mini-2026-03-17",
+  "generation": "fbbe0543-4311-446b-9b16-53e558f58788",
+  "digestLF": {
+    "consumer-paid-rubric.json": "3ecb1d7207614139aff7bbc49fbe19b353a5df1a38c9c39d1714434322b84c50",
+    "consumer-initial-rag-plan.json": "542a236ad8a00faa0d2f160380a54dbaf461430a555e77d50c526afd7a4fb752",
+    "consumer-initial-editions.json": "dcf9b0f61a2c0238c37e6440d6f449f76b9eaca8e59a9ee90ade2fbce3b897d6",
+    "consumer-initial-search-results.json": "79694a9427027504db1d15d1b7f531bc13f79528e96c8aab921dddcbdd4ae8d7"
+  },
+  "members": [
+    {
+      "catalogOrdinal": 0,
+      "chunk": "c5372bdc-63b0-4bac-a5f6-8533a9730d6b",
+      "bodySha256": "d01741471cfbf1ac4b5b8d7fd4ae1b8e81385a86dbb4f67881e6c1b27d9efd9b",
+      "usageReview": "5fab16a8-a01b-4310-96bc-12d66db4ef21"
+    },
+    {
+      "catalogOrdinal": 1,
+      "chunk": "310064ee-98b2-4ca6-95a1-39568cdfb341",
+      "bodySha256": "1e1ea03e891d7350cfcceab00da2611ebf93b4ca4f35478bbc6ea5e7411d95b7",
+      "usageReview": "5fab16a8-a01b-4310-96bc-12d66db4ef21"
+    },
+    {
+      "catalogOrdinal": 2,
+      "chunk": "7cc9477b-05cb-4815-997e-0b220569472c",
+      "bodySha256": "da93f652c938c4d23992a878ddadb46ebb0386aaabf8df778e152610b0454a3a",
+      "usageReview": "fe65d985-2084-4a6e-b7d5-908701b9a77c"
+    },
+    {
+      "catalogOrdinal": 3,
+      "chunk": "88e97f6c-a185-47ce-abf2-3f4667adbd93",
+      "bodySha256": "4d643123156d4e79781ef83e462e025ab46b35bba3076b9504042eb1ec2e5940",
+      "usageReview": "fe65d985-2084-4a6e-b7d5-908701b9a77c"
+    },
+    {
+      "catalogOrdinal": 4,
+      "chunk": "1d90cadb-052f-45fa-ad15-cc9d088e795a",
+      "bodySha256": "c384958e552005558c8e2207feae8248ecd5e79193123cfd08058e2c5179442d",
+      "usageReview": "fe65d985-2084-4a6e-b7d5-908701b9a77c"
+    },
+    {
+      "catalogOrdinal": 5,
+      "chunk": "7dd8531c-3233-494d-bb54-d8355d908632",
+      "bodySha256": "0cb941f652400eaac1547e08f10dc6fc32cb674f66c43952084fe2d67b81c93a",
+      "usageReview": "fe65d985-2084-4a6e-b7d5-908701b9a77c"
+    },
+    {
+      "catalogOrdinal": 6,
+      "chunk": "bda5fd5e-bf04-4af0-8b5b-1d7abdb4bb61",
+      "bodySha256": "822e2dec54233d187f1a1e19f6a0bcd94bce573e02d19e18d96964ecece661f5",
+      "usageReview": "fe65d985-2084-4a6e-b7d5-908701b9a77c"
+    },
+    {
+      "catalogOrdinal": 7,
+      "chunk": "4450e449-86c2-4b68-be69-cd6fa405f9bb",
+      "bodySha256": "d7b070e3181fc625ba331514b36a66c69cb9d79a49589662d03dc3db7721fd6d",
+      "usageReview": "fe65d985-2084-4a6e-b7d5-908701b9a77c"
+    },
+    {
+      "catalogOrdinal": 8,
+      "chunk": "95105729-370c-43fc-a846-3ea9c051f832",
+      "bodySha256": "da2151632a0e8c2d149afbd3283e53edf58356f089812142997b06934892b1e4",
+      "usageReview": "fe65d985-2084-4a6e-b7d5-908701b9a77c"
+    },
+    {
+      "catalogOrdinal": 9,
+      "chunk": "a6031740-304a-4f38-8d6f-382383c0e0cb",
+      "bodySha256": "fd1d61e4f778bc61a262bf2a6fee8da7c0b691088b9bd34e6e45924c882c1d15",
+      "usageReview": "fe65d985-2084-4a6e-b7d5-908701b9a77c"
+    },
+    {
+      "catalogOrdinal": 10,
+      "chunk": "acb6e6a0-be66-4b19-8ff9-08e9d1cde088",
+      "bodySha256": "49ad9c8c47bc6dc8a763bbfc6e5840b66060c3f037bc44559d44a2d6257d3c78",
+      "usageReview": "a6ae928c-2d8f-48df-a1f9-9c32f50c71b7"
+    },
+    {
+      "catalogOrdinal": 11,
+      "chunk": "2bdb50e2-3b28-4ba0-aabc-871bc932bf2f",
+      "bodySha256": "ae3cb00202a241aa56d606a240ea77e1bf01e042a0e90d0a4a1acebbb8039e67",
+      "usageReview": "a6ae928c-2d8f-48df-a1f9-9c32f50c71b7"
+    },
+    {
+      "catalogOrdinal": 12,
+      "chunk": "9fa6e4c8-0c0f-413d-aba1-025af9a5eb10",
+      "bodySha256": "fb4b91a48cd6f213fb806fe6b9134f0d8a3dacd609e6ef40555e0c197e246516",
+      "usageReview": "a6ae928c-2d8f-48df-a1f9-9c32f50c71b7"
+    },
+    {
+      "catalogOrdinal": 13,
+      "chunk": "9b88ccb6-4d95-450f-9747-e365055e5120",
+      "bodySha256": "325df55b2a58e32a4eb38d96adb5ca7d2a2ec87ac3302cf718210de9d9b0a4ba",
+      "usageReview": "a6ae928c-2d8f-48df-a1f9-9c32f50c71b7"
+    },
+    {
+      "catalogOrdinal": 14,
+      "chunk": "7d643a37-23cf-4ea0-a663-fcd46ae539b3",
+      "bodySha256": "7ad0fd8ed0e177ef06a1d3a387e3bc54fa89d62bf05fa50f54af87a36929b5a4",
+      "usageReview": "a6ae928c-2d8f-48df-a1f9-9c32f50c71b7"
+    },
+    {
+      "catalogOrdinal": 15,
+      "chunk": "1d3a0174-1c44-4394-b719-265c70f0e615",
+      "bodySha256": "f2135daa6c53774a280ca67a4f9b4b3675cb046b6d0a111498caac56ace18cb5",
+      "usageReview": "a6ae928c-2d8f-48df-a1f9-9c32f50c71b7"
+    },
+    {
+      "catalogOrdinal": 16,
+      "chunk": "faa2215f-13a8-42bf-8e45-d1f156feeb5f",
+      "bodySha256": "9fddf5a9cd5caf6f3f8da1bdbe48dd33ba1ec78ec141e7726c1d5609949a3239",
+      "usageReview": "a6ae928c-2d8f-48df-a1f9-9c32f50c71b7"
+    },
+    {
+      "catalogOrdinal": 17,
+      "chunk": "b1c3c4ed-03e6-4bb1-8104-7b89faccb233",
+      "bodySha256": "63e4d6e66a237ec004a7e8a97e37a89e6b26815f51402e5ac899f032608ed03e",
+      "usageReview": "a6ae928c-2d8f-48df-a1f9-9c32f50c71b7"
+    },
+    {
+      "catalogOrdinal": 18,
+      "chunk": "aa53c441-c21f-4633-9176-6bf66873faa0",
+      "bodySha256": "5b9277755f6640d7e8bf3015085472cc35c08ca13ce2ea733504b4b133124f31",
+      "usageReview": "a6ae928c-2d8f-48df-a1f9-9c32f50c71b7"
+    },
+    {
+      "catalogOrdinal": 19,
+      "chunk": "6115842e-717a-47b6-8955-96713eb129aa",
+      "bodySha256": "c6be5e4ff39bc591d3f12d9d5830fe66be1882b7ebea842ef34e5dd43c70b036",
+      "usageReview": "a6ae928c-2d8f-48df-a1f9-9c32f50c71b7"
+    },
+    {
+      "catalogOrdinal": 20,
+      "chunk": "62a3b672-ef98-4e4e-974a-35781844072a",
+      "bodySha256": "eeb3263696bd926553306139dc6b8914cc393ef942c82b7c7325ee90d997516e",
+      "usageReview": "a6ae928c-2d8f-48df-a1f9-9c32f50c71b7"
+    },
+    {
+      "catalogOrdinal": 21,
+      "chunk": "d0b6f6bc-0f3e-4e3f-b24d-6684e69144c2",
+      "bodySha256": "bf3be69cdd13831d016b3ecdd6b28f78af9a24cbfd565b9c70057af37aecf4ef",
+      "usageReview": "ede6f7ec-ce50-4aeb-8bb9-222d456b9602"
+    },
+    {
+      "catalogOrdinal": 22,
+      "chunk": "5560a439-fdb8-4601-b4e6-6b74279a5719",
+      "bodySha256": "404e57fee181804e116dcefe8223fe6de9f5bb8f9a28403e00c1d8147424a400",
+      "usageReview": "ede6f7ec-ce50-4aeb-8bb9-222d456b9602"
+    },
+    {
+      "catalogOrdinal": 23,
+      "chunk": "83173d02-2020-4b1d-8fd2-17af86f7791b",
+      "bodySha256": "d831adfdfe70f57a0750593fb75d9eb566d04718f90ad026e2c4c4f6b10cde5c",
+      "usageReview": "ede6f7ec-ce50-4aeb-8bb9-222d456b9602"
+    },
+    {
+      "catalogOrdinal": 24,
+      "chunk": "1b13aa30-e216-4ce2-9841-61c8f37014ee",
+      "bodySha256": "cd50d23716b244e10ec9071867925c6a85273d2f4c5db7fc8ba4698bdeb6e67b",
+      "usageReview": "55286fcc-88ec-4c80-9cbf-b8f77c5084da"
+    },
+    {
+      "catalogOrdinal": 25,
+      "chunk": "2a88a095-7964-4a2b-955b-d3b42076e4ce",
+      "bodySha256": "aae1351e577b3f9a828ddc2e5555856c875ff6d49344b4d4c75b48c2cac67eff",
+      "usageReview": "55286fcc-88ec-4c80-9cbf-b8f77c5084da"
+    },
+    {
+      "catalogOrdinal": 26,
+      "chunk": "c132ec67-2a1b-45a3-b7e5-c9b3a355eaa9",
+      "bodySha256": "dabcc55defb627bc2fbcc81b82aaadca8ebe06a92d63e5e128d1a06b5e5d788e",
+      "usageReview": "55286fcc-88ec-4c80-9cbf-b8f77c5084da"
+    },
+    {
+      "catalogOrdinal": 27,
+      "chunk": "49750eec-585a-4e70-99a1-c0aa3ce5a25e",
+      "bodySha256": "b9215409436a37abf851035d352b061d381ef6c6e4f924cab9df7ee2614bce9d",
+      "usageReview": "55286fcc-88ec-4c80-9cbf-b8f77c5084da"
+    },
+    {
+      "catalogOrdinal": 28,
+      "chunk": "73d231c6-84b8-4e48-82de-c87f9d92267a",
+      "bodySha256": "cf8d1c6e840c65d76adc60007b757a19774fd428d960270d0593a7e373ee94eb",
+      "usageReview": "55286fcc-88ec-4c80-9cbf-b8f77c5084da"
+    },
+    {
+      "catalogOrdinal": 29,
+      "chunk": "55c1cea8-e98a-4ff0-bf8c-4e71ff7d7b85",
+      "bodySha256": "003137d0c7cb71f908263745385192fb9c466000db9befe845d107d2755a9e24",
+      "usageReview": "55286fcc-88ec-4c80-9cbf-b8f77c5084da"
+    },
+    {
+      "catalogOrdinal": 30,
+      "chunk": "3c53dadf-c603-4703-a6e9-f26d87a14656",
+      "bodySha256": "f04c2ae47911aa49506e9e41fe70200413eda3766bc1edd33d21f42a22688b9d",
+      "usageReview": "44bf7384-b2b5-4fc0-a55e-175c1f41e805"
+    },
+    {
+      "catalogOrdinal": 31,
+      "chunk": "1da18aa3-b88b-4a5c-a0b9-fbe1aeda1886",
+      "bodySha256": "c4a13ad08aecf35c6c485513e5f9a92036e46be99723472663471af385d5e304",
+      "usageReview": "44bf7384-b2b5-4fc0-a55e-175c1f41e805"
+    },
+    {
+      "catalogOrdinal": 32,
+      "chunk": "f96dd068-e48f-4cbc-a2d6-da258b17bab4",
+      "bodySha256": "c63606f64ee0179b3ff306da28f03181ebb26dd4411056feb535b4fb9bda02f1",
+      "usageReview": "44bf7384-b2b5-4fc0-a55e-175c1f41e805"
+    },
+    {
+      "catalogOrdinal": 33,
+      "chunk": "b36f90ca-468a-4274-9e27-d072a7429d8f",
+      "bodySha256": "74e27e7077ba7d25cd73a0f52b7912103c4108436349e1bbaf4ade1b42765c9d",
+      "usageReview": "44bf7384-b2b5-4fc0-a55e-175c1f41e805"
+    },
+    {
+      "catalogOrdinal": 34,
+      "chunk": "94568ddc-1c9f-4beb-9dd2-745f9ff39aa3",
+      "bodySha256": "1265d79a45c449ed574d79857b5b67b38464f89973abe3205f85befaf29409a1",
+      "usageReview": "934a174f-de4b-49e4-8712-f9fee3aa5897"
+    },
+    {
+      "catalogOrdinal": 37,
+      "chunk": "c2c367b2-1fbc-4637-9a64-310a29eff797",
+      "bodySha256": "7c134e9b09692f889a8f8c1d7acc5ec1320c71f649c3b0e600e8adb3b829862c",
+      "usageReview": "5f843d1d-f05e-4bae-be4e-213cb93546e7"
+    },
+    {
+      "catalogOrdinal": 38,
+      "chunk": "382c916f-500b-477a-8f9d-0c7e15066a2d",
+      "bodySha256": "2ce7faeacf978482cac91930b288d3e54326a60fd5666e09e281f5706af3bbf4",
+      "usageReview": "5f843d1d-f05e-4bae-be4e-213cb93546e7"
+    },
+    {
+      "catalogOrdinal": 39,
+      "chunk": "7cf2747e-8b6c-4379-b840-54168986c9f3",
+      "bodySha256": "fc35a7fbc43bd592fd07cf08a0de44b1bff1c131d974d3fa500135e6499b16fc",
+      "usageReview": "092a7d85-2d83-4d74-9ec7-f4a81b2e7d30"
+    },
+    {
+      "catalogOrdinal": 40,
+      "chunk": "ae07c2b6-15f3-4763-8c85-86662046351c",
+      "bodySha256": "7e8656419fe8fcccb79fdbd46149777638aa12a69f8e0ff75c5eda942a2b8d05",
+      "usageReview": "092a7d85-2d83-4d74-9ec7-f4a81b2e7d30"
+    },
+    {
+      "catalogOrdinal": 41,
+      "chunk": "df31ad1c-a53f-461b-a6b9-40f9f1f787b6",
+      "bodySha256": "c79cf036379a55afe3f41f8853d37872de3c93f9504bfb987197b450bd2af307",
+      "usageReview": "968248f7-d027-43d2-b8d3-d0208392dfa7"
+    },
+    {
+      "catalogOrdinal": 42,
+      "chunk": "a5444c63-ece9-4bf5-a1f3-318d3b524daa",
+      "bodySha256": "87fc3e24bc8f732223f2bad8988109c536d1997d64119f895438bb517e3c9223",
+      "usageReview": "968248f7-d027-43d2-b8d3-d0208392dfa7"
+    },
+    {
+      "catalogOrdinal": 43,
+      "chunk": "54ff86f9-cbd8-4425-93df-5decb5a9e315",
+      "bodySha256": "a525ebaaf2a3bd5000105bb3e54681a31e4b97111f93d146e5cbd777ef181be0",
+      "usageReview": "823e3505-82c5-49aa-9f75-bec0c00773c0"
+    },
+    {
+      "catalogOrdinal": 44,
+      "chunk": "d25f0d6d-51ee-4533-8884-0d242d29f40a",
+      "bodySha256": "9502598e23b9165ce0ad2a48656fe99db2604fd7ff736550cb8279de9d23a65f",
+      "usageReview": "0f1690d0-dd21-4551-b77a-d5b8344be3f0"
+    },
+    {
+      "catalogOrdinal": 45,
+      "chunk": "469a0c17-5d5b-4ffc-891f-414b667bcd11",
+      "bodySha256": "32cd0bc5cc7990caea9a2bb284f33dffab228f8b2a3ed269b1d9a78c5b09e663",
+      "usageReview": "0f1690d0-dd21-4551-b77a-d5b8344be3f0"
+    },
+    {
+      "catalogOrdinal": 46,
+      "chunk": "1581ec4b-ab79-42b0-b513-bc013522560c",
+      "bodySha256": "a2f0e4fd2dfd954eb86ee23670dcdf60188097a393f411df22c3aadc021ddd86",
+      "usageReview": "0f1690d0-dd21-4551-b77a-d5b8344be3f0"
+    }
+  ],
+  "cases": [
+    {
+      "id": 1,
+      "controlMinimum": false,
+      "offeredCatalogOrdinals": [
+        42,
+        41,
+        23,
+        46,
+        44
+      ],
+      "requiredIntervalsCovered": [
+        true,
+        true
+      ],
+      "wireSha256": "eb0d48d3aa57fb590d5bc0602e6b6b6601ef3b375635c57dab53811a784df034",
+      "wireBytes": 14649,
+      "existingMeterInputBound": 14777,
+      "rawWireLocalTokens": 3844,
+      "messageContentTokens": 2608,
+      "textTokensPlusResidualBytesAnd128": 7478
+    },
+    {
+      "id": 2,
+      "controlMinimum": false,
+      "offeredCatalogOrdinals": [
+        42,
+        41,
+        14,
+        43,
+        37
+      ],
+      "requiredIntervalsCovered": [
+        true,
+        true
+      ],
+      "wireSha256": "7f10c2173fe8c6fe9f5f7a241d751ec79fd96e0331ac7933e5b9737a30552142",
+      "wireBytes": 15900,
+      "existingMeterInputBound": 16028,
+      "rawWireLocalTokens": 4239,
+      "messageContentTokens": 2997,
+      "textTokensPlusResidualBytesAnd128": 7873
+    },
+    {
+      "id": 3,
+      "controlMinimum": false,
+      "offeredCatalogOrdinals": [
+        34,
+        0,
+        44,
+        1,
+        30
+      ],
+      "requiredIntervalsCovered": [
+        true
+      ],
+      "wireSha256": "2fb6e2b3fccc0cf7fe11484bed35ceda0c563cf975044302eee1c3c5149af0e3",
+      "wireBytes": 14670,
+      "existingMeterInputBound": 14798,
+      "rawWireLocalTokens": 3722,
+      "messageContentTokens": 2479,
+      "textTokensPlusResidualBytesAnd128": 7355
+    },
+    {
+      "id": 4,
+      "controlMinimum": false,
+      "offeredCatalogOrdinals": [
+        18,
+        17,
+        41,
+        46,
+        16
+      ],
+      "requiredIntervalsCovered": [],
+      "wireSha256": "2f65738809c6426e857f446eeb5a5b569627602daa75f80b6da646d7bf15ff4c",
+      "wireBytes": 14626,
+      "existingMeterInputBound": 14754,
+      "rawWireLocalTokens": 3760,
+      "messageContentTokens": 2531,
+      "textTokensPlusResidualBytesAnd128": 7393
+    },
+    {
+      "id": 5,
+      "controlMinimum": true,
+      "offeredCatalogOrdinals": [
+        40,
+        39,
+        38,
+        37,
+        41
+      ],
+      "requiredIntervalsCovered": [
+        true,
+        true
+      ],
+      "wireSha256": "d6243124f8c0369350e9cbec2a8746064bfd1feeb1e939f2fb74ad99afcead5c",
+      "wireBytes": 12722,
+      "existingMeterInputBound": 12850,
+      "rawWireLocalTokens": 3411,
+      "messageContentTokens": 3155,
+      "textTokensPlusResidualBytesAnd128": 4233
+    },
+    {
+      "id": 6,
+      "controlMinimum": false,
+      "offeredCatalogOrdinals": [
+        24,
+        27,
+        31,
+        29,
+        30
+      ],
+      "requiredIntervalsCovered": [
+        false
+      ],
+      "wireSha256": "44c59ab4a8f4cc249179c10eefc29b1e79ac87751b83588d211dabc1da9df958",
+      "wireBytes": 11229,
+      "existingMeterInputBound": 11357,
+      "rawWireLocalTokens": 2960,
+      "messageContentTokens": 1733,
+      "textTokensPlusResidualBytesAnd128": 6587
+    },
+    {
+      "id": 7,
+      "controlMinimum": false,
+      "offeredCatalogOrdinals": [
+        44,
+        45,
+        46,
+        42,
+        0
+      ],
+      "requiredIntervalsCovered": [
+        true,
+        true,
+        true
+      ],
+      "wireSha256": "93e06b368c2c82ceb562489dd286e2ba1822a1a7dba0c0dc877d528caa818232",
+      "wireBytes": 15706,
+      "existingMeterInputBound": 15834,
+      "rawWireLocalTokens": 4050,
+      "messageContentTokens": 2814,
+      "textTokensPlusResidualBytesAnd128": 7686
+    },
+    {
+      "id": 8,
+      "controlMinimum": true,
+      "offeredCatalogOrdinals": [
+        44,
+        45,
+        0,
+        46,
+        1
+      ],
+      "requiredIntervalsCovered": [
+        true,
+        true
+      ],
+      "wireSha256": "1fb7250708b1ac399d3bd460bb98c818099d0cddb3b17b54c2b631332a2c5f62",
+      "wireBytes": 10629,
+      "existingMeterInputBound": 10757,
+      "rawWireLocalTokens": 2698,
+      "messageContentTokens": 2454,
+      "textTokensPlusResidualBytesAnd128": 3512
+    },
+    {
+      "id": 9,
+      "controlMinimum": true,
+      "offeredCatalogOrdinals": [
+        34,
+        0,
+        1,
+        37,
+        23
+      ],
+      "requiredIntervalsCovered": [
+        true
+      ],
+      "wireSha256": "f0b37c247acc67a62ffc7afea51910991b8c104a22710c49c91ada5a714deabe",
+      "wireBytes": 11116,
+      "existingMeterInputBound": 11244,
+      "rawWireLocalTokens": 2840,
+      "messageContentTokens": 2592,
+      "textTokensPlusResidualBytesAnd128": 3655
+    }
+  ]
+}

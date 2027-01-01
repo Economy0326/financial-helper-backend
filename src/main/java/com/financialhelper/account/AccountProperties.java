@@ -73,16 +73,13 @@ public record AccountProperties(
             int maxRequestBytes,
             int rateLimitRequests,
             Duration rateLimitWindow,
-            @DefaultValue("true") boolean rateLimitEnabled,
-            int newConsultationLimit,
-            int consultationWindowDays,
-            int maxActiveConsultations
+            @DefaultValue("true") boolean rateLimitEnabled
     ) {
         @ConstructorBinding
         public Limits { }
 
         public static Limits defaults() {
-            return new Limits(1000, 64, 262144, 60, Duration.ofMinutes(1), true, 5, 7, 1);
+            return new Limits(1000, 64, 262144, 60, Duration.ofMinutes(1), true);
         }
     }
 }

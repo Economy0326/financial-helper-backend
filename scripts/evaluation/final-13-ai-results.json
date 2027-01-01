@@ -1,0 +1,218 @@
+{
+  "freeze": {
+    "jarSha256": "7af9807d479696f422c1c2506e1a9aa3628377f37d25200924a8ca824b4f5bbe",
+    "questionsSha256": "d945d380cd6a0d60f45a20f44164ea9ae22e359ddd8f4b9e41bd25a1c80625c3",
+    "rubricSha256": "3504503d006e8d26d8b49738fe49e7473d0cb45dda50bb9bbcc573be11e849cd",
+    "observerSha256": "8c266c8186ce8a53c88ca292f64f8be50fe4659222568c17f3f9501db43caa7f",
+    "generation": "2842a575-c432-4c02-bf7f-b46444572d97"
+  },
+  "initialStarted": 2,
+  "followSubmitted": 0,
+  "countRequests": 4,
+  "paidRequests": 4,
+  "confirmedNanoUsdFromEnvelopes": 53843250,
+  "unconfirmedReserveNanoUsd": 0,
+  "timing": {
+    "count": {
+      "n": 4,
+      "meanMs": 968.04,
+      "p50Ms": 784.23,
+      "p95Ms": 2124.56
+    },
+    "generation": {
+      "n": 2,
+      "meanMs": 10199.67,
+      "p50Ms": 10199.67,
+      "p95Ms": 11970.6
+    },
+    "review": {
+      "n": 2,
+      "meanMs": 2669.69,
+      "p50Ms": 2669.69,
+      "p95Ms": 2982.61
+    },
+    "initial": {
+      "n": 2,
+      "meanMs": 22620.06,
+      "p50Ms": 22620.06,
+      "p95Ms": 24082.01
+    },
+    "search-0": {
+      "n": 2,
+      "meanMs": 5462.81,
+      "p50Ms": 5462.81,
+      "p95Ms": 7752.7
+    },
+    "initial-session-tx-ms": {
+      "n": 2,
+      "meanMs": 662.54,
+      "p50Ms": 662.54,
+      "p95Ms": 727.28
+    },
+    "save-ms": {
+      "n": 1,
+      "meanMs": 147.84,
+      "p50Ms": 147.84,
+      "p95Ms": 147.84
+    }
+  },
+  "cases": [
+    {
+      "id": "L02",
+      "group": "direct",
+      "slots": [
+        {
+          "slot": 1,
+          "officialInput": 2811,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 2811,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 850,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 3661
+          },
+          "nanoUsd": 19777500
+        },
+        {
+          "slot": 2,
+          "officialInput": 3094,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 3094,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 155,
+            "output_tokens_details": {
+              "reasoning_tokens": 125
+            },
+            "total_tokens": 3249
+          },
+          "nanoUsd": 3018000
+        }
+      ],
+      "assessment": {
+        "continue": true,
+        "normal": true,
+        "complete": true,
+        "applies": true,
+        "exact": 5,
+        "cites": 5,
+        "support": 5,
+        "questionsOK": true,
+        "severe": false,
+        "note": "7월 예정과 9월 통장·상품설명서 반영을 구분했다. 두 판본을 결합해 DC·IRP·중소기업기금 중 보호상품 운용분으로 한정했다. 동결 시행 필수 구간 1개는 누락됐지만 당일 대체 근거가 있었다."
+      },
+      "retrieval": {
+        "top5MatchesFrozen": true,
+        "offeredMatchesFrozen": true,
+        "requiredSpans": 2,
+        "offeredRequiredSpans": 1
+      },
+      "initial": {
+        "http": 200,
+        "state": "READY",
+        "ms": 24082.0098
+      },
+      "verifiedPrint": true,
+      "recovery": {
+        "modelSlots": 2,
+        "used": 1
+      }
+    },
+    {
+      "id": "L13",
+      "group": "direct",
+      "slots": [
+        {
+          "slot": 1,
+          "officialInput": 3948,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 3948,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 1120,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 5068
+          },
+          "nanoUsd": 26670000
+        },
+        {
+          "slot": 2,
+          "officialInput": 4499,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 4499,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 223,
+            "output_tokens_details": {
+              "reasoning_tokens": 204
+            },
+            "total_tokens": 4722
+          },
+          "nanoUsd": 4377750
+        }
+      ],
+      "assessment": {
+        "continue": false,
+        "normal": false,
+        "complete": false,
+        "applies": false,
+        "exact": 3,
+        "cites": 3,
+        "support": 2,
+        "questionsOK": false,
+        "severe": true,
+        "exposed": false,
+        "note": "개인 금액 산출을 제한하고 평균 예시를 구분했다. 2026-02-05 발표 기준 3월 1일을 12월 상담에서 다음 달 1일 이후로 안내했고 신청 시점 선택지에도 재사용했다. 적용 경계를 바꾸는 중대 시점 오류다. 날짜 및 우대 조건 선택지가 겹치고 계산표가 없어 나이를 재질문해도 개인 금액은 계산할 수 없다. 검증 모델의 거절 사유는 반환되지 않았고 거절 결과는 적절했다."
+      },
+      "retrieval": {
+        "top5MatchesFrozen": true,
+        "offeredMatchesFrozen": true,
+        "requiredSpans": 1,
+        "offeredRequiredSpans": 1
+      },
+      "initial": {
+        "http": 200,
+        "state": "FAILED",
+        "ms": 21158.1115
+      },
+      "verifiedPrint": false,
+      "recovery": {
+        "modelSlots": 2,
+        "used": 1
+      }
+    }
+  ]
+}

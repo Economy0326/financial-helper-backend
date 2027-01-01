@@ -388,10 +388,6 @@ public class SourceChunk {
         return lockVersion;
     }
 
-    public boolean isApproved() {
-        return reviewStatus == SourceChunkReviewStatus.APPROVED;
-    }
-
     public boolean hasSameDefinition(
             SourceChunkData.Definition definition
     ) {

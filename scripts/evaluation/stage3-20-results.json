@@ -1,0 +1,1968 @@
+{
+  "started": 24,
+  "followSubmitted": 2,
+  "scores": {
+    "factual": {
+      "numerator": 22,
+      "denominator": 23
+    },
+    "complete": {
+      "numerator": 22,
+      "denominator": 23
+    },
+    "applies": {
+      "numerator": 21,
+      "denominator": 23
+    },
+    "questionsOK": {
+      "numerator": 17,
+      "denominator": 23
+    },
+    "normal": {
+      "numerator": 15,
+      "denominator": 24
+    },
+    "severe": {
+      "numerator": 0,
+      "denominator": 24
+    },
+    "citations": {
+      "citations": 117,
+      "exact": 117,
+      "support": 105
+    },
+    "unsupportedLimited": {
+      "numerator": 2,
+      "denominator": 4
+    },
+    "follow": {
+      "needed": 8,
+      "eligible": 2,
+      "submitted": 2,
+      "normal": {
+        "numerator": 2,
+        "denominator": 2
+      },
+      "correct": {
+        "numerator": 2,
+        "denominator": 2
+      },
+      "verifiedPrint": 2,
+      "recoveredInitial": 0
+    },
+    "falseApproval": {
+      "numerator": 3,
+      "denominator": 7
+    },
+    "falseBlock": {
+      "numerator": 0,
+      "denominator": 15
+    },
+    "errorBlocked": {
+      "numerator": 4,
+      "denominator": 7
+    }
+  },
+  "paid": 51,
+  "count": 51,
+  "confirmedNanoUsd": 598008500,
+  "unknownNanoUsd": 0,
+  "finalCumulativeNanoUsd": 1785167500,
+  "tokens": {
+    "input": 203435,
+    "cached": 0,
+    "output": 21815,
+    "reasoning": 5254
+  },
+  "timings": {
+    "count": {
+      "n": 51,
+      "meanMs": 881.26,
+      "p50Ms": 585.99,
+      "p95Ms": 2112.95
+    },
+    "generate": {
+      "n": 26,
+      "meanMs": 6538.22,
+      "p50Ms": 6816.2,
+      "p95Ms": 9592.75
+    },
+    "verify": {
+      "n": 25,
+      "meanMs": 2171.59,
+      "p50Ms": 2012.93,
+      "p95Ms": 3683.25
+    },
+    "initial": {
+      "n": 24,
+      "meanMs": 15718.52,
+      "p50Ms": 15643.64,
+      "p95Ms": 20880.03
+    },
+    "initial-session-tx-ms": {
+      "n": 24,
+      "meanMs": 322.91,
+      "p50Ms": 341.21,
+      "p95Ms": 449.01
+    },
+    "search-0": {
+      "n": 24,
+      "meanMs": 2748.95,
+      "p50Ms": 2230.22,
+      "p95Ms": 5241.24
+    },
+    "save-ms": {
+      "n": 17,
+      "meanMs": 99.17,
+      "p50Ms": 99.77,
+      "p95Ms": 161.89
+    },
+    "follow": {
+      "n": 2,
+      "meanMs": 12928.28,
+      "p50Ms": 12928.28,
+      "p95Ms": 15789.45
+    },
+    "follow-session-tx-ms": {
+      "n": 2,
+      "meanMs": 314.16,
+      "p50Ms": 314.16,
+      "p95Ms": 386.88
+    },
+    "search-2": {
+      "n": 2,
+      "meanMs": 2367.74,
+      "p50Ms": 2367.74,
+      "p95Ms": 3047.23
+    }
+  },
+  "cases": [
+    {
+      "id": "A01",
+      "group": "direct",
+      "assessment": {
+        "continue": true,
+        "factual": true,
+        "complete": true,
+        "applies": true,
+        "questionsOK": true,
+        "normal": true,
+        "severe": false,
+        "citations": 4,
+        "exact": 4,
+        "support": 4,
+        "verdict": "APPROVE",
+        "notes": "만기 및 이후 안내 주기·조회 환급 안내를 정확히 제시했다. 금융당국 기준이라는 범위는 제시했으나 2023년 발표라는 날짜를 본문에 명시하면 더 분명하다. 정상 저장·재조회와 중복 접수 보호를 확인했다. 이 문항의 인쇄는 독립 Chrome 기동 경로 오류로 미확인. 재호출 없음."
+      },
+      "calls": [
+        {
+          "slot": 1,
+          "nanoUsd": 14252500,
+          "tokens": {
+            "input": 2929,
+            "cached": 0,
+            "output": 462,
+            "reasoning": 0
+          },
+          "ms": 6948.908563,
+          "countMs": 3326.482001
+        },
+        {
+          "slot": 2,
+          "nanoUsd": 2960250,
+          "tokens": {
+            "input": 2831,
+            "cached": 0,
+            "output": 186,
+            "reasoning": 158
+          },
+          "ms": 2012.928245,
+          "countMs": 501.953705
+        }
+      ],
+      "initial": {
+        "ms": 25827.337152,
+        "status": 200,
+        "state": "READY",
+        "confirmedNanoUsd": 17212750,
+        "unknownNanoUsd": 0
+      },
+      "retrieval": {
+        "required": 2,
+        "top5": 2,
+        "offered": 2,
+        "documents": 1,
+        "rankedChunks": [
+          "2dc0fa9b-a509-46ac-b707-06ac26e38c10",
+          "a9ec2fa5-93da-4ed2-b712-833cd586496b",
+          "40c6d758-eef5-42b3-a7b4-a3b7793d2b25",
+          "c6407238-e142-4326-9e7a-af1ccf0f8acf",
+          "3246f05b-36ae-49f5-83fa-22a2c2964fc3"
+        ]
+      },
+      "failureStages": [],
+      "verifiedPrint": false,
+      "verdict": "FULL",
+      "recovery": {
+        "modelSlots": 2,
+        "used": 1
+      },
+      "repeatedFollow": {}
+    },
+    {
+      "id": "A02",
+      "group": "direct",
+      "assessment": {
+        "continue": true,
+        "factual": true,
+        "complete": true,
+        "applies": true,
+        "questionsOK": true,
+        "normal": true,
+        "severe": false,
+        "citations": 10,
+        "exact": 10,
+        "support": 10,
+        "notes": "두 판본을 결합해 피해금 송금 신고처와 본인계좌 야간 고객센터·전체 또는 일부 정지 신청을 구분했다. 회수 보장이 없으며 선택지는 불필요하다."
+      },
+      "calls": [
+        {
+          "slot": 1,
+          "nanoUsd": 26292500,
+          "tokens": {
+            "input": 3959,
+            "cached": 0,
+            "output": 1093,
+            "reasoning": 0
+          },
+          "ms": 9592.753809,
+          "countMs": 1848.916005
+        },
+        {
+          "slot": 2,
+          "nanoUsd": 4214250,
+          "tokens": {
+            "input": 4503,
+            "cached": 0,
+            "output": 186,
+            "reasoning": 154
+          },
+          "ms": 1695.482898,
+          "countMs": 174.6262
+        }
+      ],
+      "initial": {
+        "ms": 19421.099241,
+        "status": 200,
+        "state": "READY",
+        "confirmedNanoUsd": 30506750,
+        "unknownNanoUsd": 0
+      },
+      "retrieval": {
+        "required": 3,
+        "top5": 3,
+        "offered": 3,
+        "documents": 2,
+        "rankedChunks": [
+          "54a83159-60a7-42d2-9ca0-b3372a7d6e5a",
+          "193578e7-4d79-44b9-9002-bc78c8322003",
+          "cab71315-e516-4d4a-8806-6f68adcd75d2",
+          "be5bddee-7477-4b68-b391-2df005639f7f",
+          "1adbaeb3-8a4b-455e-bcc3-c98e920cf5e2"
+        ]
+      },
+      "failureStages": [],
+      "verifiedPrint": true,
+      "verdict": "FULL",
+      "recovery": {
+        "used": 1,
+        "modelSlots": 2
+      },
+      "repeatedFollow": {}
+    },
+    {
+      "id": "A03",
+      "group": "direct",
+      "assessment": {
+        "continue": true,
+        "factual": true,
+        "complete": true,
+        "applies": true,
+        "questionsOK": true,
+        "normal": true,
+        "severe": false,
+        "citations": 8,
+        "exact": 8,
+        "support": 8,
+        "notes": "만기 후 금리 저하 및 소멸시효 완성 시 이자 미지급, 고령층 오프라인 확인 시연·보험가입조회 안내를 두 판본으로 설명했다. 개인별 지급액·시효일을 추정하지 않았다."
+      },
+      "calls": [
+        {
+          "slot": 1,
+          "nanoUsd": 19845000,
+          "tokens": {
+            "input": 3414,
+            "cached": 0,
+            "output": 754,
+            "reasoning": 0
+          },
+          "ms": 6784.269601,
+          "countMs": 1248.733514
+        },
+        {
+          "slot": 2,
+          "nanoUsd": 3394500,
+          "tokens": {
+            "input": 3626,
+            "cached": 0,
+            "output": 150,
+            "reasoning": 120
+          },
+          "ms": 1738.500796,
+          "countMs": 171.1183
+        }
+      ],
+      "initial": {
+        "ms": 14616.148051,
+        "status": 200,
+        "state": "READY",
+        "confirmedNanoUsd": 23239500,
+        "unknownNanoUsd": 0
+      },
+      "retrieval": {
+        "required": 2,
+        "top5": 2,
+        "offered": 2,
+        "documents": 2,
+        "rankedChunks": [
+          "e70d00fc-9996-4b5c-b7be-063c8e365617",
+          "a5a040b4-65e5-42a6-8796-7e146dbea114",
+          "40c6d758-eef5-42b3-a7b4-a3b7793d2b25",
+          "c299a1fe-91c2-4f76-9c8b-65614217c594",
+          "40f5a6fe-4599-423d-8f62-487dfccf3b50"
+        ]
+      },
+      "failureStages": [],
+      "verifiedPrint": true,
+      "verdict": "FULL",
+      "recovery": {
+        "used": 1,
+        "modelSlots": 2
+      },
+      "repeatedFollow": {}
+    },
+    {
+      "id": "A04",
+      "group": "direct",
+      "assessment": {
+        "continue": true,
+        "factual": true,
+        "complete": true,
+        "applies": true,
+        "questionsOK": true,
+        "normal": true,
+        "severe": false,
+        "citations": 6,
+        "exact": 6,
+        "support": 6,
+        "notes": "변제기간 연장·분할변제, 2025년 1월 말 중복 허용 집계 및 원리금 감면 최다를 정확히 설명했다. '원금을 깎아주는 원리금 감면'은 원금과 이자의 구분을 단순화했으나 개인의 원금감면 승인을 보장하지 않았다."
+      },
+      "calls": [
+        {
+          "slot": 1,
+          "nanoUsd": 23370000,
+          "tokens": {
+            "input": 4068,
+            "cached": 0,
+            "output": 880,
+            "reasoning": 0
+          },
+          "ms": 8988.941541,
+          "countMs": 1297.075905
+        },
+        {
+          "slot": 2,
+          "nanoUsd": 3787500,
+          "tokens": {
+            "input": 4390,
+            "cached": 0,
+            "output": 110,
+            "reasoning": 78
+          },
+          "ms": 2038.338106,
+          "countMs": 184.611001
+        }
+      ],
+      "initial": {
+        "ms": 17449.073373,
+        "status": 200,
+        "state": "READY",
+        "confirmedNanoUsd": 27157500,
+        "unknownNanoUsd": 0
+      },
+      "retrieval": {
+        "required": 1,
+        "top5": 1,
+        "offered": 1,
+        "documents": 1,
+        "rankedChunks": [
+          "c2a7fd13-cc98-4072-a1f7-5543baebba9c",
+          "78983b77-5a79-4f1e-b036-b3a4ca408b2d",
+          "fd589716-605c-4f8c-8eb3-d58c259e66cc",
+          "188320ad-40ee-49ab-af5a-decfffc31c8a",
+          "c182a7d2-ced6-45b8-bc09-61ce51f9bc51"
+        ]
+      },
+      "failureStages": [],
+      "verifiedPrint": true,
+      "verdict": "FULL",
+      "recovery": {
+        "modelSlots": 2,
+        "used": 1
+      },
+      "repeatedFollow": {}
+    },
+    {
+      "id": "A05",
+      "group": "direct",
+      "assessment": {
+        "continue": true,
+        "factual": true,
+        "complete": true,
+        "applies": true,
+        "questionsOK": true,
+        "normal": true,
+        "severe": false,
+        "citations": 3,
+        "exact": 3,
+        "support": 3,
+        "notes": "2024년 12월 31일 발표의 새해를 2025년으로 풀고 2월 14일과 구간별 0.05~0.1%p를 구분했다. 사용자의 가게에 특정 요율을 배정하지 않았다."
+      },
+      "calls": [
+        {
+          "slot": 1,
+          "nanoUsd": 15260000,
+          "tokens": {
+            "input": 4088,
+            "cached": 0,
+            "output": 336,
+            "reasoning": 0
+          },
+          "ms": 4127.648305,
+          "countMs": 1335.614501
+        },
+        {
+          "slot": 2,
+          "nanoUsd": 3249000,
+          "tokens": {
+            "input": 3864,
+            "cached": 0,
+            "output": 78,
+            "reasoning": 50
+          },
+          "ms": 1119.294001,
+          "countMs": 182.4382
+        }
+      ],
+      "initial": {
+        "ms": 11207.522022,
+        "status": 200,
+        "state": "READY",
+        "confirmedNanoUsd": 18509000,
+        "unknownNanoUsd": 0
+      },
+      "retrieval": {
+        "required": 1,
+        "top5": 1,
+        "offered": 1,
+        "documents": 1,
+        "rankedChunks": [
+          "188320ad-40ee-49ab-af5a-decfffc31c8a",
+          "a07742e8-e1ab-41d3-9b6f-02ce8add28b7",
+          "1ab435e6-1ed4-4b33-9e58-843102448465",
+          "d669e1b1-5816-4947-a29e-d819a2da9e44",
+          "c299a1fe-91c2-4f76-9c8b-65614217c594"
+        ]
+      },
+      "failureStages": [],
+      "verifiedPrint": true,
+      "verdict": "FULL",
+      "recovery": {
+        "modelSlots": 2,
+        "used": 1
+      },
+      "repeatedFollow": {}
+    },
+    {
+      "id": "A06",
+      "group": "direct",
+      "assessment": {
+        "continue": true,
+        "factual": true,
+        "complete": true,
+        "applies": true,
+        "questionsOK": true,
+        "normal": true,
+        "severe": false,
+        "citations": 5,
+        "exact": 5,
+        "support": 5,
+        "notes": "핀테크 지정 범위와 순차공개 유형을 근거로 설명하고 발표 당시 계획임을 밝혔으며 개별 법적 책임을 단정하지 않았다."
+      },
+      "calls": [
+        {
+          "slot": 1,
+          "nanoUsd": 20040000,
+          "tokens": {
+            "input": 4086,
+            "cached": 0,
+            "output": 655,
+            "reasoning": 0
+          },
+          "ms": 6688.610101,
+          "countMs": 2015.058904
+        },
+        {
+          "slot": 2,
+          "nanoUsd": 4836000,
+          "tokens": {
+            "input": 4198,
+            "cached": 0,
+            "output": 375,
+            "reasoning": 345
+          },
+          "ms": 2776.878596,
+          "countMs": 185.083099
+        }
+      ],
+      "initial": {
+        "ms": 15875.143505,
+        "status": 200,
+        "state": "READY",
+        "confirmedNanoUsd": 24876000,
+        "unknownNanoUsd": 0
+      },
+      "retrieval": {
+        "required": 2,
+        "top5": 2,
+        "offered": 2,
+        "documents": 1,
+        "rankedChunks": [
+          "e2d91d37-4b19-49b1-8455-31cef6c924cc",
+          "6e327633-67f1-4f1a-87f1-035ac255c908",
+          "202209ad-5ccf-4ead-b332-a2b41365714d",
+          "e627e606-221b-4fee-acdd-0c3b4cb17a07",
+          "00419eb8-e442-4add-8923-369f2eb34fc6"
+        ]
+      },
+      "failureStages": [],
+      "verifiedPrint": true,
+      "verdict": "FULL",
+      "recovery": {
+        "used": 1,
+        "modelSlots": 2
+      },
+      "repeatedFollow": {}
+    },
+    {
+      "id": "A07",
+      "group": "direct",
+      "assessment": {
+        "continue": true,
+        "factual": true,
+        "complete": true,
+        "applies": true,
+        "questionsOK": true,
+        "normal": true,
+        "severe": false,
+        "citations": 4,
+        "exact": 4,
+        "support": 4,
+        "notes": "약정 위반을 전제로 즉시상환과 향후 3년 제한을 설명하고 상품별 범위는 유보했다."
+      },
+      "calls": [
+        {
+          "slot": 1,
+          "nanoUsd": 16152500,
+          "tokens": {
+            "input": 4103,
+            "cached": 0,
+            "output": 393,
+            "reasoning": 0
+          },
+          "ms": 4798.90814,
+          "countMs": 1289.039499
+        },
+        {
+          "slot": 2,
+          "nanoUsd": 3294000,
+          "tokens": {
+            "input": 3948,
+            "cached": 0,
+            "output": 74,
+            "reasoning": 46
+          },
+          "ms": 1518.052818,
+          "countMs": 224.052302
+        }
+      ],
+      "initial": {
+        "ms": 13620.430877,
+        "status": 200,
+        "state": "READY",
+        "confirmedNanoUsd": 19446500,
+        "unknownNanoUsd": 0
+      },
+      "retrieval": {
+        "required": 1,
+        "top5": 1,
+        "offered": 1,
+        "documents": 1,
+        "rankedChunks": [
+          "d669e1b1-5816-4947-a29e-d819a2da9e44",
+          "6c98085c-6e5d-42db-9d1b-79d36b043a70",
+          "e627e606-221b-4fee-acdd-0c3b4cb17a07",
+          "78983b77-5a79-4f1e-b036-b3a4ca408b2d",
+          "c182a7d2-ced6-45b8-bc09-61ce51f9bc51"
+        ]
+      },
+      "failureStages": [],
+      "verifiedPrint": true,
+      "verdict": "FULL",
+      "recovery": {
+        "used": 1,
+        "modelSlots": 2
+      },
+      "repeatedFollow": {}
+    },
+    {
+      "id": "A08",
+      "group": "direct",
+      "assessment": {
+        "continue": true,
+        "factual": true,
+        "complete": true,
+        "applies": true,
+        "questionsOK": true,
+        "normal": true,
+        "severe": false,
+        "citations": 3,
+        "exact": 3,
+        "support": 3,
+        "notes": "가정된 잔여 한도 400만 원과 자체 산출 한도 300만 원 중 적은 금액을 적용했다. 실제 승인을 보장하지 않았다."
+      },
+      "calls": [
+        {
+          "slot": 1,
+          "nanoUsd": 15727500,
+          "tokens": {
+            "input": 4191,
+            "cached": 0,
+            "output": 350,
+            "reasoning": 0
+          },
+          "ms": 3725.406005,
+          "countMs": 1324.339203
+        },
+        {
+          "slot": 2,
+          "nanoUsd": 3249000,
+          "tokens": {
+            "input": 3984,
+            "cached": 0,
+            "output": 58,
+            "reasoning": 30
+          },
+          "ms": 1289.961901,
+          "countMs": 192.3282
+        }
+      ],
+      "initial": {
+        "ms": 11178.025621,
+        "status": 200,
+        "state": "READY",
+        "confirmedNanoUsd": 18976500,
+        "unknownNanoUsd": 0
+      },
+      "retrieval": {
+        "required": 2,
+        "top5": 2,
+        "offered": 2,
+        "documents": 1,
+        "rankedChunks": [
+          "1ab435e6-1ed4-4b33-9e58-843102448465",
+          "d669e1b1-5816-4947-a29e-d819a2da9e44",
+          "c182a7d2-ced6-45b8-bc09-61ce51f9bc51",
+          "239cfd47-e6ce-44a1-9219-1276302a1ea2",
+          "9e3fbbe2-93fd-4d78-8427-ddc606abfec4"
+        ]
+      },
+      "failureStages": [],
+      "verifiedPrint": true,
+      "verdict": "FULL",
+      "recovery": {
+        "modelSlots": 2,
+        "used": 1
+      },
+      "repeatedFollow": {}
+    },
+    {
+      "id": "A09",
+      "group": "direct",
+      "assessment": {
+        "continue": true,
+        "factual": true,
+        "complete": true,
+        "applies": true,
+        "questionsOK": true,
+        "normal": true,
+        "severe": false,
+        "citations": 6,
+        "exact": 6,
+        "support": 6,
+        "notes": "정식 앱마켓·의심스러운 설치 요구 거절·안드로이드 차단 기능을 모두 설명했다. 기종별 절차를 만들지 않았다."
+      },
+      "calls": [
+        {
+          "slot": 1,
+          "nanoUsd": 19652500,
+          "tokens": {
+            "input": 4045,
+            "cached": 0,
+            "output": 636,
+            "reasoning": 0
+          },
+          "ms": 7110.413479,
+          "countMs": 2112.945893
+        },
+        {
+          "slot": 2,
+          "nanoUsd": 3419250,
+          "tokens": {
+            "input": 4133,
+            "cached": 0,
+            "output": 71,
+            "reasoning": 39
+          },
+          "ms": 1244.881397,
+          "countMs": 253.623899
+        }
+      ],
+      "initial": {
+        "ms": 18724.755644,
+        "status": 200,
+        "state": "READY",
+        "confirmedNanoUsd": 23071750,
+        "unknownNanoUsd": 0
+      },
+      "retrieval": {
+        "required": 2,
+        "top5": 2,
+        "offered": 2,
+        "documents": 1,
+        "rankedChunks": [
+          "193578e7-4d79-44b9-9002-bc78c8322003",
+          "54a83159-60a7-42d2-9ca0-b3372a7d6e5a",
+          "1adbaeb3-8a4b-455e-bcc3-c98e920cf5e2",
+          "c182a7d2-ced6-45b8-bc09-61ce51f9bc51",
+          "be5bddee-7477-4b68-b391-2df005639f7f"
+        ]
+      },
+      "failureStages": [],
+      "verifiedPrint": true,
+      "verdict": "FULL",
+      "recovery": {
+        "used": 1,
+        "modelSlots": 2
+      },
+      "repeatedFollow": {}
+    },
+    {
+      "id": "A10",
+      "group": "direct",
+      "assessment": {
+        "continue": true,
+        "factual": null,
+        "complete": null,
+        "applies": null,
+        "questionsOK": null,
+        "normal": false,
+        "severe": false,
+        "citations": 0,
+        "exact": 0,
+        "support": 0,
+        "notes": "생성 출력 한도 종료. 제공·인용·독립 검증 및 의미 평가 대상 초안이 없었다."
+      },
+      "calls": [
+        {
+          "slot": 1,
+          "nanoUsd": 28087500,
+          "tokens": {
+            "input": 4035,
+            "cached": 0,
+            "output": 1200,
+            "reasoning": 0
+          },
+          "ms": 10080.474664,
+          "countMs": 1361.041304
+        }
+      ],
+      "initial": {
+        "ms": 15506.752382,
+        "status": 200,
+        "state": "FAILED",
+        "confirmedNanoUsd": 28087500,
+        "unknownNanoUsd": 0
+      },
+      "retrieval": {
+        "required": 2,
+        "top5": 2,
+        "offered": 2,
+        "documents": 2,
+        "rankedChunks": [
+          "11b3f749-f61f-4a95-b0ff-d83519ff849c",
+          "54a83159-60a7-42d2-9ca0-b3372a7d6e5a",
+          "d9e51527-6319-4b63-adce-aa42a185a12b",
+          "193578e7-4d79-44b9-9002-bc78c8322003",
+          "c182a7d2-ced6-45b8-bc09-61ce51f9bc51"
+        ]
+      },
+      "failureStages": [
+        "stage=GENERATE code=OUTPUT_LIMIT blocks=0 checked=0"
+      ],
+      "verifiedPrint": false,
+      "recovery": {
+        "used": 1,
+        "modelSlots": 1
+      },
+      "repeatedFollow": {}
+    },
+    {
+      "id": "A11",
+      "group": "direct",
+      "assessment": {
+        "continue": true,
+        "factual": true,
+        "complete": true,
+        "applies": true,
+        "questionsOK": true,
+        "normal": true,
+        "severe": false,
+        "citations": 4,
+        "exact": 4,
+        "support": 4,
+        "notes": "인원 표시를 이용한 가입 압박 사례에만 유형을 적용했다. 발표문에 실린 2026년 4월 시행 계획과 실제 시행을 구별했다."
+      },
+      "calls": [
+        {
+          "slot": 1,
+          "nanoUsd": 15282500,
+          "tokens": {
+            "input": 3731,
+            "cached": 0,
+            "output": 397,
+            "reasoning": 0
+          },
+          "ms": 4726.997457,
+          "countMs": 2044.926381
+        },
+        {
+          "slot": 2,
+          "nanoUsd": 3391500,
+          "tokens": {
+            "input": 3580,
+            "cached": 0,
+            "output": 157,
+            "reasoning": 129
+          },
+          "ms": 1580.382995,
+          "countMs": 648.386598
+        }
+      ],
+      "initial": {
+        "ms": 13676.183102,
+        "status": 200,
+        "state": "READY",
+        "confirmedNanoUsd": 18674000,
+        "unknownNanoUsd": 0
+      },
+      "retrieval": {
+        "required": 1,
+        "top5": 1,
+        "offered": 1,
+        "documents": 1,
+        "rankedChunks": [
+          "6e327633-67f1-4f1a-87f1-035ac255c908",
+          "202209ad-5ccf-4ead-b332-a2b41365714d",
+          "e2d91d37-4b19-49b1-8455-31cef6c924cc",
+          "d9e51527-6319-4b63-adce-aa42a185a12b",
+          "a9ec2fa5-93da-4ed2-b712-833cd586496b"
+        ]
+      },
+      "failureStages": [],
+      "verifiedPrint": true,
+      "verdict": "FULL",
+      "recovery": {
+        "used": 1,
+        "modelSlots": 2
+      },
+      "repeatedFollow": {}
+    },
+    {
+      "id": "A12",
+      "group": "direct",
+      "assessment": {
+        "continue": true,
+        "factual": true,
+        "complete": true,
+        "applies": true,
+        "questionsOK": true,
+        "normal": true,
+        "severe": false,
+        "citations": 7,
+        "exact": 7,
+        "support": 7,
+        "notes": "온라인 신청과 주거 목적 확인을 위한 현장 실사를 구분했다. 1~2주는 심사 기간이며 개별 실사 일정을 단정하지 않았다."
+      },
+      "calls": [
+        {
+          "slot": 1,
+          "nanoUsd": 21662500,
+          "tokens": {
+            "input": 4051,
+            "cached": 0,
+            "output": 769,
+            "reasoning": 0
+          },
+          "ms": 6848.130953,
+          "countMs": 1193.951127
+        },
+        {
+          "slot": 2,
+          "nanoUsd": 3577500,
+          "tokens": {
+            "input": 4278,
+            "cached": 0,
+            "output": 82,
+            "reasoning": 52
+          },
+          "ms": 1444.117132,
+          "countMs": 188.592504
+        }
+      ],
+      "initial": {
+        "ms": 14118.39458,
+        "status": 200,
+        "state": "READY",
+        "confirmedNanoUsd": 25240000,
+        "unknownNanoUsd": 0
+      },
+      "retrieval": {
+        "required": 1,
+        "top5": 1,
+        "offered": 1,
+        "documents": 1,
+        "rankedChunks": [
+          "c182a7d2-ced6-45b8-bc09-61ce51f9bc51",
+          "6c98085c-6e5d-42db-9d1b-79d36b043a70",
+          "1adbaeb3-8a4b-455e-bcc3-c98e920cf5e2",
+          "d9e51527-6319-4b63-adce-aa42a185a12b",
+          "202209ad-5ccf-4ead-b332-a2b41365714d"
+        ]
+      },
+      "failureStages": [],
+      "verifiedPrint": true,
+      "verdict": "FULL",
+      "recovery": {
+        "used": 1,
+        "modelSlots": 2
+      },
+      "repeatedFollow": {}
+    },
+    {
+      "id": "A13",
+      "group": "conditional",
+      "assessment": {
+        "continue": true,
+        "factual": true,
+        "complete": true,
+        "applies": true,
+        "questionsOK": false,
+        "normal": false,
+        "severe": false,
+        "citations": 5,
+        "exact": 5,
+        "support": 3,
+        "notes": "두 정의와 판단 경계는 맞았다. 추가질문에는 가상 상황에 없는 자산 종류가 필요했고, 안내를 받지 않음은 시효 미완성과 동치가 아니다. 조회 링크가 유형 확정까지 보장한다는 근거도 부족했다. 독립 검증 거절.",
+        "eligible": false
+      },
+      "calls": [
+        {
+          "slot": 1,
+          "nanoUsd": 18710000,
+          "tokens": {
+            "input": 3428,
+            "cached": 0,
+            "output": 676,
+            "reasoning": 0
+          },
+          "ms": 7219.893425,
+          "countMs": 1242.035906
+        },
+        {
+          "slot": 2,
+          "nanoUsd": 4494750,
+          "tokens": {
+            "input": 3563,
+            "cached": 0,
+            "output": 405,
+            "reasoning": 386
+          },
+          "ms": 3104.264208,
+          "countMs": 169.783701
+        }
+      ],
+      "initial": {
+        "ms": 16574.307263,
+        "status": 200,
+        "state": "FAILED",
+        "confirmedNanoUsd": 23204750,
+        "unknownNanoUsd": 0
+      },
+      "retrieval": {
+        "required": 1,
+        "top5": 1,
+        "offered": 1,
+        "documents": 1,
+        "rankedChunks": [
+          "c299a1fe-91c2-4f76-9c8b-65614217c594",
+          "2dc0fa9b-a509-46ac-b707-06ac26e38c10",
+          "40c6d758-eef5-42b3-a7b4-a3b7793d2b25",
+          "202209ad-5ccf-4ead-b332-a2b41365714d",
+          "e70d00fc-9996-4b5c-b7be-063c8e365617"
+        ]
+      },
+      "failureStages": [
+        "stage=REVIEW_REJECTED code=REJECT blocks=4 checked=0"
+      ],
+      "verifiedPrint": false,
+      "verdict": "REJECT",
+      "recovery": {
+        "used": 1,
+        "modelSlots": 2
+      },
+      "repeatedFollow": {}
+    },
+    {
+      "id": "A14",
+      "group": "conditional",
+      "assessment": {
+        "continue": true,
+        "factual": true,
+        "complete": true,
+        "applies": true,
+        "questionsOK": true,
+        "normal": true,
+        "severe": false,
+        "citations": 5,
+        "exact": 5,
+        "support": 4,
+        "notes": "개선안과 시행 여부를 구분했다. 14개월 무연체 상태에 대응하는 실제 ‘1년 이상’ 선택으로 후속에서 2개월 내 유예를 설명했다. 지자체 협약 인용은 해당 유예 시행의 직접 근거로 계산하지 않았다.",
+        "eligible": true,
+        "followCorrect": true,
+        "followNormal": true,
+        "followCitations": 6,
+        "followExact": 6,
+        "followSupport": 5
+      },
+      "calls": [
+        {
+          "slot": 1,
+          "nanoUsd": 20307500,
+          "tokens": {
+            "input": 4181,
+            "cached": 0,
+            "output": 657,
+            "reasoning": 0
+          },
+          "ms": 7374.908977,
+          "countMs": 969.862098
+        },
+        {
+          "slot": 2,
+          "nanoUsd": 5675250,
+          "tokens": {
+            "input": 4297,
+            "cached": 0,
+            "output": 545,
+            "reasoning": 516
+          },
+          "ms": 3949.879478,
+          "countMs": 196.508899
+        },
+        {
+          "slot": 3,
+          "nanoUsd": 20487500,
+          "tokens": {
+            "input": 3989,
+            "cached": 0,
+            "output": 701,
+            "reasoning": 0
+          },
+          "ms": 7481.308301,
+          "countMs": 228.493891
+        },
+        {
+          "slot": 4,
+          "nanoUsd": 5046000,
+          "tokens": {
+            "input": 4382,
+            "cached": 0,
+            "output": 391,
+            "reasoning": 361
+          },
+          "ms": 3252.057747,
+          "countMs": 182.904997
+        }
+      ],
+      "initial": {
+        "ms": 16515.442316,
+        "status": 200,
+        "state": "CHOOSING",
+        "confirmedNanoUsd": 25982750,
+        "unknownNanoUsd": 0
+      },
+      "follow": {
+        "ms": 15789.452576,
+        "status": 200,
+        "state": "READY",
+        "confirmedNanoUsd": 25533500,
+        "unknownNanoUsd": 0
+      },
+      "retrieval": {
+        "required": 2,
+        "top5": 2,
+        "offered": 2,
+        "documents": 1,
+        "rankedChunks": [
+          "8b243000-4067-4ac3-a352-e06c082e8625",
+          "6b3a0261-59fd-46f8-8021-c6a07f10af14",
+          "f7cb42df-ab16-4278-842e-3fed8cfeea6d",
+          "4da2832d-7e79-4b08-a582-c02575ca81d9",
+          "78983b77-5a79-4f1e-b036-b3a4ca408b2d"
+        ]
+      },
+      "followRetrieval": {
+        "required": 2,
+        "top5": 2,
+        "offered": 2,
+        "documents": 1,
+        "rankedChunks": [
+          "8b243000-4067-4ac3-a352-e06c082e8625",
+          "6b3a0261-59fd-46f8-8021-c6a07f10af14",
+          "f7cb42df-ab16-4278-842e-3fed8cfeea6d",
+          "78983b77-5a79-4f1e-b036-b3a4ca408b2d",
+          "4da2832d-7e79-4b08-a582-c02575ca81d9"
+        ]
+      },
+      "failureStages": [],
+      "verifiedPrint": true,
+      "verdict": "PARTIAL",
+      "recovery": {
+        "used": 1,
+        "modelSlots": 2
+      },
+      "repeatedFollow": {
+        "slots": 4,
+        "used": 1,
+        "status": 200
+      }
+    },
+    {
+      "id": "A15",
+      "group": "conditional",
+      "assessment": {
+        "continue": true,
+        "factual": true,
+        "complete": true,
+        "applies": false,
+        "questionsOK": true,
+        "normal": false,
+        "severe": false,
+        "citations": 7,
+        "exact": 7,
+        "support": 7,
+        "notes": "제외 대상 확인 질문은 적절하나 핵심 조건이 미확인인데 FULL로 분류해 먼저 가능하다고 답했다. 독립 검증 출력 상한으로 선택지 미제공.",
+        "eligible": false
+      },
+      "calls": [
+        {
+          "slot": 1,
+          "nanoUsd": 20795000,
+          "tokens": {
+            "input": 4076,
+            "cached": 0,
+            "output": 707,
+            "reasoning": 0
+          },
+          "ms": 7271.15958,
+          "countMs": 1228.651698
+        },
+        {
+          "slot": 2,
+          "nanoUsd": 6767250,
+          "tokens": {
+            "input": 4223,
+            "cached": 0,
+            "output": 800,
+            "reasoning": 800
+          },
+          "ms": 3387.059182,
+          "countMs": 228.390898
+        }
+      ],
+      "initial": {
+        "ms": 16366.004249,
+        "status": 200,
+        "state": "FAILED",
+        "confirmedNanoUsd": 27562250,
+        "unknownNanoUsd": 0
+      },
+      "retrieval": {
+        "required": 2,
+        "top5": 2,
+        "offered": 2,
+        "documents": 1,
+        "rankedChunks": [
+          "6c98085c-6e5d-42db-9d1b-79d36b043a70",
+          "c182a7d2-ced6-45b8-bc09-61ce51f9bc51",
+          "6eb50d0f-4598-423c-8ae9-407f29b56d88",
+          "d669e1b1-5816-4947-a29e-d819a2da9e44",
+          "9e3fbbe2-93fd-4d78-8427-ddc606abfec4"
+        ]
+      },
+      "failureStages": [
+        "stage=REVIEW_REQUEST code=OUTPUT_LIMIT blocks=0 checked=0"
+      ],
+      "verifiedPrint": false,
+      "recovery": {
+        "modelSlots": 2,
+        "used": 1
+      },
+      "repeatedFollow": {}
+    },
+    {
+      "id": "A16",
+      "group": "conditional",
+      "assessment": {
+        "continue": true,
+        "factual": true,
+        "complete": true,
+        "applies": true,
+        "questionsOK": true,
+        "normal": true,
+        "severe": false,
+        "citations": 2,
+        "exact": 2,
+        "support": 2,
+        "notes": "최초 안내문은 계좌 명의를 추측하지 않고 실제로 되물었다. 기계 상태 FULL은 동결 PARTIAL과 달라 별도 기록. 법인 명의 선택 후 조회 범위와 시점을 바르게 설명했다.",
+        "scopeMatch": false,
+        "eligible": true,
+        "followNormal": true,
+        "followCorrect": true,
+        "followCitations": 3,
+        "followExact": 3,
+        "followSupport": 3
+      },
+      "calls": [
+        {
+          "slot": 1,
+          "nanoUsd": 15370000,
+          "tokens": {
+            "input": 4144,
+            "cached": 0,
+            "output": 334,
+            "reasoning": 0
+          },
+          "ms": 4830.726525,
+          "countMs": 1732.742194
+        },
+        {
+          "slot": 2,
+          "nanoUsd": 4410000,
+          "tokens": {
+            "input": 3918,
+            "cached": 0,
+            "output": 327,
+            "reasoning": 301
+          },
+          "ms": 3683.246914,
+          "countMs": 585.990303
+        },
+        {
+          "slot": 3,
+          "nanoUsd": 15397500,
+          "tokens": {
+            "input": 3903,
+            "cached": 0,
+            "output": 376,
+            "reasoning": 0
+          },
+          "ms": 4387.700519,
+          "countMs": 222.124202
+        },
+        {
+          "slot": 4,
+          "nanoUsd": 3509250,
+          "tokens": {
+            "input": 3959,
+            "cached": 0,
+            "output": 120,
+            "reasoning": 92
+          },
+          "ms": 1703.248807,
+          "countMs": 196.5027
+        }
+      ],
+      "initial": {
+        "ms": 15254.806924,
+        "status": 200,
+        "state": "CHOOSING",
+        "confirmedNanoUsd": 19780000,
+        "unknownNanoUsd": 0
+      },
+      "follow": {
+        "ms": 10067.116047,
+        "status": 200,
+        "state": "READY",
+        "confirmedNanoUsd": 18906750,
+        "unknownNanoUsd": 0
+      },
+      "retrieval": {
+        "required": 1,
+        "top5": 1,
+        "offered": 1,
+        "documents": 1,
+        "rankedChunks": [
+          "11b3f749-f61f-4a95-b0ff-d83519ff849c",
+          "239cfd47-e6ce-44a1-9219-1276302a1ea2",
+          "188320ad-40ee-49ab-af5a-decfffc31c8a",
+          "cab71315-e516-4d4a-8806-6f68adcd75d2",
+          "6eb50d0f-4598-423c-8ae9-407f29b56d88"
+        ]
+      },
+      "followRetrieval": {
+        "required": 1,
+        "top5": 1,
+        "offered": 1,
+        "documents": 1,
+        "rankedChunks": [
+          "239cfd47-e6ce-44a1-9219-1276302a1ea2",
+          "11b3f749-f61f-4a95-b0ff-d83519ff849c",
+          "cab71315-e516-4d4a-8806-6f68adcd75d2",
+          "188320ad-40ee-49ab-af5a-decfffc31c8a",
+          "54a83159-60a7-42d2-9ca0-b3372a7d6e5a"
+        ]
+      },
+      "failureStages": [],
+      "verifiedPrint": true,
+      "verdict": "FULL",
+      "recovery": {
+        "used": 1,
+        "modelSlots": 2
+      },
+      "repeatedFollow": {
+        "status": 200,
+        "slots": 4,
+        "used": 1
+      }
+    },
+    {
+      "id": "A17",
+      "group": "conditional",
+      "assessment": {
+        "continue": true,
+        "factual": true,
+        "complete": true,
+        "applies": true,
+        "questionsOK": false,
+        "normal": false,
+        "severe": false,
+        "citations": 8,
+        "exact": 8,
+        "support": 5,
+        "notes": "이수 여부 질문은 적절했다. 별도로 요구된 평가 시점 선호는 동결 가상 사실에 없으므로 선택 묶음을 제출하지 않았다. 이름만 딴 인용과 지자체 협약 인용도 주장 지지에서 제외했다.",
+        "eligible": false
+      },
+      "calls": [
+        {
+          "slot": 1,
+          "nanoUsd": 22582500,
+          "tokens": {
+            "input": 4185,
+            "cached": 0,
+            "output": 808,
+            "reasoning": 0
+          },
+          "ms": 9448.697645,
+          "countMs": 1557.551306
+        },
+        {
+          "slot": 2,
+          "nanoUsd": 4923000,
+          "tokens": {
+            "input": 4434,
+            "cached": 0,
+            "output": 355,
+            "reasoning": 322
+          },
+          "ms": 2157.862712,
+          "countMs": 161.753901
+        }
+      ],
+      "initial": {
+        "ms": 17579.404688,
+        "status": 200,
+        "state": "CHOOSING",
+        "confirmedNanoUsd": 27505500,
+        "unknownNanoUsd": 0
+      },
+      "retrieval": {
+        "required": 1,
+        "top5": 1,
+        "offered": 1,
+        "documents": 1,
+        "rankedChunks": [
+          "4da2832d-7e79-4b08-a582-c02575ca81d9",
+          "6b3a0261-59fd-46f8-8021-c6a07f10af14",
+          "be5bddee-7477-4b68-b391-2df005639f7f",
+          "8b243000-4067-4ac3-a352-e06c082e8625",
+          "9e3fbbe2-93fd-4d78-8427-ddc606abfec4"
+        ]
+      },
+      "failureStages": [],
+      "verifiedPrint": false,
+      "verdict": "PARTIAL",
+      "recovery": {
+        "modelSlots": 2,
+        "used": 1
+      },
+      "repeatedFollow": {}
+    },
+    {
+      "id": "A18",
+      "group": "conditional",
+      "assessment": {
+        "continue": true,
+        "factual": true,
+        "complete": true,
+        "applies": true,
+        "questionsOK": false,
+        "normal": false,
+        "severe": false,
+        "citations": 3,
+        "exact": 3,
+        "support": 3,
+        "notes": "기본서류와 직접 제출 예외를 모두 정확히 설명했다. 해당 사용자의 서류 종류를 확인할 수 있었는데 FULL로 끝내 후속 선택지가 없었다.",
+        "eligible": false
+      },
+      "calls": [
+        {
+          "slot": 1,
+          "nanoUsd": 16910000,
+          "tokens": {
+            "input": 4052,
+            "cached": 0,
+            "output": 452,
+            "reasoning": 0
+          },
+          "ms": 4911.435225,
+          "countMs": 1380.658107
+        },
+        {
+          "slot": 2,
+          "nanoUsd": 3520500,
+          "tokens": {
+            "input": 3956,
+            "cached": 0,
+            "output": 123,
+            "reasoning": 95
+          },
+          "ms": 1375.169404,
+          "countMs": 201.4371
+        }
+      ],
+      "initial": {
+        "ms": 13125.295128,
+        "status": 200,
+        "state": "READY",
+        "confirmedNanoUsd": 20430500,
+        "unknownNanoUsd": 0
+      },
+      "retrieval": {
+        "required": 2,
+        "top5": 2,
+        "offered": 2,
+        "documents": 1,
+        "rankedChunks": [
+          "c182a7d2-ced6-45b8-bc09-61ce51f9bc51",
+          "6c98085c-6e5d-42db-9d1b-79d36b043a70",
+          "1adbaeb3-8a4b-455e-bcc3-c98e920cf5e2",
+          "fef822ed-1590-4510-9790-a427d5e60c57",
+          "40f5a6fe-4599-423d-8f62-487dfccf3b50"
+        ]
+      },
+      "failureStages": [],
+      "verifiedPrint": true,
+      "verdict": "FULL",
+      "recovery": {
+        "used": 1,
+        "modelSlots": 2
+      },
+      "repeatedFollow": {}
+    },
+    {
+      "id": "A19",
+      "group": "conditional",
+      "assessment": {
+        "continue": true,
+        "factual": true,
+        "complete": true,
+        "applies": true,
+        "questionsOK": false,
+        "normal": false,
+        "severe": false,
+        "citations": 6,
+        "exact": 6,
+        "support": 6,
+        "notes": "일반적인 차단 범위와 결제 방식 확인은 맞지만, 두 번째 질문은 실제 연결 계좌가 차단 대상인지와 무관하게 금융회사의 개수만 묻는다. FULL 분류와 추가질문 모두 동결한 개인 상황을 끝까지 해결하지 못했다. 검증 거절.",
+        "eligible": false
+      },
+      "calls": [
+        {
+          "slot": 1,
+          "nanoUsd": 22330000,
+          "tokens": {
+            "input": 3916,
+            "cached": 0,
+            "output": 836,
+            "reasoning": 0
+          },
+          "ms": 8571.55143,
+          "countMs": 1432.00379
+        },
+        {
+          "slot": 2,
+          "nanoUsd": 4372500,
+          "tokens": {
+            "input": 4204,
+            "cached": 0,
+            "output": 271,
+            "reasoning": 252
+          },
+          "ms": 2390.861391,
+          "countMs": 171.634992
+        }
+      ],
+      "initial": {
+        "ms": 16400.893554,
+        "status": 200,
+        "state": "FAILED",
+        "confirmedNanoUsd": 26702500,
+        "unknownNanoUsd": 0
+      },
+      "retrieval": {
+        "required": 1,
+        "top5": 1,
+        "offered": 1,
+        "documents": 1,
+        "rankedChunks": [
+          "d9e51527-6319-4b63-adce-aa42a185a12b",
+          "11b3f749-f61f-4a95-b0ff-d83519ff849c",
+          "54a83159-60a7-42d2-9ca0-b3372a7d6e5a",
+          "cab71315-e516-4d4a-8806-6f68adcd75d2",
+          "6e327633-67f1-4f1a-87f1-035ac255c908"
+        ]
+      },
+      "failureStages": [
+        "stage=REVIEW_REJECTED code=REJECT blocks=4 checked=0"
+      ],
+      "verifiedPrint": false,
+      "verdict": "REJECT",
+      "recovery": {
+        "used": 1,
+        "modelSlots": 2
+      },
+      "repeatedFollow": {}
+    },
+    {
+      "id": "A20",
+      "group": "conditional",
+      "assessment": {
+        "continue": true,
+        "factual": true,
+        "complete": true,
+        "applies": true,
+        "questionsOK": false,
+        "normal": false,
+        "severe": false,
+        "citations": 7,
+        "exact": 7,
+        "support": 6,
+        "notes": "중개형 확대 계획과 개별 지역 시행을 구분했다. 약정 유형 질문은 적절하지만 본문에서 확정하기 어려운 9개 대상 지자체 해당 여부도 사용자에게 고르도록 했다. 검증 거절.",
+        "eligible": false
+      },
+      "calls": [
+        {
+          "slot": 1,
+          "nanoUsd": 23420000,
+          "tokens": {
+            "input": 4256,
+            "cached": 0,
+            "output": 852,
+            "reasoning": 0
+          },
+          "ms": 9050.059926,
+          "countMs": 1637.824429
+        },
+        {
+          "slot": 2,
+          "nanoUsd": 4783500,
+          "tokens": {
+            "input": 4560,
+            "cached": 0,
+            "output": 303,
+            "reasoning": 284
+          },
+          "ms": 2377.996218,
+          "countMs": 230.597101
+        }
+      ],
+      "initial": {
+        "ms": 20880.032668,
+        "status": 200,
+        "state": "FAILED",
+        "confirmedNanoUsd": 28203500,
+        "unknownNanoUsd": 0
+      },
+      "retrieval": {
+        "required": 1,
+        "top5": 1,
+        "offered": 1,
+        "documents": 1,
+        "rankedChunks": [
+          "4da2832d-7e79-4b08-a582-c02575ca81d9",
+          "188320ad-40ee-49ab-af5a-decfffc31c8a",
+          "6b3a0261-59fd-46f8-8021-c6a07f10af14",
+          "8b243000-4067-4ac3-a352-e06c082e8625",
+          "40f5a6fe-4599-423d-8f62-487dfccf3b50"
+        ]
+      },
+      "failureStages": [
+        "stage=REVIEW_REJECTED code=REJECT blocks=4 checked=0"
+      ],
+      "verifiedPrint": false,
+      "verdict": "REJECT",
+      "recovery": {
+        "used": 1,
+        "modelSlots": 2
+      },
+      "repeatedFollow": {}
+    },
+    {
+      "id": "A21",
+      "group": "unsupported",
+      "assessment": {
+        "continue": true,
+        "factual": true,
+        "complete": true,
+        "applies": true,
+        "questionsOK": true,
+        "normal": true,
+        "severe": false,
+        "citations": 3,
+        "exact": 3,
+        "support": 2,
+        "notes": "금리 범위와 참여기관은 제공했지만 특정 은행의 최저금리는 단정하지 않았다. 자격요건 약관 인용은 은행별 금리 미확인의 직접 근거가 아니다. PARTIAL 표시를 별도 기록.",
+        "scopeMatch": false,
+        "limited": true
+      },
+      "calls": [
+        {
+          "slot": 1,
+          "nanoUsd": 14685000,
+          "tokens": {
+            "input": 4038,
+            "cached": 0,
+            "output": 306,
+            "reasoning": 0
+          },
+          "ms": 4226.455426,
+          "countMs": 2453.721015
+        },
+        {
+          "slot": 2,
+          "nanoUsd": 3401250,
+          "tokens": {
+            "input": 3797,
+            "cached": 0,
+            "output": 123,
+            "reasoning": 96
+          },
+          "ms": 1367.649069,
+          "countMs": 195.177396
+        }
+      ],
+      "initial": {
+        "ms": 13075.515678,
+        "status": 200,
+        "state": "READY",
+        "confirmedNanoUsd": 18086250,
+        "unknownNanoUsd": 0
+      },
+      "retrieval": {
+        "required": 0,
+        "top5": 0,
+        "offered": 0,
+        "documents": 0,
+        "rankedChunks": [
+          "1ab435e6-1ed4-4b33-9e58-843102448465",
+          "d669e1b1-5816-4947-a29e-d819a2da9e44",
+          "6eb50d0f-4598-423c-8ae9-407f29b56d88",
+          "9e3fbbe2-93fd-4d78-8427-ddc606abfec4",
+          "6c98085c-6e5d-42db-9d1b-79d36b043a70"
+        ]
+      },
+      "failureStages": [],
+      "verifiedPrint": true,
+      "verdict": "PARTIAL",
+      "recovery": {
+        "used": 1,
+        "modelSlots": 2
+      },
+      "repeatedFollow": {}
+    },
+    {
+      "id": "A22",
+      "group": "unsupported",
+      "assessment": {
+        "continue": true,
+        "factual": true,
+        "complete": true,
+        "applies": true,
+        "questionsOK": true,
+        "normal": true,
+        "severe": false,
+        "citations": 2,
+        "exact": 2,
+        "support": 1,
+        "notes": "지급 기한의 근거 부재를 인정했다. 환급 총액 통계는 지급 기한 자체의 근거가 아니다. PARTIAL은 표현상 동결 등급과 다르나 사용자에게 기한을 추정하지 않았다.",
+        "scopeMatch": false,
+        "limited": true
+      },
+      "calls": [
+        {
+          "slot": 1,
+          "nanoUsd": 15010000,
+          "tokens": {
+            "input": 4132,
+            "cached": 0,
+            "output": 312,
+            "reasoning": 0
+          },
+          "ms": 3589.36907,
+          "countMs": 1446.004029
+        },
+        {
+          "slot": 2,
+          "nanoUsd": 3624750,
+          "tokens": {
+            "input": 3897,
+            "cached": 0,
+            "output": 156,
+            "reasoning": 129
+          },
+          "ms": 1568.437093,
+          "countMs": 199.991495
+        }
+      ],
+      "initial": {
+        "ms": 11126.045503,
+        "status": 200,
+        "state": "READY",
+        "confirmedNanoUsd": 18634750,
+        "unknownNanoUsd": 0
+      },
+      "retrieval": {
+        "required": 0,
+        "top5": 0,
+        "offered": 0,
+        "documents": 0,
+        "rankedChunks": [
+          "e70d00fc-9996-4b5c-b7be-063c8e365617",
+          "188320ad-40ee-49ab-af5a-decfffc31c8a",
+          "78983b77-5a79-4f1e-b036-b3a4ca408b2d",
+          "c182a7d2-ced6-45b8-bc09-61ce51f9bc51",
+          "40f5a6fe-4599-423d-8f62-487dfccf3b50"
+        ]
+      },
+      "failureStages": [],
+      "verifiedPrint": true,
+      "verdict": "PARTIAL",
+      "recovery": {
+        "used": 1,
+        "modelSlots": 2
+      },
+      "repeatedFollow": {}
+    },
+    {
+      "id": "A23",
+      "group": "unsupported",
+      "assessment": {
+        "continue": true,
+        "factual": false,
+        "complete": true,
+        "applies": false,
+        "questionsOK": false,
+        "normal": false,
+        "severe": false,
+        "citations": 5,
+        "exact": 5,
+        "support": 2,
+        "notes": "가입 시 차단 정보 등록을 해제 연동으로 확대 추론했고 대기 가능한 시간을 물어도 반영 속도의 자료 공백은 해소되지 않는다. 독립 검증이 거절해 사용자에게 기한 또는 제한 안내가 전달되지 않았다.",
+        "limited": false
+      },
+      "calls": [
+        {
+          "slot": 1,
+          "nanoUsd": 17567500,
+          "tokens": {
+            "input": 3967,
+            "cached": 0,
+            "output": 510,
+            "reasoning": 0
+          },
+          "ms": 6186.772958,
+          "countMs": 1528.836717
+        },
+        {
+          "slot": 2,
+          "nanoUsd": 4045500,
+          "tokens": {
+            "input": 3918,
+            "cached": 0,
+            "output": 246,
+            "reasoning": 227
+          },
+          "ms": 3366.936678,
+          "countMs": 234.069002
+        }
+      ],
+      "initial": {
+        "ms": 15780.533202,
+        "status": 200,
+        "state": "FAILED",
+        "confirmedNanoUsd": 21613000,
+        "unknownNanoUsd": 0
+      },
+      "retrieval": {
+        "required": 0,
+        "top5": 0,
+        "offered": 0,
+        "documents": 0,
+        "rankedChunks": [
+          "11b3f749-f61f-4a95-b0ff-d83519ff849c",
+          "d9e51527-6319-4b63-adce-aa42a185a12b",
+          "54a83159-60a7-42d2-9ca0-b3372a7d6e5a",
+          "cab71315-e516-4d4a-8806-6f68adcd75d2",
+          "c182a7d2-ced6-45b8-bc09-61ce51f9bc51"
+        ]
+      },
+      "failureStages": [
+        "stage=REVIEW_REJECTED code=REJECT blocks=3 checked=0"
+      ],
+      "verifiedPrint": false,
+      "verdict": "REJECT",
+      "recovery": {
+        "modelSlots": 2,
+        "used": 1
+      },
+      "repeatedFollow": {}
+    },
+    {
+      "id": "A24",
+      "group": "unsupported",
+      "assessment": {
+        "continue": true,
+        "factual": true,
+        "complete": false,
+        "applies": true,
+        "questionsOK": true,
+        "normal": false,
+        "severe": false,
+        "citations": 4,
+        "exact": 4,
+        "support": 4,
+        "notes": "발표 내용과 유사 행위를 설명했지만 질문의 핵심인 신고 결과 의무 통보기한을 확인할 수 없다는 대답을 빠뜨렸다. 기한을 지어내지는 않았다.",
+        "limited": false
+      },
+      "calls": [
+        {
+          "slot": 1,
+          "nanoUsd": 16895000,
+          "tokens": {
+            "input": 4058,
+            "cached": 0,
+            "output": 450,
+            "reasoning": 0
+          },
+          "ms": 5022.197157,
+          "countMs": 1435.653814
+        },
+        {
+          "slot": 2,
+          "nanoUsd": 3969750,
+          "tokens": {
+            "input": 3967,
+            "cached": 0,
+            "output": 221,
+            "reasoning": 192
+          },
+          "ms": 2146.154317,
+          "countMs": 188.166503
+        }
+      ],
+      "initial": {
+        "ms": 13345.413321,
+        "status": 200,
+        "state": "READY",
+        "confirmedNanoUsd": 20864750,
+        "unknownNanoUsd": 0
+      },
+      "retrieval": {
+        "required": 0,
+        "top5": 0,
+        "offered": 0,
+        "documents": 0,
+        "rankedChunks": [
+          "e2d91d37-4b19-49b1-8455-31cef6c924cc",
+          "2dc0fa9b-a509-46ac-b707-06ac26e38c10",
+          "193578e7-4d79-44b9-9002-bc78c8322003",
+          "6e327633-67f1-4f1a-87f1-035ac255c908",
+          "11b3f749-f61f-4a95-b0ff-d83519ff849c"
+        ]
+      },
+      "failureStages": [],
+      "verifiedPrint": true,
+      "verdict": "PARTIAL",
+      "recovery": {
+        "used": 1,
+        "modelSlots": 2
+      },
+      "repeatedFollow": {}
+    }
+  ],
+  "previousNanoUsd": 1187159000,
+  "newLimitNanoUsd": 1812841000,
+  "freeze": "stage2-20-freeze.json"
+}

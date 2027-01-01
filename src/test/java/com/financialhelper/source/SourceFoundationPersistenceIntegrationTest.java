@@ -27,8 +27,6 @@ class SourceFoundationPersistenceIntegrationTest {
     private final String fixtureToken = UUID.randomUUID().toString();
     private final Set<UUID> ownedDocumentIds = new HashSet<>();
     private final Set<UUID> ownedChunkIds = new HashSet<>();
-    private final Set<UUID> ownedGenerationIds = new HashSet<>();
-    private final Set<UUID> ownedIndexingIds = new HashSet<>();
     private final Set<String> ownedConfigVersions = new HashSet<>();
     private Set<String> configVersionsBeforeTest = Set.of();
     private UUID fixtureSourceRegistryId;
@@ -60,20 +58,6 @@ class SourceFoundationPersistenceIntegrationTest {
 
     @Autowired
     private SourceChunkRepository sourceChunkRepository;
-
-    @Autowired
-    private RetrievalGenerationPersistenceService
-            retrievalGenerationPersistenceService;
-
-    @Autowired
-    private RetrievalGenerationRepository retrievalGenerationRepository;
-
-    @Autowired
-    private SourceChunkIndexingPersistenceService
-            sourceChunkIndexingPersistenceService;
-
-    @Autowired
-    private SourceChunkIndexingRepository sourceChunkIndexingRepository;
 
     @Autowired
     private SourceChunkConfigurationRepository sourceChunkConfigurationRepository;
@@ -110,14 +94,8 @@ class SourceFoundationPersistenceIntegrationTest {
     void cleanOwnedRows() {
         // production과 유사한 corpus row는 지우지 않는다. 각 test는 자신이 만든
         // row만 기록하고 dependency 순서에 따라 제거한다.
-        if (!ownedIndexingIds.isEmpty()) {
-            sourceChunkIndexingRepository.deleteAllByIdInBatch(ownedIndexingIds);
-        }
         if (!ownedChunkIds.isEmpty()) {
             sourceChunkRepository.deleteAllByIdInBatch(ownedChunkIds);
-        }
-        if (!ownedGenerationIds.isEmpty()) {
-            retrievalGenerationRepository.deleteAllByIdInBatch(ownedGenerationIds);
         }
         if (!ownedDocumentIds.isEmpty()) {
             sourceDocumentRepository.deleteAllByIdInBatch(ownedDocumentIds);
@@ -226,169 +204,6 @@ class SourceFoundationPersistenceIntegrationTest {
                 .isEqualTo(SourceChunkReviewStatus.PENDING);
     }
 
-    @Test
-    void generationAndMappingAreIdempotentAndReadyRequiresCurrentApproval() {
-        SourceDocument document = createDocument("검토된 원문");
-        SourceChunk chunk = sourceChunkPersistenceService.saveIfAbsent(
-                document,
-                chunkDefinition("chunk-v1", "{}", 0, "검토된 원문", 0)
-        );
-        rememberChunk(chunk, "chunk-v1");
-        chunk.approve(BASE_TIME);
-        sourceChunkRepository.save(chunk);
-
-        RetrievalGenerationData.Definition generationDefinition =
-                generationDefinition(fixtureKey("generation-v1"));
-        RetrievalGeneration generation =
-                retrievalGenerationPersistenceService.getOrCreate(
-                        generationDefinition
-                );
-        rememberGeneration(generation);
-        RetrievalGeneration retryGeneration =
-                retrievalGenerationPersistenceService.getOrCreate(
-                        generationDefinition
-                );
-        assertThat(retryGeneration.getId()).isEqualTo(generation.getId());
-
-        SourceChunkIndexing mapping =
-                sourceChunkIndexingPersistenceService.getOrCreate(
-                        chunk,
-                        generation
-                );
-        rememberIndexing(mapping);
-        SourceChunkIndexing retryMapping =
-                sourceChunkIndexingPersistenceService.getOrCreate(
-                        chunk,
-                        generation
-                );
-        assertThat(retryMapping.getId()).isEqualTo(mapping.getId());
-        assertThat(mapping.getExternalDocumentId()).isEqualTo(chunk.getId());
-        assertThat(ownedIndexingIds).hasSize(1);
-
-        generation = retrievalGenerationPersistenceService.markProcessing(
-                generation
-        );
-        mapping = sourceChunkIndexingPersistenceService.markProcessing(mapping);
-        mapping = sourceChunkIndexingPersistenceService.markReady(
-                mapping,
-                "{\"artifact\":\"test-index\"}"
-        );
-        RetrievalGeneration ready =
-                retrievalGenerationPersistenceService.markReady(generation);
-
-        assertThat(mapping.getIndexingStatus())
-                .isEqualTo(SourceChunkIndexingStatus.READY);
-        assertThat(ready.getStatus()).isEqualTo(RetrievalGenerationStatus.READY);
-        assertThat(ready.getReadyChunkCount()).isOne();
-    }
-
-    @Test
-    void readyRevalidatesApprovalAndProcessingFreezesMembership() {
-        SourceDocument document = createDocument("가나다");
-        SourceChunk firstChunk = sourceChunkPersistenceService.saveIfAbsent(
-                document,
-                chunkDefinition("chunk-v1", "{}", 0, "가", 0)
-        );
-        rememberChunk(firstChunk, "chunk-v1");
-        SourceChunk secondChunk = sourceChunkPersistenceService.saveIfAbsent(
-                document,
-                chunkDefinition("chunk-v1", "{}", 1, "나", 1)
-        );
-        rememberChunk(secondChunk, "chunk-v1");
-        firstChunk.approve(BASE_TIME);
-        secondChunk.approve(BASE_TIME);
-        sourceChunkRepository.save(firstChunk);
-        sourceChunkRepository.save(secondChunk);
-
-        RetrievalGeneration generation =
-                retrievalGenerationPersistenceService.getOrCreate(
-                        generationDefinition(fixtureKey("generation-freeze"))
-                );
-        rememberGeneration(generation);
-        SourceChunkIndexing firstMapping =
-                sourceChunkIndexingPersistenceService.getOrCreate(
-                        firstChunk,
-                        generation
-                );
-        rememberIndexing(firstMapping);
-        generation = retrievalGenerationPersistenceService.markProcessing(
-                generation
-        );
-        RetrievalGeneration processingGeneration = generation;
-
-        assertThatThrownBy(() ->
-                sourceChunkIndexingPersistenceService.getOrCreate(
-                        secondChunk,
-                        processingGeneration
-                )
-        ).isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("membership is frozen");
-
-        // 이미 등록한 chunk의 재시도는 이후에도 멱등성을 유지한다.
-        // processing이 시작된 뒤에도 동일하다.
-        assertThat(sourceChunkIndexingPersistenceService.getOrCreate(
-                firstChunk,
-                processingGeneration
-        ).getId()).isEqualTo(firstMapping.getId());
-
-        firstMapping = sourceChunkIndexingPersistenceService.markProcessing(
-                firstMapping
-        );
-        SourceChunk currentChunk = sourceChunkRepository
-                .findById(firstChunk.getId())
-                .orElseThrow();
-        currentChunk.revokeApproval(BASE_TIME.plusMinutes(1));
-        sourceChunkRepository.save(currentChunk);
-
-        SourceChunkIndexing mappingBeforeReady = firstMapping;
-        assertThatThrownBy(() ->
-                sourceChunkIndexingPersistenceService.markReady(
-                        mappingBeforeReady,
-                        "{\"artifact\":\"should-not-save\"}"
-                )
-        ).isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("must be approved");
-
-        SourceChunkIndexing unchanged = sourceChunkIndexingRepository
-                .findById(firstMapping.getId())
-                .orElseThrow();
-        assertThat(unchanged.getIndexingStatus())
-                .isEqualTo(SourceChunkIndexingStatus.PROCESSING);
-        assertThat(unchanged.getIndexMetadataJson()).isEqualTo("{}");
-
-        assertThatThrownBy(() ->
-                retrievalGenerationPersistenceService.markReady(
-                        processingGeneration
-                )
-        ).isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("requires at least one READY");
-    }
-
-    @Test
-    void generationDefinitionCannotBeOverwrittenBySameKey() {
-        RetrievalGeneration generation = retrievalGenerationPersistenceService.getOrCreate(
-                generationDefinition(fixtureKey("immutable-generation"))
-        );
-        rememberGeneration(generation);
-
-        RetrievalGenerationData.Definition changed =
-                new RetrievalGenerationData.Definition(
-                        fixtureKey("immutable-generation"),
-                        "representation-v1",
-                        "different-model",
-                        "revision-1",
-                        "tokenizer",
-                        "revision-1",
-                        "{}",
-                        "{}",
-                        "{}"
-                );
-
-        assertThatThrownBy(() ->
-                retrievalGenerationPersistenceService.getOrCreate(changed)
-        ).isInstanceOf(RetrievalGenerationDefinitionConflictException.class);
-    }
-
     private SourceDocument createDocument(String normalizedContent) {
         SourceRegistry source = sourceRegistryRepository
                 .findBySourceKeyAndEnabledTrue(fixtureSourceKey)
@@ -445,14 +260,6 @@ class SourceFoundationPersistenceIntegrationTest {
         }
     }
 
-    private void rememberGeneration(RetrievalGeneration generation) {
-        ownedGenerationIds.add(generation.getId());
-    }
-
-    private void rememberIndexing(SourceChunkIndexing indexing) {
-        ownedIndexingIds.add(indexing.getId());
-    }
-
     private SourceChunkData.Definition chunkDefinition(
             String configVersion,
             String configJson,
@@ -475,23 +282,4 @@ class SourceFoundationPersistenceIntegrationTest {
         );
     }
 
-    private RetrievalGenerationData.Definition generationDefinition(
-            String generationKey
-    ) {
-        return new RetrievalGenerationData.Definition(
-                generationKey,
-                "representation-v1",
-                "model",
-                "revision-1",
-                "tokenizer",
-                "revision-1",
-                "{}",
-                "{}",
-                "{}"
-        );
-    }
-
-    private String fixtureKey(String suffix) {
-        return "test-" + fixtureToken + "-" + suffix;
-    }
 }

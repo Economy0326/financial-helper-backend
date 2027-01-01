@@ -1,13 +1,11 @@
-param([switch]$FullSuite, [switch]$DepositPdf, [switch]$SixTopicPreflight, [switch]$CandidateDecision, [switch]$VerificationRecords, [switch]$VerifiedDecision, [switch]$R1BReviewerAuth, [switch]$R1BReady, [switch]$R1BReport, [switch]$R3A, [switch]$R3BScenario, [switch]$R3BScenarioReport, [switch]$R3UI, [switch]$FscPreview, [switch]$BatchReady, [switch]$DocumentReview, [switch]$BaselineWorkspace)
+[CmdletBinding()]
+param([switch]$FullSuite, [switch]$DepositPdf, [switch]$SourcePolicies, [switch]$HistoricalIntegrity, [switch]$BaselineWorkspace)
 $ErrorActionPreference = 'Stop'
-if ($env:FH_DOCUMENT_BROWSER -eq 'true' -and (-not $BatchReady -or $env:FH_R4B2_REAL_KURE -eq 'true')) {
-    throw 'The document browser test requires BatchReady with synthetic KURE'
-}
-if (([int][bool]$FullSuite + [int][bool]$DepositPdf + [int][bool]$SixTopicPreflight + [int][bool]$CandidateDecision + [int][bool]$VerificationRecords + [int][bool]$VerifiedDecision + [int][bool]$R1BReviewerAuth + [int][bool]$R1BReady + [int][bool]$R1BReport + [int][bool]$R3A + [int][bool]$R3BScenario + [int][bool]$R3BScenarioReport + [int][bool]$R3UI + [int][bool]$FscPreview + [int][bool]$BatchReady + [int][bool]$DocumentReview + [int][bool]$BaselineWorkspace) -gt 1) {
+if (([int][bool]$FullSuite + [int][bool]$DepositPdf + [int][bool]$SourcePolicies + [int][bool]$HistoricalIntegrity + [int][bool]$BaselineWorkspace) -gt 1) {
     throw 'Choose one test mode'
 }
-if ($R1BReviewerAuth -or $R1BReady -or $R1BReport -or $R3A -or $R3BScenario -or $R3BScenarioReport -or $R3UI -or $FscPreview -or $BatchReady -or $DocumentReview) {
-    # These modes must never inherit a running user's runtime endpoint.
+if (-not ($FullSuite -or $DepositPdf -or $SourcePolicies -or $BaselineWorkspace)) {
+    # These database tests must never inherit a running user's runtime endpoint.
     $env:KURE_RUNTIME_ENABLED = 'false'
     $env:LAW_OPEN_API_ENABLED = 'false'
 }
@@ -71,7 +69,7 @@ try {
         Start-Sleep -Seconds 1
     }
     if (-not $ready) { throw 'Temporary PostgreSQL did not become ready' }
-    if ($BaselineWorkspace -or $DepositPdf -or $SixTopicPreflight -or (($R3UI -or $BatchReady) -and $env:FH_R4B2_REAL_KURE -eq 'true')) {
+    if ($BaselineWorkspace -or $DepositPdf) {
         $indexRoot = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP ('fh-isolated-kure-' + $run)) -ErrorAction Stop).FullName
         $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
         $listener.Start()
@@ -79,7 +77,7 @@ try {
         $listener.Stop()
         $kureOut = Join-Path $indexRoot 'runtime.out'
         $kureErr = Join-Path $indexRoot 'runtime.err'
-        if ($BaselineWorkspace -or (($R3UI -or $BatchReady) -and $env:FH_R4B2_REAL_KURE -eq 'true')) {
+        if ($BaselineWorkspace) {
             $env:HF_HUB_OFFLINE = '1'; $env:TRANSFORMERS_OFFLINE = '1'; $env:KURE_DEVICE = 'cpu'
         }
         $kureProcess = Start-Process -FilePath (Get-Command python.exe).Source `
@@ -99,7 +97,6 @@ try {
         if (-not $kureReady) { throw 'Isolated KURE runtime did not become ready' }
         $env:KURE_RUNTIME_ENABLED = 'true'
         $env:KURE_RUNTIME_ENDPOINT = "http://127.0.0.1:$kurePort"
-        $env:DEPOSIT_REAL_KURE_EVAL = 'true'
         Write-Output "Isolated KURE runtime ready on 127.0.0.1:$kurePort"
     }
     Push-Location (Join-Path $PSScriptRoot '../..')
@@ -110,85 +107,24 @@ try {
             & powershell.exe -NoLogo -NoProfile
             $result = $LASTEXITCODE
         } elseif ($FullSuite) {
-            & .\gradlew.bat test --no-daemon
+            # Run the suite once against this fresh fixture. Build already depends on test.
+            & .\gradlew.bat build --no-daemon --rerun-tasks
             $result = $LASTEXITCODE
-            if ($result -eq 0) {
-                & .\gradlew.bat build --no-daemon
-                $result = $LASTEXITCODE
-            }
         } elseif ($DepositPdf) {
             & .\gradlew.bat test --no-daemon --rerun-tasks `
                 --tests 'com.financialhelper.source.DepositPdfPersistencePreflightIntegrationTest'
             $result = $LASTEXITCODE
-        } elseif ($SixTopicPreflight) {
-            $env:SIX_TOPIC_OFFICIAL_PREFLIGHT = 'true'
-            & .\gradlew.bat test --no-daemon --rerun-tasks `
-                --tests 'com.financialhelper.source.SixTopicOfficialSourcePreflightIntegrationTest'
-            $result = $LASTEXITCODE
-        } elseif ($R3UI) {
-            $env:FH_UI_E2E = 'true'
-            & .\gradlew.bat test --rerun --offline --no-daemon `
-                --tests 'com.financialhelper.source.CandidateDecisionIntegrationTest'
-            $result = $LASTEXITCODE
-        } elseif ($R3BScenarioReport) {
+        } elseif ($HistoricalIntegrity) {
             & .\gradlew.bat test --offline --no-daemon --rerun-tasks `
-                --tests 'com.financialhelper.source.CandidateDecisionIntegrationTest' `
-                --tests 'com.financialhelper.source.DocumentClaimBatchReadyIntegrationTest'
-            $result = $LASTEXITCODE
-        } elseif ($R3BScenario) {
-            & .\gradlew.bat test --offline --no-daemon --rerun-tasks `
-                --tests 'com.financialhelper.retrieval.ConsultationOfficialInformationApiIntegrationTest' `
+                --tests 'com.financialhelper.source.ActiveRetrievalGenerationIntegrationTest' `
+                --tests 'com.financialhelper.source.DocumentSearchHoldMigrationIntegrationTest' `
                 --tests 'com.financialhelper.retrieval.OfficialInformationCorpusPersistenceIntegrationTest' `
-                --tests 'com.financialhelper.ai.information.LegacyInformationReportHttpIntegrationTest'
+                --tests 'com.financialhelper.procedure.ProcedureVersionIntegrationTest' `
+                --tests 'com.financialhelper.ai.information.InformationReportMigrationIntegrationTest'
             $result = $LASTEXITCODE
-        } elseif ($FscPreview) {
-            & .\gradlew.bat test --offline --no-daemon --tests 'com.financialhelper.source.FscReviewerLivePreviewIntegrationTest'
-            $result = $LASTEXITCODE
-        } elseif ($DocumentReview) {
-            & .\gradlew.bat test --offline --no-daemon --tests 'com.financialhelper.source.DocumentClaimReviewerIntegrationTest'
-            $result = $LASTEXITCODE
-        } elseif ($BatchReady) {
-            if ($env:FH_DOCUMENT_BROWSER -eq 'true') {
-                & .\gradlew.bat test --offline --rerun --tests 'com.financialhelper.source.DocumentClaimBatchReadyIntegrationTest.currentDocumentBrowser'
-            } else {
-                & .\gradlew.bat test --offline --no-daemon --rerun-tasks --tests 'com.financialhelper.source.DocumentClaimBatchReadyIntegrationTest'
-            }
-            $result = $LASTEXITCODE
-        } elseif ($R3A) {
-            & .\gradlew.bat test --offline --no-daemon --rerun-tasks `
-                --tests 'com.financialhelper.source.DocumentClaimReviewerIntegrationTest' `
-                --tests 'com.financialhelper.source.CandidateDecisionIntegrationTest' `
-                --tests 'com.financialhelper.source.FscReviewerLivePreviewIntegrationTest'
-            $result = $LASTEXITCODE
-        } elseif ($R1BReviewerAuth) {
+        } elseif ($SourcePolicies) {
             & .\gradlew.bat test --no-daemon --rerun-tasks `
-                --tests 'com.financialhelper.source.SourceReviewerHttpIntegrationTest'
-            $result = $LASTEXITCODE
-        } elseif ($R1BReady) {
-            & .\gradlew.bat test --no-daemon --rerun-tasks `
-                --tests 'com.financialhelper.source.ActiveRetrievalGenerationIntegrationTest'
-            $result = $LASTEXITCODE
-        } elseif ($R1BReport) {
-            & .\gradlew.bat test --no-daemon --rerun-tasks `
-                --tests 'com.financialhelper.retrieval.OfficialInformationCorpusPersistenceIntegrationTest' `
-                --tests 'com.financialhelper.ai.information.LegacyInformationReportHttpIntegrationTest'
-            $result = $LASTEXITCODE
-        } elseif ($VerifiedDecision) {
-            & .\gradlew.bat test --no-daemon --rerun-tasks `
-                --tests 'com.financialhelper.source.VerifiedCandidateDecisionIntegrationTest' `
-                --tests 'com.financialhelper.source.SourceUrlVerificationRecordIntegrationTest' `
-                --tests 'com.financialhelper.source.CurrentGuidanceEvidencePolicyTest'
-            $result = $LASTEXITCODE
-        } elseif ($VerificationRecords) {
-            & .\gradlew.bat test --no-daemon --rerun-tasks `
-                --tests 'com.financialhelper.source.SourceUrlVerificationRecordIntegrationTest'
-            $result = $LASTEXITCODE
-        } elseif ($CandidateDecision) {
-            & .\gradlew.bat test --no-daemon --rerun-tasks `
-                --tests 'com.financialhelper.source.CandidateDecisionIntegrationTest' `
-                --tests 'com.financialhelper.source.DocumentClaimBatchReadyIntegrationTest' `
-                --tests 'com.financialhelper.source.TemporalEvidenceAssistantTest' `
-                --tests 'com.financialhelper.source.OfficialSourceVerificationServiceTest' `
+                --tests 'com.financialhelper.source.TextOnlySourceRegistrationServiceTest' `
                 --tests 'com.financialhelper.source.PinnedOfficialSourceContentFetcherTest' `
                 --tests 'com.financialhelper.source.SourceUrlPolicyTest' `
                 --tests 'com.financialhelper.source.PdfSourceDocumentParserTest' `
@@ -196,8 +132,8 @@ try {
             $result = $LASTEXITCODE
         } else {
             & .\gradlew.bat test --no-daemon --rerun-tasks `
-                --tests 'com.financialhelper.retrieval.OfficialInformationCorpusPersistenceIntegrationTest.informationReportUsesReviewedCorpusAndRevocationMakesItStale' `
-                --tests 'com.financialhelper.retrieval.GoldenCoverageEvaluationTest'
+                --tests 'com.financialhelper.source.DocumentChunkRegistrationIntegrationTest' `
+                --tests 'com.financialhelper.source.SourceDocumentWriterIntegrationTest'
             $result = $LASTEXITCODE
         }
     } finally { Pop-Location }
@@ -230,6 +166,6 @@ try {
             Remove-Item -LiteralPath $resolved -Recurse -Force -ErrorAction SilentlyContinue
         }
     }
-    Remove-Item Env:POSTGRES_PASSWORD, Env:TEST_DB_PASSWORD, Env:FH_TEST_RUN_ID, Env:FH_TEST_CONTAINER_ID, Env:KURE_RUNTIME_ENABLED, Env:KURE_RUNTIME_ENDPOINT, Env:DEPOSIT_REAL_KURE_EVAL, Env:SIX_TOPIC_OFFICIAL_PREFLIGHT -ErrorAction SilentlyContinue
+    Remove-Item Env:POSTGRES_PASSWORD, Env:TEST_DB_PASSWORD, Env:FH_TEST_RUN_ID, Env:FH_TEST_CONTAINER_ID, Env:KURE_RUNTIME_ENABLED, Env:KURE_RUNTIME_ENDPOINT, Env:SIX_TOPIC_OFFICIAL_PREFLIGHT -ErrorAction SilentlyContinue
 }
 exit $result

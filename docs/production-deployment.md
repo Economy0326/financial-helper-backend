@@ -1,7 +1,7 @@
 # Production deployment preparation
 
-This runbook prepares the approved CARD MVP topology. It does not create
-cloud services, change billing, configure DNS, or store credentials.
+This runbook describes the proposed deployment of official-document search and
+financial guidance. Deployment and external AI activation require separate approval.
 
 ## Topology
 
@@ -25,18 +25,22 @@ candidate, not a purchase decision.
 uses Singapore for all Render services/datastores and attaches a 1 GB disk to
 the KURE service at `/var/lib/kure`.
 
-The KURE disk must contain the reviewed `card-kb-d327ba8ebb24b484` generation
-artifact and the model cache. The artifact is not committed to Git. Populate
-the disk from an approved artifact transfer/bootstrap process, then verify:
+Keep the model cache and the document indexes on the mounted KURE disk.
+Publish eligible documents through the managed-document workflow. On an existing
+installation, the active index on disk must match the restored database.
+Use these private runtime endpoints to diagnose the index identified by
+`document_search_pointer.active_id`:
 
 ```text
 GET /v1/runtime
 GET /v1/generations/{generationUuid}/readiness
 ```
 
-The generation UUID in the runtime manifest, the PostgreSQL active generation
-row, and the runtime response must match. A missing or mismatched manifest is
-not a reason to fall back to keyword-only retrieval.
+Backend readiness checks the active UUID, corpus hash, full manifest, member
+count and runtime configuration, then rechecks the active UUID. With KURE
+enabled, an empty pointer yields HTTP 503 with `dependencies.kure` set to
+`NO_ACTIVE_GENERATION`. Publish the first eligible index before expecting
+search readiness. For an artifact mismatch, check the disk and database pair.
 
 The Backend image binds Spring Boot to Render's `PORT` (default 10000) and
 exposes `/health` for liveness and `/health/readiness` for the web-service
@@ -75,7 +79,7 @@ single explicit `FRONTEND_ORIGIN` allowlist enabled. The recommended
 `app.<domain>` and `api.<domain>` arrangement keeps the cookies same-site;
 using unrelated provider domains requires a deliberate SameSite/CORS review.
 
-## Smoke gate for Work 8.1
+## Deployment smoke checks
 
 Do not call the system production-ready until the deployed smoke covers:
 
@@ -84,7 +88,8 @@ Do not call the system production-ready until the deployed smoke covers:
 3. Postgres/Flyway connectivity;
 4. session bootstrap and CSRF first mutation;
 5. Kakao and Naver callback/session/logout;
-6. Emergency guest deterministic response;
-7. authenticated CARD consultation through stored grounded report.
+6. guest official-document search, source links and excerpt permissions;
+7. authenticated guidance, optional follow-up and retrieval of a saved guide
+   by its owner. Run model-backed checks only within a separately approved evaluation.
 
 This file records preparation only. It does not claim a cloud deployment.

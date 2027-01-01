@@ -142,6 +142,16 @@ class SourceChunkingServiceTest {
     }
 
     @Test
+    void preambleAndSectionsWithoutNumberedArticlesSurviveTheNextHeading() {
+        String text = "[PAGE 1]\n문서 안내 😊\n제1장 본문\n첫 문단\n제2장 보충\n다음 문단";
+        var chunks = definitionsFor(text, 500, 600);
+        assertThat(chunks).extracting(SourceChunkData.Definition::body)
+                .containsExactly("[PAGE 1]\n문서 안내 😊", "제1장 본문\n첫 문단", "제2장 보충\n다음 문단");
+        assertThat(chunks).allSatisfy(chunk ->
+                assertThat(text.substring(chunk.sourceStartOffset(), chunk.sourceEndOffset())).isEqualTo(chunk.body()));
+    }
+
+    @Test
     void structureAndUtf16OffsetsAreRetained() {
         SourceChunkPersistenceService persistence = mock(
                 SourceChunkPersistenceService.class

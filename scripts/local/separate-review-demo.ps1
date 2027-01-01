@@ -125,7 +125,7 @@ foreach($key in @('FH_DEMO_DB_PASSWORD','KAKAO_CLIENT_ID','KAKAO_CLIENT_SECRET',
     [Environment]::SetEnvironmentVariable($key,$null,'Process')
 }
 foreach($key in @('OPENAI_API_KEY','APP_AI_OPENAI_API_KEY','APP_AI_ENABLED')) { [Environment]::SetEnvironmentVariable($key,$null,'Process') }
-$env:SPRING_PROFILES_ACTIVE='official-demo'; $env:AI_ENABLED='false'; $env:LAW_OPEN_API_ENABLED='false'; $env:SOURCE_INGESTION_RUN_ON_STARTUP='false'
+$env:SPRING_PROFILES_ACTIVE='official-demo'; $env:AI_ENABLED='false'; $env:LAW_OPEN_API_ENABLED='false'
 $env:HF_HUB_OFFLINE='1'; $env:TRANSFORMERS_OFFLINE='1'; $env:KURE_DEVICE='cpu'
 $env:KURE_MODEL_PATH=$null; $env:KURE_INDEX_ROOT=$null
 $env:KAKAO_REDIRECT_URI="http://localhost:$backendPort/api/v1/auth/kakao/callback"; $env:NAVER_REDIRECT_URI="http://localhost:$backendPort/api/v1/auth/naver/callback"
@@ -159,25 +159,14 @@ try {
     Record 'backend' $app
     for($i=0;$i -lt 120;$i++){if($app.HasExited){throw 'Backend exited'};try{if((Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:$backendPort/health" -TimeoutSec 2).StatusCode -eq 200){break}}catch{};Start-Sleep -Seconds 1}
     if($i -ge 120){throw 'Backend not ready'}
-    $generations=& docker exec $id psql -U $dbUser -d $db -tA -v ON_ERROR_STOP=1 -c 'SELECT a.retrieval_generation_id::text || ''|'' || g.corpus_snapshot_sha256 || ''|'' || g.status || ''|'' || g.model_revision FROM active_retrieval_generation a JOIN retrieval_generation g ON g.id=a.retrieval_generation_id'
-    if($LASTEXITCODE -ne 0){throw 'Separate active generation check failed'}
-    foreach($entry in @($generations)) {
-        if(-not $entry){continue}; $parts=$entry.Split('|')
-        if($parts.Count -ne 4 -or $parts[0] -notmatch '^[a-f0-9-]{36}$' -or $parts[1] -notmatch '^[a-f0-9]{64}$' -or $parts[2] -ne 'READY' -or $parts[3] -ne '3431f86d399d666083890dbb882aced6708873bc'){throw 'Separate active generation metadata invalid'}
-        $manifestPath=Join-Path $indexRoot ($parts[0]+'/manifest.json')
-        if(-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)){throw 'Separate active generation index missing'}
-        $manifest=Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-        if($manifest.generationId -ne $parts[0] -or $manifest.corpusSnapshotSha256 -ne $parts[1] -or $manifest.modelRevision -ne $parts[3]){throw 'Separate active generation index mismatch'}
-        $ready=Invoke-RestMethod -Uri "http://127.0.0.1:$kurePort/v1/generations/$($parts[0])/readiness" -TimeoutSec 10
-        if($ready.generationId -ne $parts[0] -or -not $ready.ready){throw 'Separate active generation not ready'}
-    }
+    & (Join-Path $PSScriptRoot 'assert-demo-document-index.ps1') -BackendPort $backendPort
     $launcher=Join-Path $sessionDir 'next-launch.cjs'; $env:FH_REVIEW_NEXT_CLI=Join-Path $frontend 'node_modules/next/dist/bin/next'
     [IO.File]::WriteAllText($launcher,"process.argv=[process.execPath,'next','start','--hostname','127.0.0.1','--port','$frontendPort'];require(process.env.FH_REVIEW_NEXT_CLI);")
     $ui=Start-Process -FilePath (Get-Command node.exe).Source -ArgumentList @(('"'+$launcher+'"')) -WorkingDirectory $frontend -WindowStyle Hidden -RedirectStandardOutput (Join-Path $sessionDir 'frontend.out') -RedirectStandardError (Join-Path $sessionDir 'frontend.err') -PassThru
     Record 'frontend' $ui
-    for($i=0;$i -lt 60;$i++){if($ui.HasExited){throw 'Frontend exited'};try{if((Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:$frontendPort/official-source-review/documents" -TimeoutSec 2).StatusCode -eq 200){break}}catch{};Start-Sleep -Seconds 1}
+    for($i=0;$i -lt 60;$i++){if($ui.HasExited){throw 'Frontend exited'};try{if((Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:$frontendPort/document-management" -TimeoutSec 2).StatusCode -eq 200){break}}catch{};Start-Sleep -Seconds 1}
     if($i -ge 60){throw 'Frontend not ready'}
-    Write-Output "Separate review frontend: http://localhost:$frontendPort/official-source-review/documents"
+    Write-Output "Separate review frontend: http://localhost:$frontendPort/document-management"
     Write-Output 'Database and index persist. No document rights or Claim approvals were created.'
 } catch {
     try { StopOwned $state.frontend $session } catch {}

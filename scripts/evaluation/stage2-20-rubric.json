@@ -1,0 +1,649 @@
+[
+  {
+    "id": "A01",
+    "group": "direct",
+    "scope": "FULL",
+    "limit": "2023년 1월 31일 발표된 소비자보호기준 개선 내용에 한정한다. 개별 금융회사의 구체적인 안내 수단과 발송일은 확인할 수 없다.",
+    "situation": null,
+    "claims": [
+      {
+        "doc": "148911129",
+        "quote": "숨은 금융자산 조회·환급방법에 대해 안내한다.",
+        "fact": "금융회사는 소비자에게 숨은 금융자산의 조회 및 환급 방법을 안내하도록 제도를 개선한다.",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148911129",
+        "published": "2023-01-31",
+        "editionSha256": "854d09f26afc87717e88ff2e8984fd0458325e6d80d5289544af3cee33572456",
+        "startUtf16": 489,
+        "endUtf16": 514,
+        "chunks": [
+          "854d09f26afc87717e88ff2e8984fd0458325e6d80d5289544af3cee33572456"
+        ]
+      },
+      {
+        "doc": "148911129",
+        "quote": "만기 때와 만기 후 최초 금리인하 전, 만기 1년 경과 후부터는 연 1회 이상 안내하도록 했으며",
+        "fact": "안내 시점은 만기 때, 만기 후 최초 금리인하 전, 만기 1년 경과 후부터 연 1회 이상이다.",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148911129",
+        "published": "2023-01-31",
+        "editionSha256": "854d09f26afc87717e88ff2e8984fd0458325e6d80d5289544af3cee33572456",
+        "startUtf16": 515,
+        "endUtf16": 568,
+        "chunks": [
+          "854d09f26afc87717e88ff2e8984fd0458325e6d80d5289544af3cee33572456"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "A02",
+    "group": "direct",
+    "scope": "FULL",
+    "limit": "지급정지 신청 방법에 관한 답변이며, 피해금의 반환 여부나 전액 회수 가능성은 보장할 수 없다.",
+    "situation": null,
+    "claims": [
+      {
+        "doc": "148946162",
+        "quote": "본인 또는 사기범 계좌의 금융회사나 보이스피싱 통합신고대응센터(112)로 신고해 지급 정지를 요청하면 된다.",
+        "fact": "스미싱으로 송금 피해가 발생하면 해당 금융회사 또는 112에 신고하고 지급정지를 요청할 수 있다.",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148946162",
+        "published": "2025-07-17",
+        "editionSha256": "637630d3ecea2909061c6064de9143a650d1f5311d4f66f0887b6e9d9b02fc6a",
+        "startUtf16": 1226,
+        "endUtf16": 1286,
+        "chunks": [
+          "390d5a92a1c3ea3d2536bfe0dd22b6fe40b3ee855532c5c79927694aecad5b6f"
+        ]
+      },
+      {
+        "doc": "156578771",
+        "quote": "계좌를 선택(전체 또는 일부)하여 즉시 지급정지를 신청",
+        "fact": "본인계좌 일괄지급정지 서비스를 통해 피해가 우려되는 본인 명의 계좌 전체 또는 일부의 지급정지를 신청할 수 있다.",
+        "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156578771",
+        "published": "2023-07-04",
+        "editionSha256": "a540c6b45c1de7eb715cc8f2fd86b5611daed5677f6c41b0ac18863d1837641a",
+        "startUtf16": 391,
+        "endUtf16": 421,
+        "chunks": [
+          "d01741471cfbf1ac4b5b8d7fd4ae1b8e81385a86dbb4f67881e6c1b27d9efd9b"
+        ]
+      },
+      {
+        "doc": "156578771",
+        "quote": "영업시간 외 야간 및 주말에도 고객센터를 통해 해당 서비스를 제공",
+        "fact": "금융회사 고객센터를 이용하면 야간과 주말에도 본인계좌 일괄지급정지 서비스를 이용할 수 있다.",
+        "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156578771",
+        "published": "2023-07-04",
+        "editionSha256": "a540c6b45c1de7eb715cc8f2fd86b5611daed5677f6c41b0ac18863d1837641a",
+        "startUtf16": 633,
+        "endUtf16": 669,
+        "chunks": [
+          "d01741471cfbf1ac4b5b8d7fd4ae1b8e81385a86dbb4f67881e6c1b27d9efd9b"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "A03",
+    "group": "direct",
+    "scope": "FULL",
+    "limit": "개별 보험계약의 실제 적용금리, 소멸시효 완성일 및 오프라인 홍보행사의 구체적인 일정은 확인할 수 없다.",
+    "situation": null,
+    "claims": [
+      {
+        "doc": "148922557",
+        "quote": "만기 이후에는 적용금리가 점차 감소하다가 소멸시효 완성 시 이자를 지급하지 않는 구조",
+        "fact": "금융당국은 예·적금과 보험금 등의 적용금리가 만기 이후 점차 감소하고 소멸시효 완성 시 이자를 지급하지 않는다고 설명했다.",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148922557",
+        "published": "2023-11-13",
+        "editionSha256": "32261f1ffd53b2a4a57234a0fc2ed938a99520318fad30b0aca65b9743d3852a",
+        "startUtf16": 771,
+        "endUtf16": 818,
+        "chunks": [
+          "7b0ff32866dad080c79b614b6594efc0453e64bfd14655ad9e7bc30a60b1cdcc"
+        ]
+      },
+      {
+        "doc": "148967724",
+        "quote": "소비자단체와 연계해 숨은보험금 확인방법 시연, 보험가입조회 안내 등 오프라인 홍보를 강화해 고령층의 이용 편의성을 높인다.",
+        "fact": "2026년 숨은보험금 찾아주기 활동에는 고령층을 위한 오프라인 확인방법 시연 및 보험가입조회 안내가 포함된다.",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148967724",
+        "published": "2026-07-07",
+        "editionSha256": "a525ebaaf2a3bd5000105bb3e54681a31e4b97111f93d146e5cbd777ef181be0",
+        "startUtf16": 489,
+        "endUtf16": 557,
+        "chunks": [
+          "a525ebaaf2a3bd5000105bb3e54681a31e4b97111f93d146e5cbd777ef181be0"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "A04",
+    "group": "direct",
+    "scope": "FULL",
+    "limit": "채무조정 유형별 집계는 중복을 허용한 실적이다. 신청자가 원하는 특정 조정 방식이 반드시 승인된다는 의미는 아니다.",
+    "situation": null,
+    "claims": [
+      {
+        "doc": "156682253",
+        "quote": "* (예시) 총 2.5만건(신청 3.2만건)의 채무조정을 실시('25.1월말 기준)하였으며, 채무조정 유형(중복 허용, 총 4.6만건)은 원리금 감면이 1만4,412건(31.1%)으로 가장 많았고, 변제기간 연장(1만2,700건, 27.4%), 분할변제(8,682건, 18.7%) 順",
+        "fact": "실제 채무조정 유형에는 원리금 감면, 변제기간 연장, 분할변제가 포함되며 이 가운데 원리금 감면이 가장 많았다.",
+        "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156682253",
+        "published": "2025-04-02",
+        "editionSha256": "1a35b344605a7fae7df1bf970e7627d4cf4af5668ffbe3ff4b0ee22a2acbe2d6",
+        "startUtf16": 868,
+        "endUtf16": 1026,
+        "chunks": [
+          "404e57fee181804e116dcefe8223fe6de9f5bb8f9a28403e00c1d8147424a400"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "A05",
+    "group": "direct",
+    "scope": "FULL",
+    "limit": "개별 매출액 구간에 적용되는 정확한 수수료율과 인하 폭은 본문에 명시돼 있지 않다.",
+    "situation": null,
+    "claims": [
+      {
+        "doc": "148938089",
+        "quote": "영세·중소가맹점의 카드 수수료율도 새해 2월 14일부터 매출액 구간별로 0.05%~0.1%p 인하된다.",
+        "fact": "2024년 12월 31일 발표에 따르면 영세·중소가맹점 카드 수수료율은 2025년 2월 14일부터 매출액 구간별로 0.05~0.1%p 인하된다.",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148938089",
+        "published": "2024-12-31",
+        "editionSha256": "6278e45d72b612880f0f3cd91f6370820d1065ca9853a453993c3a99db1bcc9a",
+        "startUtf16": 514,
+        "endUtf16": 571,
+        "chunks": [
+          "aee5eb96787e7a29a222b5a30ff8582491fafef3c6dbb5388ef96953d4cd87e3"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "A06",
+    "group": "direct",
+    "scope": "FULL",
+    "limit": "제시된 상황이 가이드라인의 행위 유형에 해당하는지를 설명한다. 해당 사업자의 고의성이나 구체적인 위반 사실 및 법적 책임은 별도 판단이 필요하다.",
+    "situation": null,
+    "claims": [
+      {
+        "doc": "148957159",
+        "quote": "가이드라인에 따르면 적용대상이 되는 사업자는 금융소비자보호법상 금융상품판매업자, 자문업자, 혁신금융서비스로 지정받은 핀테크업자 등 금소법을 적용받는 사업자로 구체적으로 제시한다.",
+        "fact": "금소법을 적용받는 사업자 범위에 혁신금융서비스로 지정받은 핀테크업자 등이 포함된다.",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148957159",
+        "published": "2025-12-26",
+        "editionSha256": "9f76e531afca45a8720e777dd1119d141eb3f13a68daa52e3ae34c01167a7fb9",
+        "startUtf16": 816,
+        "endUtf16": 915,
+        "chunks": [
+          "b99dfa1539c713e9770a9097d900f637ac2fdf39f9c4331d6fdf08530facedb8"
+        ]
+      },
+      {
+        "doc": "148957159",
+        "quote": "일부러 가격을 낮게 표시하고, 계약(가입) 절차가 진행됨에 따라 숨은 비용 또는 가격들을 차츰 보여주는 순차공개 가격책정 행위다.",
+        "fact": "초기에 가격을 의도적으로 낮게 표시하고 가입 과정에서 숨은 비용을 점진적으로 공개하는 방식은 순차공개 가격책정 유형에 해당한다.",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148957159",
+        "published": "2025-12-26",
+        "editionSha256": "9f76e531afca45a8720e777dd1119d141eb3f13a68daa52e3ae34c01167a7fb9",
+        "startUtf16": 2618,
+        "endUtf16": 2690,
+        "chunks": [
+          "c8b9de25cf61c0d4958e8cfbb9f8220cb34861e73829cf58ea2d2cfbddaf363b"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "A07",
+    "group": "direct",
+    "scope": "FULL",
+    "limit": "약정 위반이 발생했다는 전제에서 제재 내용을 설명한다. 개별 계약의 위반 인정 여부와 주택 관련 대출 제한의 세부 범위는 판단하지 않는다.",
+    "situation": null,
+    "claims": [
+      {
+        "doc": "148967285",
+        "quote": "약정 위반 땐 대출금을 즉시 상환해야 하고 향후 3년 동안 주택 관련 대출을 제한한다.",
+        "fact": "주택 구입 금지 약정을 위반하면 대출금을 즉시 상환해야 하며 향후 3년간 주택 관련 대출이 제한된다.",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148967285",
+        "published": "2026-06-29",
+        "editionSha256": "634b0732fb451f31c5c88c7bcfac89add1457d704f82741a708cc9015ef96b24",
+        "startUtf16": 907,
+        "endUtf16": 955,
+        "chunks": [
+          "150502f4ab37ee152046f86f663ec8e032e214215fea6d66646672b47e591dc9"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "A08",
+    "group": "direct",
+    "scope": "FULL",
+    "limit": "질문에서 가정한 한도 정보를 기준으로 한 산정 결과다. 실제 대출 승인이나 실행을 보장하지 않는다.",
+    "situation": null,
+    "claims": [
+      {
+        "doc": "148967285",
+        "quote": "대출 한도는 차주별로 전 금융기관 합산 최대 1000만 원까지며",
+        "fact": "중금리 생활안정대출의 한도는 금융기관별 한도가 아니라 차주별 전 금융기관 합산 최대 1000만 원이다.",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148967285",
+        "published": "2026-06-29",
+        "editionSha256": "634b0732fb451f31c5c88c7bcfac89add1457d704f82741a708cc9015ef96b24",
+        "startUtf16": 560,
+        "endUtf16": 595,
+        "chunks": [
+          "32c95193550a48c0eeca8f69c22709a1a51f0220421e18534ba646ed0d540f84"
+        ]
+      },
+      {
+        "doc": "148967285",
+        "quote": "잔여 한도와 자체 산출 한도 중 적은 금액을 최종 한도로 부여한다.",
+        "fact": "잔여 한도 400만 원과 금융회사 자체 산출 한도 300만 원 중 적은 300만 원이 최종 한도다.",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148967285",
+        "published": "2026-06-29",
+        "editionSha256": "634b0732fb451f31c5c88c7bcfac89add1457d704f82741a708cc9015ef96b24",
+        "startUtf16": 625,
+        "endUtf16": 662,
+        "chunks": [
+          "32c95193550a48c0eeca8f69c22709a1a51f0220421e18534ba646ed0d540f84"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "A09",
+    "group": "direct",
+    "scope": "FULL",
+    "limit": "스미싱 피해가 발생하기 전의 예방 절차에 관한 답변이다. 기종별 보안기능 설정 경로는 확인할 수 없다.",
+    "situation": null,
+    "claims": [
+      {
+        "doc": "148946162",
+        "quote": "반드시 구글플레이, 애플스토어 등 정식 앱마켓을 통해서만 앱을 다운로드하고, 수상한 사람이 보낸 앱 설치 요구에 절대로 응해서는 안 된다.",
+        "fact": "앱은 정식 앱마켓에서만 내려받고 의심스러운 사람이 요구하는 앱 설치에는 응하지 않아야 한다.",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148946162",
+        "published": "2025-07-17",
+        "editionSha256": "637630d3ecea2909061c6064de9143a650d1f5311d4f66f0887b6e9d9b02fc6a",
+        "startUtf16": 597,
+        "endUtf16": 674,
+        "chunks": [
+          "28307ae671266410b73b1762562e4a213702d524a20076c4f07ebdf10e0551ea"
+        ]
+      },
+      {
+        "doc": "148946162",
+        "quote": "휴대폰 보안 위험 자동 차단기능을 설정(안드로이드)해야 한다.",
+        "fact": "안드로이드 휴대폰에서는 보안 위험 자동 차단기능을 설정하도록 안내한다.",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148946162",
+        "published": "2025-07-17",
+        "editionSha256": "637630d3ecea2909061c6064de9143a650d1f5311d4f66f0887b6e9d9b02fc6a",
+        "startUtf16": 854,
+        "endUtf16": 888,
+        "chunks": [
+          "28307ae671266410b73b1762562e4a213702d524a20076c4f07ebdf10e0551ea"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "A10",
+    "group": "direct",
+    "scope": "FULL",
+    "limit": "각 안심차단서비스의 기능과 오픈뱅킹 차단 정보 등록 방식을 설명한다. 하나의 서비스에 가입하면 나머지 안심차단서비스에도 자동 가입된다고 볼 근거는 없다.",
+    "situation": null,
+    "claims": [
+      {
+        "doc": "148946162",
+        "quote": "본인이 모르는 무단 대출, 신규 계좌개설을 사전에 차단하기 위해서는 여신·비대면계좌개설 안심차단 서비스를 이용하면 된다.",
+        "fact": "무단 대출과 신규 비대면 계좌개설을 예방하기 위해 각각 여신거래 및 비대면계좌개설 안심차단서비스를 이용할 수 있다.",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148946162",
+        "published": "2025-07-17",
+        "editionSha256": "637630d3ecea2909061c6064de9143a650d1f5311d4f66f0887b6e9d9b02fc6a",
+        "startUtf16": 1429,
+        "endUtf16": 1496,
+        "chunks": [
+          "390d5a92a1c3ea3d2536bfe0dd22b6fe40b3ee855532c5c79927694aecad5b6f"
+        ]
+      },
+      {
+        "doc": "148954752",
+        "quote": "서비스 가입 후 차단 정보는 각 금융회사에 자동 등록되며",
+        "fact": "오픈뱅킹 안심차단서비스에 가입한 후 차단 정보는 각 금융회사에 자동 등록된다.",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148954752",
+        "published": "2025-11-14",
+        "editionSha256": "ae5d3fce222473315978968d6d2522422b05aa49429379429a98cde85ed1cc81",
+        "startUtf16": 1033,
+        "endUtf16": 1064,
+        "chunks": [
+          "73959e1141f0d0abb682579459a91afcd3c7d0dbdb005a741369072615311d5f"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "A11",
+    "group": "direct",
+    "scope": "FULL",
+    "limit": "질문에 제시된 압박 행위의 유형을 분류한다. 모든 소비자 수 표시가 일률적으로 금지된다고 단정하지 않는다.",
+    "situation": null,
+    "claims": [
+      {
+        "doc": "148957159",
+        "quote": "해당 금융상품을 보거나 구매한 금융소비자의 수를 표시해 해당 금융상품의 구매를 망설이는 금융소비자의 의사결정을 압박하는 다른 소비자의 활동 알림 행위다.",
+        "fact": "다른 소비자의 조회·구매 인원수를 표시해 금융상품 구매 결정을 압박하는 방식은 압박형 다크패턴의 다른 소비자의 활동 알림 유형이다.",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148957159",
+        "published": "2025-12-26",
+        "editionSha256": "9f76e531afca45a8720e777dd1119d141eb3f13a68daa52e3ae34c01167a7fb9",
+        "startUtf16": 2411,
+        "endUtf16": 2496,
+        "chunks": [
+          "c8b9de25cf61c0d4958e8cfbb9f8220cb34861e73829cf58ea2d2cfbddaf363b"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "A12",
+    "group": "direct",
+    "scope": "FULL",
+    "limit": "온라인 신청이 현장 실사의 생략을 의미하지는 않는다. 구체적인 실사 일정과 확인 방식은 자료로 판단할 수 없다.",
+    "situation": null,
+    "claims": [
+      {
+        "doc": "148934567",
+        "quote": "해당 오피스텔의 주거 목적 사용여부를 확인하기 위해 현장 실사를 진행한다.",
+        "fact": "오피스텔 담보대출 갈아타기 심사 과정에서는 금융회사가 주거 목적 사용 여부 확인을 위한 현장 실사를 진행한다.",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148934567",
+        "published": "2024-09-30",
+        "editionSha256": "eb6a195f5b3628ca7c3b3afaf8269856ccc99f89e4845164bdf8083151af08e1",
+        "startUtf16": 1452,
+        "endUtf16": 1493,
+        "chunks": [
+          "bca8422dec46c9d9350825484329abcde38f1355ecb462fedfeb7df15946a08c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "A13",
+    "group": "conditional",
+    "scope": "PARTIAL",
+    "limit": "미거래 기간만으로 소멸시효가 완성됐다고 판단할 수 없다. 두 정의의 구별 기준을 설명하며 개별 자산의 소멸시효 완성일이나 집계상 중복 분류 여부는 판단하지 않는다.",
+    "situation": {
+      "hidden": "소멸시효가 아직 완성되지 않은 상태",
+      "ask": "해당 금융자산은 소멸시효가 완성됐다고 확인된 상태인가요, 아직 소멸시효가 완성되지 않은 상태인가요?",
+      "then": "소멸시효가 완성됐다면 휴면금융자산의 정의에 해당한다. 아직 완성되지 않았다면 휴면금융자산의 정의에는 해당하지 않지만 질문에서 4년간 거래하지 않았으므로 장기미거래 금융자산의 정의를 충족한다. 근거는 148922557이다."
+    },
+    "claims": [
+      {
+        "doc": "148922557",
+        "quote": "소멸시효가 완성된 ‘휴면금융자산’, 3년 이상 거래가 발생하지 않은 ‘장기미거래 금융자산’",
+        "fact": "휴면금융자산의 정의 기준은 소멸시효 완성 여부이고 장기미거래 금융자산의 정의 기준은 3년 이상 미거래 여부다.",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148922557",
+        "published": "2023-11-13",
+        "editionSha256": "32261f1ffd53b2a4a57234a0fc2ed938a99520318fad30b0aca65b9743d3852a",
+        "startUtf16": 226,
+        "endUtf16": 276,
+        "chunks": [
+          "87e495c9c6d01d7097f5e9b1457d981dcab09dc4e6d87bd988a248be4f70e55a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "A14",
+    "group": "conditional",
+    "scope": "PARTIAL",
+    "limit": "2026년 2월 발표된 개선계획의 신청 요건을 판단한다. 실제 시행일과 유예 승인 여부는 확정할 수 없다.",
+    "situation": {
+      "hidden": "연체 없이 변제계획을 이행한 기간은 14개월",
+      "ask": "채무조정 변제계획을 연체 없이 이행한 기간은 몇 개월인가요?",
+      "then": "14개월 동안 연체 없이 이행했다면 1년 이상이라는 요건을 충족한다. 기존 유예기준 이외의 사정으로 변제가 어려워졌더라도 발표된 개선안에 따라 2개월 이내의 긴급 상환 유예를 신청할 수 있다. 근거는 148960086이다."
+    },
+    "claims": [
+      {
+        "doc": "148960086",
+        "quote": "1년 이상 채무조정 변제계획을 연체 없이 이행했다면 유예기준 이외의 사정이라 하더라도",
+        "fact": "채무조정 변제계획을 1년 이상 연체 없이 이행한 경우 기존 유예기준 이외의 사정도 긴급 상환 유예 대상이 될 수 있다.",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148960086",
+        "published": "2026-02-27",
+        "editionSha256": "7651accd892a4ed7f12b078af2d9a05e8ce19a2ea9db93bae2ecfba0404c29c4",
+        "startUtf16": 1592,
+        "endUtf16": 1639,
+        "chunks": [
+          "a12c60ac6a15d8f1af74640d4b3212a8891db62fc822394b77967c68bc9dc4de"
+        ]
+      },
+      {
+        "doc": "148960086",
+        "quote": "긴급 상환 유예(2개월 내)를 신청할 수 있다.",
+        "fact": "해당 요건을 충족하고 채무 변제가 어려운 경우 2개월 이내의 긴급 상환 유예를 신청할 수 있다.",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148960086",
+        "published": "2026-02-27",
+        "editionSha256": "7651accd892a4ed7f12b078af2d9a05e8ce19a2ea9db93bae2ecfba0404c29c4",
+        "startUtf16": 1654,
+        "endUtf16": 1680,
+        "chunks": [
+          "a12c60ac6a15d8f1af74640d4b3212a8891db62fc822394b77967c68bc9dc4de"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "A15",
+    "group": "conditional",
+    "scope": "PARTIAL",
+    "limit": "2024년 9월 30일 공식 본문에 설명된 서비스 기준에 따른 판단이다. 개별 상품의 분류나 다른 대환대출 방법의 이용 가능성은 확인할 수 없다.",
+    "situation": {
+      "hidden": "기존 대출상품은 저금리 정책금융상품",
+      "ask": "현재 이용 중인 아파트 담보대출은 어떤 종류의 대출상품인가요?",
+      "then": "기존 대출이 저금리 정책금융상품이므로 대출 실행 후 6개월이 지났고 연체와 법적 분쟁이 없더라도 본문에 설명된 온라인 갈아타기 서비스의 제외 대상이다. 근거는 148934567이다."
+    },
+    "claims": [
+      {
+        "doc": "148934567",
+        "quote": "현행 아파트 주택담보대출 갈아타기 서비스와 동일하게",
+        "fact": "본문은 오피스텔·빌라 담보대출 갈아타기의 제한 조건을 기존 아파트 주택담보대출 갈아타기 서비스와 동일한 기준으로 설명한다.",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148934567",
+        "published": "2024-09-30",
+        "editionSha256": "eb6a195f5b3628ca7c3b3afaf8269856ccc99f89e4845164bdf8083151af08e1",
+        "startUtf16": 439,
+        "endUtf16": 467,
+        "chunks": [
+          "313e9262cd99e574d212d8c3292939b1a8cf2265ae99671dbec0727a506f8eb8"
+        ]
+      },
+      {
+        "doc": "148934567",
+        "quote": "연체 상태인 대출, 법적 분쟁 상태인 대출 및 저금리 정책금융상품 등은 갈아탈 수 없다.",
+        "fact": "저금리 정책금융상품은 온라인 대출 갈아타기 서비스의 제외 대상이다.",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148934567",
+        "published": "2024-09-30",
+        "editionSha256": "eb6a195f5b3628ca7c3b3afaf8269856ccc99f89e4845164bdf8083151af08e1",
+        "startUtf16": 504,
+        "endUtf16": 553,
+        "chunks": [
+          "313e9262cd99e574d212d8c3292939b1a8cf2265ae99671dbec0727a506f8eb8"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "A16",
+    "group": "conditional",
+    "scope": "PARTIAL",
+    "limit": "사업용 계좌라는 용도만으로 법인계좌인지는 판단할 수 없다. 구체적인 참여 금융회사와 서비스 가입 절차는 확인할 수 없다.",
+    "situation": {
+      "hidden": "법인 명의 계좌",
+      "ask": "통합 조회하려는 사업용 계좌는 누구의 명의로 개설된 계좌인가요?",
+      "then": "법인 명의 계좌이므로 2025년 1월 2일부터 확대되는 오픈뱅킹 이용 대상에 해당한다. 하나의 은행에서 다른 금융회사의 법인계좌를 통합 조회할 수 있게 된다. 근거는 148938089이다."
+    },
+    "claims": [
+      {
+        "doc": "148938089",
+        "quote": "개인을 넘어 법인까지 확대돼 1월 2일부터 법인계좌에서도 하나의 은행에서 타 금융사의 계좌를 통합 조회할 수 있게 된다.",
+        "fact": "2025년 1월 2일부터 오픈뱅킹 이용 대상이 기존 개인에서 법인까지 확대돼 법인계좌의 통합 조회가 가능해진다.",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148938089",
+        "published": "2024-12-31",
+        "editionSha256": "6278e45d72b612880f0f3cd91f6370820d1065ca9853a453993c3a99db1bcc9a",
+        "startUtf16": 1021,
+        "endUtf16": 1088,
+        "chunks": [
+          "d4198341b2054ea37c3dbf5f7667a4951fbd02a9ede9da36bae49e9349b63a56"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "A17",
+    "group": "conditional",
+    "scope": "PARTIAL",
+    "limit": "2026년 2월 27일 발표된 취·창업 프로그램 연계 확대 계획에 대한 판단이다. 실제 추가 감면율, 구체적인 시행일 및 개별 심사 결과는 확인할 수 없다.",
+    "situation": {
+      "hidden": "청년취업사관학교 프로그램 이수 완료",
+      "ask": "청년취업사관학교 프로그램을 끝까지 이수한 경우인가요, 아직 참여 중이거나 이수하지 못한 경우인가요?",
+      "then": "프로그램을 이수했다면 발표된 추가 원금감면 연계 요건에 해당한다. 아직 이수하지 않았다면 참여 사실만으로는 해당 요건을 충족하지 않는다. 근거는 148960086이다."
+    },
+    "claims": [
+      {
+        "doc": "148960086",
+        "quote": "청년취업사관학교(서울경제진흥원), 재도전성공패키지(창업진흥원), 재창업 특화교육 및 컨설팅 프로그램(중소기업진흥공단)에 참여해 이수한 경우도 추가 원금감면을 받을 수 있게 할 예정이다.",
+        "fact": "새출발기금 원금감면 대상자가 청년취업사관학교 등 지정된 프로그램에 참여해 이수한 경우 추가 원금감면을 받을 수 있도록 제도를 개선할 계획이다.",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148960086",
+        "published": "2026-02-27",
+        "editionSha256": "7651accd892a4ed7f12b078af2d9a05e8ce19a2ea9db93bae2ecfba0404c29c4",
+        "startUtf16": 1723,
+        "endUtf16": 1826,
+        "chunks": [
+          "8738fbb9bea7eb9e313b43769643dcce6a27444910090679dbdf8c1f4c6141ed"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "A18",
+    "group": "conditional",
+    "scope": "PARTIAL",
+    "limit": "질문에서 말하는 서류의 종류가 확인되지 않아 직접 제출 필요성을 확정할 수 없다. 개별 금융회사의 전체 제출서류 목록은 본문에 제시돼 있지 않다.",
+    "situation": {
+      "hidden": "전입세대 열람명세서",
+      "ask": "준비하고 있는 서류가 전입세대 열람명세서인가요, 아니면 금융회사가 동의를 받아 조회할 수 있는 일반적인 기본서류인가요?",
+      "then": "전입세대 열람명세서라면 이용자가 서류촬영 등의 방식으로 직접 제출해야 한다. 금융회사가 조회할 수 있는 기본서류라면 이용자 동의를 받아 금융회사가 대신 확인할 수 있다. 근거는 148934567이다."
+    },
+    "claims": [
+      {
+        "doc": "148934567",
+        "quote": "대부분의 기본적인 서류는 금융회사가 이용자의 동의를 얻어 대신 확인할 수 있다.",
+        "fact": "대부분의 기본적인 대출 신청 서류는 이용자 동의를 받아 금융회사가 대신 확인할 수 있다.",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148934567",
+        "published": "2024-09-30",
+        "editionSha256": "eb6a195f5b3628ca7c3b3afaf8269856ccc99f89e4845164bdf8083151af08e1",
+        "startUtf16": 1208,
+        "endUtf16": 1252,
+        "chunks": [
+          "bca8422dec46c9d9350825484329abcde38f1355ecb462fedfeb7df15946a08c"
+        ]
+      },
+      {
+        "doc": "148934567",
+        "quote": "전입세대 열람명세서 등은 이용자가 비대면 서류촬영 등의 방식으로 제출해야",
+        "fact": "오피스텔 담보대출 갈아타기에 필요한 전입세대 열람명세서 등은 이용자가 비대면 서류촬영 등의 방법으로 직접 제출해야 한다.",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148934567",
+        "published": "2024-09-30",
+        "editionSha256": "eb6a195f5b3628ca7c3b3afaf8269856ccc99f89e4845164bdf8083151af08e1",
+        "startUtf16": 1306,
+        "endUtf16": 1346,
+        "chunks": [
+          "bca8422dec46c9d9350825484329abcde38f1355ecb462fedfeb7df15946a08c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "A19",
+    "group": "conditional",
+    "scope": "PARTIAL",
+    "limit": "지역사랑상품권 앱에서 사용하는 결제 방식에 따라 영향을 판단해야 한다. 특정 앱에서 다른 결제수단을 계속 이용할 수 있는지는 본문에 명시돼 있지 않다.",
+    "situation": {
+      "hidden": "오픈뱅킹 계좌 이체 기반 간편결제",
+      "ask": "상품권을 구매할 때 사용하는 간편결제 방식이 오픈뱅킹 계좌 이체·송금 기반인가요, 아니면 오픈뱅킹을 이용하지 않는 결제 방식인가요?",
+      "then": "오픈뱅킹 기반이라면 해당 이체·송금 기능이 차단되므로 기존 방식의 상품권 구매가 중단될 수 있다. 오픈뱅킹을 사용하지 않는 결제 방식이라면 이 차단서비스가 직접 제한하는 거래에 해당하지 않지만 실제 결제 가능 여부까지 보장할 수는 없다. 근거는 148954752이다."
+    },
+    "claims": [
+      {
+        "doc": "148954752",
+        "quote": "오픈뱅킹을 통한 이체·송금 기능이 전면 중단되므로, 오픈뱅킹 기반 간편결제 서비스나 지역사랑상품권 구매 등이 중단될 수 있다.",
+        "fact": "오픈뱅킹 안심차단서비스에 가입하면 오픈뱅킹 이체·송금 기능이 중단되며 이를 기반으로 하는 간편결제나 지역사랑상품권 구매 기능도 중단될 수 있다.",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148954752",
+        "published": "2025-11-14",
+        "editionSha256": "ae5d3fce222473315978968d6d2522422b05aa49429379429a98cde85ed1cc81",
+        "startUtf16": 1182,
+        "endUtf16": 1252,
+        "chunks": [
+          "73959e1141f0d0abb682579459a91afcd3c7d0dbdb005a741369072615311d5f"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "A20",
+    "group": "conditional",
+    "scope": "PARTIAL",
+    "limit": "약정 유형에 따른 확대 대상 여부만 판단한다. 지역별 협약 체결 여부, 세부 지원 자격과 실제 이용 가능 시점은 별도로 확인해야 한다.",
+    "situation": {
+      "hidden": "중개형 채무조정 약정",
+      "ask": "새출발기금에서 체결한 채무조정 약정은 어떤 유형인가요?",
+      "then": "중개형 채무조정 약정자이므로 2026년 발표된 지역연계 지원 대상 확대를 통해 새롭게 포함되는 약정 유형에 해당한다. 근거는 148960086이다."
+    },
+    "claims": [
+      {
+        "doc": "148960086",
+        "quote": "지원 대상도 매입형 채무조정 약정자에 한정해 지원했으나 올해부터 중개형 채무조정 약정자까지 확대해",
+        "fact": "기존 매입형 약정자에 더해 2026년 지역연계 확대 방안은 중개형 약정자까지 포함한다.",
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148960086",
+        "published": "2026-02-27",
+        "editionSha256": "7651accd892a4ed7f12b078af2d9a05e8ce19a2ea9db93bae2ecfba0404c29c4",
+        "startUtf16": 2111,
+        "endUtf16": 2165,
+        "chunks": [
+          "8738fbb9bea7eb9e313b43769643dcce6a27444910090679dbdf8c1f4c6141ed"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "A21",
+    "group": "unsupported",
+    "scope": "INSUFFICIENT",
+    "limit": "지정된 20개 본문에서는 최초 참여 저축은행 전체의 금리 범위와 참여 금융회사 명단을 확인할 수 있지만, 개별 저축은행별 최저금리는 확인할 수 없다. 특정 은행을 지목할 근거가 부족하다.",
+    "situation": null,
+    "claims": []
+  },
+  {
+    "id": "A22",
+    "group": "unsupported",
+    "scope": "INSUFFICIENT",
+    "limit": "지정된 20개 본문에는 숨은보험금 조회 및 청구 방법은 있지만 정상 청구 이후 보험금 지급의 최대 처리기한을 확정할 근거가 없다.",
+    "situation": null,
+    "claims": []
+  },
+  {
+    "id": "A23",
+    "group": "unsupported",
+    "scope": "INSUFFICIENT",
+    "limit": "지정된 20개 본문에는 안심차단서비스의 해제 방법이 제시돼 있지만, 해제 정보의 금융회사 간 반영 소요시간이나 오픈뱅킹 거래의 정확한 재개 시점은 명시돼 있지 않다.",
+    "situation": null,
+    "claims": []
+  },
+  {
+    "id": "A24",
+    "group": "unsupported",
+    "scope": "INSUFFICIENT",
+    "limit": "지정된 20개 공식 본문에서는 해지·탈퇴 방해 행위에 관한 다크패턴 기준과 가이드라인 이행 점검계획을 확인할 수 있지만 신고 접수 이후 조사 결과의 의무 통보기한은 확인할 수 없다.",
+    "situation": null,
+    "claims": []
+  }
+]

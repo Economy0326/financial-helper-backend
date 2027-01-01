@@ -1,0 +1,19 @@
+allprojects {
+    plugins.withId('java') {
+        def output = layout.buildDirectory.dir('evaluation/final-published-classes')
+        tasks.register('compileFinalPublishedSearch', JavaCompile) {
+            dependsOn tasks.named('classes')
+            source = files('scripts/evaluation/FinalPublishedSearch.java')
+            classpath = sourceSets.main.runtimeClasspath
+            destinationDirectory.set(output)
+            options.encoding = 'UTF-8'
+            sourceCompatibility = '21'
+            targetCompatibility = '21'
+        }
+        tasks.register('verifyFinalPublishedSearch', JavaExec) {
+            dependsOn tasks.named('compileFinalPublishedSearch')
+            classpath = files(output) + sourceSets.main.runtimeClasspath
+            mainClass = 'com.financialhelper.retrieval.FinalPublishedSearch'
+        }
+    }
+}

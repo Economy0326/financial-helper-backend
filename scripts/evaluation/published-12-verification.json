@@ -1,0 +1,112 @@
+{
+  "generation": "3fe260b4-8fb5-42d4-a643-8eb484f2f24f",
+  "eligibleEditions": 12,
+  "spanHashes": 41,
+  "oldMembersPreserved": 34,
+  "protectedTablesEqual": [
+    "account",
+    "account_identity",
+    "source_reviewer_grant",
+    "account_session",
+    "flyway_schema_history",
+    "document_guidance_session",
+    "saved_guidance_report",
+    "guidance_call_budget",
+    "guidance_budget_policy"
+  ],
+  "oldEditionAndChunkIdsPreserved": true,
+  "orphans": 0,
+  "retrieval": {
+    "previousMembers": 34,
+    "members": 41,
+    "combinedOffered": [
+      {
+        "published": "2025-07-22",
+        "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+        "rank": 1
+      },
+      {
+        "published": "2025-07-22",
+        "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+        "rank": 2
+      },
+      {
+        "published": "2025-07-22",
+        "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+        "rank": 3
+      },
+      {
+        "published": "2025-09-01",
+        "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554",
+        "rank": 4
+      },
+      {
+        "published": "2025-07-22",
+        "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+        "rank": 5
+      }
+    ],
+    "editions": 12,
+    "documents": [
+      {
+        "allAnchorsInOneOfferedChunk": true,
+        "publicHit": true,
+        "offeredRanks": [
+          1,
+          2,
+          5
+        ],
+        "anchorsInOfferedDocument": [
+          "착오송금",
+          "5000만 원",
+          "1억 원"
+        ],
+        "chunks": 3,
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148938089"
+      },
+      {
+        "allAnchorsInOneOfferedChunk": true,
+        "publicHit": true,
+        "offeredRanks": [
+          1,
+          2
+        ],
+        "anchorsInOfferedDocument": [
+          "72세",
+          "4억 원",
+          "신규신청자"
+        ],
+        "chunks": 2,
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148959138"
+      },
+      {
+        "allAnchorsInOneOfferedChunk": true,
+        "publicHit": true,
+        "offeredRanks": [
+          1,
+          2
+        ],
+        "anchorsInOfferedDocument": [
+          "신규 계약분",
+          "해마다 재산정"
+        ],
+        "chunks": 2,
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148938404"
+      }
+    ],
+    "combinedQuestion": "예금보호한도 인상은 언제 발표했고 언제 실제 시행됐나요? 퇴직연금도 모두 같은 보호를 받나요?"
+  },
+  "registration": {
+    "route": "native authenticated administrator UI",
+    "editionDigestsMatched": 3,
+    "duplicatesBlockedInPreview": 3,
+    "publicAdminGuidanceCatalogs": [
+      12,
+      12,
+      12
+    ],
+    "sourceRegressionTestsPassed": 6,
+    "paidModelCalls": 0,
+    "externalTokenCounts": 0
+  }
+}

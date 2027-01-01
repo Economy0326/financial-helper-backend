@@ -1,0 +1,49 @@
+{
+  "combinedQuestion" : "예금보호한도 인상은 언제 발표했고 언제 실제 시행됐나요? 퇴직연금도 모두 같은 보호를 받나요?",
+  "previousMembers" : 34,
+  "members" : 42,
+  "combinedOffered" : [ {
+    "rank" : 1,
+    "published" : "2025-07-22",
+    "url" : "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438"
+  }, {
+    "rank" : 2,
+    "published" : "2025-07-22",
+    "url" : "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438"
+  }, {
+    "rank" : 3,
+    "published" : "2025-07-22",
+    "url" : "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438"
+  }, {
+    "rank" : 4,
+    "published" : "2025-09-01",
+    "url" : "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554"
+  }, {
+    "rank" : 5,
+    "published" : "2025-07-22",
+    "url" : "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438"
+  } ],
+  "editions" : 12,
+  "documents" : [ {
+    "chunks" : 1,
+    "url" : "https://www.korea.kr/news/policyNewsView.do?newsId=148911129",
+    "allAnchorsInOneOfferedChunk" : true,
+    "publicHit" : true,
+    "offeredRanks" : [ 1 ],
+    "anchorsInOfferedDocument" : [ "계약기간 중", "자동처리방법을 설정·변경" ]
+  }, {
+    "chunks" : 4,
+    "url" : "https://www.korea.kr/news/policyNewsView.do?newsId=148885436",
+    "allAnchorsInOneOfferedChunk" : true,
+    "publicHit" : true,
+    "offeredRanks" : [ 1, 2, 3 ],
+    "anchorsInOfferedDocument" : [ "위법계약해지권", "해지시점 이전", "투자손실" ]
+  }, {
+    "chunks" : 3,
+    "url" : "https://www.korea.kr/news/policyNewsView.do?newsId=148957159",
+    "allAnchorsInOneOfferedChunk" : true,
+    "publicHit" : true,
+    "offeredRanks" : [ 1, 2, 5 ],
+    "anchorsInOfferedDocument" : [ "계약(가입) 절차보다", "취소·탈퇴 등의 방해" ]
+  } ]
+}

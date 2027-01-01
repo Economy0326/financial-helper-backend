@@ -52,8 +52,22 @@ dependencies {
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+// The frozen Claim baseline replays against its recorded product revision.
+sourceSets.test.java {
+	exclude 'com/financialhelper/retrieval/IsolatedRetrievalBaselineTest.java'
+	exclude 'com/financialhelper/retrieval/DocumentSearchTrace.java'
+}
+
 tasks.named('test') {
 	useJUnitPlatform()
+}
+
+tasks.register('documentReasoningStudy', JavaExec) {
+	group = 'verification'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'com.financialhelper.retrieval.DocumentReasoningStudy'
+	systemProperty 'documentStudy.protocol', '929fae99a6ac6cc4229286f7d049fd16646e6de756ccd11af1d0a51152ce67c6'
+	args '--loopback'
 }
 
 // 격리 브라우저 테스트 전용 서버로, 로컬 실행 프로필을 사용하지 않는다.

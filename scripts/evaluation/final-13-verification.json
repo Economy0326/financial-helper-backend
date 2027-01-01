@@ -1,0 +1,142 @@
+{
+  "generation": "2842a575-c432-4c02-bf7f-b46444572d97",
+  "snapshotUtc": "2026-12-30T01:39:04.622339+00:00",
+  "backupSha": "b639d8787368cff900239b6b12a777ff6478515ce38dca99cef3e0a8900f0351",
+  "backupBytes": 1697075,
+  "indexFiles": 21,
+  "verifiedMigrationRows": 83,
+  "tables": 24,
+  "differentTables": [
+    "source_chunk"
+  ],
+  "orphanReferences": 0,
+  "activeVectorsEqual": 44,
+  "differingPrivateVectors": 1,
+  "nonDerivedChunkFieldsEqual": 161,
+  "lexemeDifference": [
+    43,
+    37
+  ],
+  "syntheticEvidence": [
+    {
+      "field": "body",
+      "winTokens": 175,
+      "linuxTokens": 168,
+      "parserChanges": 1,
+      "winTypes": [
+        "asciiword",
+        "blank",
+        "word"
+      ],
+      "linuxTypes": [
+        "blank",
+        "host",
+        "protocol",
+        "url",
+        "url_path",
+        "word"
+      ]
+    },
+    {
+      "neutralExample": "📌가",
+      "matchedParserDifference": true
+    }
+  ],
+  "storedProductKeywordsEqual": true,
+  "identityFieldsExceptLoginTimeEqual": true,
+  "publication": {
+    "generation": "2842a575-c432-4c02-bf7f-b46444572d97",
+    "eligibleEditions": 13,
+    "spanHashes": 44,
+    "oldMembersPreserved": 41,
+    "protectedTablesEqual": [
+      "source_reviewer_grant",
+      "flyway_schema_history",
+      "document_guidance_session",
+      "saved_guidance_report",
+      "guidance_call_budget",
+      "guidance_budget_policy"
+    ],
+    "sessionChangedSincePrelogin": true,
+    "oldEditionAndChunkIdsPreserved": true,
+    "orphans": 0
+  },
+  "retrieval": {
+    "editions": 13,
+    "combinedOffered": [
+      {
+        "rank": 1,
+        "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+        "published": "2025-07-22"
+      },
+      {
+        "rank": 2,
+        "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+        "published": "2025-07-22"
+      },
+      {
+        "rank": 3,
+        "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+        "published": "2025-07-22"
+      },
+      {
+        "rank": 4,
+        "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554",
+        "published": "2025-09-01"
+      },
+      {
+        "rank": 5,
+        "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+        "published": "2025-07-22"
+      }
+    ],
+    "members": 44,
+    "previousMembers": 41,
+    "combinedQuestion": "예금보호한도 인상은 언제 발표했고 언제 실제 시행됐나요? 퇴직연금도 모두 같은 보호를 받나요?",
+    "documents": [
+      {
+        "publicHit": true,
+        "allAnchorsInOneOfferedChunk": true,
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148957159",
+        "chunks": 3,
+        "anchorsInOfferedDocument": [
+          "계약(가입) 절차보다",
+          "취소·탈퇴 등의 방해"
+        ],
+        "offeredRanks": [
+          1,
+          2,
+          3
+        ]
+      }
+    ]
+  },
+  "priorEditions": 12,
+  "finalEditions": 13,
+  "publicListPages": [
+    10,
+    3
+  ],
+  "guidanceListPages": [
+    10,
+    3
+  ],
+  "publicStrip": 10,
+  "guidanceStrip": 10,
+  "urlDuplicateBlockedInPreview": true,
+  "documentHashes": {
+    "approvedEdition": "e595192767a33fb8ea68d0620a98e090df5b259b689a9d51683b3f0a32c042fa",
+    "storedRaw": "9f76e531afca45a8720e777dd1119d141eb3f13a68daa52e3ae34c01167a7fb9",
+    "normalizedText": "9f76e531afca45a8720e777dd1119d141eb3f13a68daa52e3ae34c01167a7fb9"
+  },
+  "composeRestart": {
+    "healthyServices": 4,
+    "hashesVerified": 21,
+    "catalogScopes": [
+      13,
+      13
+    ],
+    "darkPatternPublicHit": true,
+    "externalAiDisabled": true
+  }
+}

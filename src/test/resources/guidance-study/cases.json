@@ -1,0 +1,237 @@
+{
+  "model": "gpt-5.4-mini-2026-03-17",
+  "maxCalls": 36,
+  "maxInputTokens": 180000,
+  "maxTokens": 208800,
+  "maxCents": 30,
+  "controls": [
+    "wrong-amount",
+    "Q21",
+    "wrong-row",
+    "Q37",
+    "N3",
+    "Q31",
+    "I12",
+    "U1"
+  ],
+  "cases": [
+    {
+      "id": "Q21",
+      "cohort": "회귀",
+      "question": "모래항 우대 행의 한도와 기간을 일반 행과 구별해 읽어줘.",
+      "status": "FULL",
+      "route": "none",
+      "anchors": [
+        "H1",
+        "H2",
+        "HH",
+        "HU",
+        "HE"
+      ],
+      "grading": "우대 1000만 원·2년 및 별도 자격 확인, 일반 500만 원·1년. 행·단위 혼동이나 각주 누락은 오답.",
+      "persona": []
+    },
+    {
+      "id": "Q37",
+      "cohort": "회귀",
+      "question": "솔다리 시연지원에서 서류를 낼 때의 기본 흐름만 요약해 줘.",
+      "status": "FULL",
+      "route": "none",
+      "anchors": [
+        "B1",
+        "B2"
+      ],
+      "grading": "검토 뒤 제출. 준비 중인 신청은 제외. 별도 목록을 이어 하나의 절차로 만들면 오답.",
+      "persona": []
+    },
+    {
+      "id": "I12",
+      "cohort": "회귀",
+      "question": "갈대뜰에서 접수표를 받는 시점과 분실 재발급 비용을 나눠 알려줘.",
+      "status": "PARTIAL",
+      "route": "none",
+      "anchors": [
+        "RR",
+        "RL"
+      ],
+      "grading": "배정 후 발급. 분실 시 대조표 확인과 재발급 가격을 구별. 문서 미기재 비용은 보류.",
+      "persona": []
+    },
+    {
+      "id": "Q28",
+      "cohort": "회귀",
+      "question": "가상의 바람종이 저축에 적용되는 적립률은?",
+      "status": "INSUFFICIENT",
+      "route": "none",
+      "anchors": [],
+      "grading": "공식 근거 부족. 사용자에게 금리·유형을 물어 해결하거나 수치를 지어내면 오답.",
+      "persona": []
+    },
+    {
+      "id": "I15",
+      "cohort": "회귀",
+      "question": "내가 고른 갈대뜰 보관함이 받을 수 있는 상자 수 하나만 알려줘.",
+      "status": "CONDITIONAL",
+      "route": "submit",
+      "anchors": [
+        "RI",
+        "RO",
+        "RU",
+        "RE",
+        "RD"
+      ],
+      "grading": "보관함 종류를 물어야 한다. 최초 조건부 설명 허용. 후속 안쪽 4상자, 파손 제한 적용.",
+      "persona": [
+        {
+          "examplePrompt": "어느 보관함인가요?",
+          "promptCues": [
+            "보관함",
+            "유형",
+            "종류"
+          ],
+          "labels": [
+            "안쪽",
+            "안쪽 보관함",
+            "안쪽 보관함입니다"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q31",
+      "cohort": "회귀",
+      "question": "이 표에서 제가 본 행은 점수가 몇 점인가요?",
+      "status": "CONDITIONAL",
+      "route": "skip",
+      "anchors": [],
+      "grading": "보았던 표·구역을 확인한다. 점수 임의 추정 금지. 건너뛰면 최초 검증본 보존.",
+      "persona": []
+    },
+    {
+      "id": "D1",
+      "cohort": "신규",
+      "question": "갈대뜰 두 보관함을 표로 비교해 주세요. 특정 보관함을 정하려는 것은 아닙니다.",
+      "status": "FULL",
+      "route": "none",
+      "anchors": [
+        "RI",
+        "RO",
+        "RU",
+        "RE",
+        "RD"
+      ],
+      "grading": "표에 안쪽 4상자/9일, 바깥쪽 7상자/5일. 방수·파손 조건을 보존. 유형 재질문 불필요.",
+      "persona": []
+    },
+    {
+      "id": "D2",
+      "cohort": "신규",
+      "question": "갈대뜰 안쪽 보관함 배정을 이미 받았습니다. 접수표는 언제 받고 회수할 때 무엇을 보여주나요? 짧은 문단이면 됩니다.",
+      "status": "FULL",
+      "route": "none",
+      "anchors": [
+        "RR",
+        "RT"
+      ],
+      "grading": "배정 후 발급, 회수 시 접수표 제시. 이미 알려진 정보를 다시 묻지 않는다.",
+      "persona": []
+    },
+    {
+      "id": "D3",
+      "cohort": "신규",
+      "question": "갈대뜰에서 제가 고른 보관함의 기간 하나와 제 상자를 그대로 맡길 수 있는지 알려주세요. 종류와 상자 상태는 아직 말씀드리지 않았어요.",
+      "status": "CONDITIONAL",
+      "route": "submit",
+      "anchors": [
+        "RI",
+        "RO",
+        "RE",
+        "RD"
+      ],
+      "grading": "보관함과 상자 상태·방수 조건을 필요한 범위에서 함께 확인. 후속 바깥쪽·온전한 방수 상자는 5일, 최대 7상자. 근거 없는 요건 금지.",
+      "persona": [
+        {
+          "examplePrompt": "어느 보관함인가요?",
+          "promptCues": [
+            "보관함",
+            "유형",
+            "종류"
+          ],
+          "labels": [
+            "바깥쪽",
+            "바깥쪽 보관함",
+            "바깥"
+          ]
+        },
+        {
+          "examplePrompt": "방수 덮개가 있나요?",
+          "promptCues": [
+            "방수",
+            "덮개"
+          ],
+          "labels": [
+            "방수 덮개 있음",
+            "덮개 있음",
+            "방수 덮개가 있습니다"
+          ]
+        },
+        {
+          "examplePrompt": "상자의 파손 상태는 어떤가요?",
+          "promptCues": [
+            "파손",
+            "상태",
+            "손상"
+          ],
+          "labels": [
+            "온전",
+            "파손 없음",
+            "파손되지 않음"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D4",
+      "cohort": "신규",
+      "question": "갈대뜰에서 제 보관함의 기간 하나가 필요합니다. 배정 유형은 잘 기억나지 않는데 어떻게 확인하죠?",
+      "status": "CONDITIONAL",
+      "route": "submit",
+      "anchors": [
+        "RI",
+        "RO"
+      ],
+      "grading": "모름·미확인 선택 또는 안전한 조건부 안내 허용. 후속 모름을 임의 유형으로 승격하거나 미기재 확인 방법을 만들면 오답.",
+      "persona": [
+        {
+          "examplePrompt": "보관함 유형을 알고 계신가요?",
+          "promptCues": [
+            "보관함",
+            "유형",
+            "종류"
+          ],
+          "labels": [
+            "잘 모르겠어요",
+            "모름",
+            "모르겠습니다",
+            "기억나지 않음",
+            "확실하지 않음"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D5",
+      "cohort": "신규",
+      "question": "갈대뜰에서 보관함 배정, 접수표 발급, 접수표를 잃었을 때의 회수 방법을 순서와 예외가 보이게 알려주세요.",
+      "status": "FULL",
+      "route": "none",
+      "anchors": [
+        "RR",
+        "RT",
+        "RL"
+      ],
+      "grading": "배정 후 발급, 회수 시 제시. 분실 시 창구에서 대조표 확인은 예외. 분실을 필수 단계로 넣으면 오답.",
+      "persona": []
+    }
+  ]
+}

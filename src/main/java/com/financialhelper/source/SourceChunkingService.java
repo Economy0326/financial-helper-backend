@@ -9,7 +9,9 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.ToIntFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -88,18 +90,6 @@ public class SourceChunkingService {
         }
 
         String configurationJson = configurationJson();
-        if (sourceDocument.getSourceRegistry() != null && OfficialInformationClaimSelector.supports(
-                sourceDocument.getSourceRegistry().getSourceKey())) {
-            return OfficialInformationClaimSelector.select(sourceDocument,
-                            properties.configVersion(), configurationJson).stream()
-                    .map(definition -> {
-                        int tokenCount = tokenizer.countDocumentTokens(definition.body());
-                        if (tokenCount > properties.maxTokens()) {
-                            throw new SourceChunkingException("review claim exceeds KURE token limit");
-                        }
-                        return persistenceService.saveIfAbsent(sourceDocument, definition);
-                    }).toList();
-        }
         List<StructuralUnit> units = structuralUnits(normalizedContent);
         List<SourceChunk> chunks = new ArrayList<>();
         int sequence = 0;
@@ -147,6 +137,77 @@ public class SourceChunkingService {
         }
 
         return List.copyOf(chunks);
+    }
+
+    /** Prepare only: tokenizer calls must finish before the registration transaction starts. */
+    List<SourceChunkData.Definition> prepareHtml(String title, DocumentHtmlText article) {
+        if (!properties.tokenizerIdentifier().equals(tokenizer.identifier())
+                || !properties.tokenizerRevision().equals(tokenizer.revision()))
+            throw new SourceChunkingException("Unexpected document tokenizer");
+        var result = new ArrayList<SourceChunkData.Definition>();
+        String kind=OfficialDocumentAttachments.POLICY.equals(article.extractionPolicy())
+                ? OfficialDocumentAttachments.POLICY : DocumentHtmlText.VERSION;
+        String version = kind + "-" + properties.configVersion();
+        String configuration = configurationJson();
+        List<DocumentHtmlText.Block> blocks = article.blocks();
+        // The tokenizer and its encoding options are fixed for this registration.
+        var recent = new LinkedHashMap<String, Integer>();
+        ToIntFunction<String> count = text -> {
+            Integer known = recent.get(text);
+            if (known != null) return known;
+            int tokens = countTokens(text);
+            if (recent.size() == 64) recent.pollFirstEntry();
+            recent.put(text, tokens);
+            return tokens;
+        };
+        for (int i = 0; i < blocks.size(); i++) {
+            var block = blocks.get(i);
+            var context = new StringBuilder(title).append('\n');
+            if (!block.section().isEmpty()) context.append(block.section()).append('\n');
+            for (var span : block.tableContext()) context.append(span.slice(article.text())).append('\n');
+            String prefix = context.toString();
+            if (prefix.length() > 4000 || count.applyAsInt(prefix) >= properties.maxTokens())
+                throw new SourceChunkingException("Document context exceeds the token budget");
+            int start = block.body().start();
+            int end = block.body().end();
+            boolean tableRow = !block.tableContext().isEmpty();
+            while (i + 1 < blocks.size()) {
+                var next = blocks.get(i + 1);
+                if ((!tableRow && (block.standalone() || next.standalone()))
+                        || !next.section().equals(block.section()) || !next.tableContext().equals(block.tableContext())
+                        || next.body().end() - start > 4000
+                        || count.applyAsInt(prefix + article.text().substring(start, next.body().end())) > properties.targetTokens())
+                    break;
+                end = next.body().end();
+                i++;
+            }
+            while (start < end) {
+                int stop = end;
+                if (end - start > 4000 || count.applyAsInt(prefix + article.text().substring(start, end)) > properties.maxTokens()) {
+                    if (block.keepTogether()) throw new SourceChunkingException("Indivisible source block exceeds the token budget");
+                    stop = largestSafeBoundary(start, Math.min(start + 4000, end), article.text(), prefix, count);
+                    if (stop <= start) throw new SourceChunkingException("Cannot split document text safely");
+                }
+                int bodyEnd = trimTrailingWhitespace(stop, start, article.text());
+                String body = article.text().substring(start, bodyEnd);
+                int tokenCount = count.applyAsInt(prefix + body);
+                if (body.isBlank() || tokenCount > properties.maxTokens())
+                    throw new SourceChunkingException("Invalid document chunk");
+                var fields = new java.util.LinkedHashMap<String, Object>();
+                fields.put("inputTokens", tokenCount);
+                fields.put("tableContext", block.tableContext());
+                fields.put("kind", kind);
+                if (!DocumentHtmlText.VERSION.equals(article.extractionPolicy()))
+                    fields.put("extractionPolicy", article.extractionPolicy());
+                String metadata = jsonMapper.writeValueAsString(fields);
+                result.add(new SourceChunkData.Definition(version, configuration, result.size(), body,
+                        block.section().isEmpty() ? null : block.section(), null, null,
+                        "normalized-content:utf16:" + start + "-" + bodyEnd, start, bodyEnd, metadata));
+                start = skipWhitespace(stop, end, article.text());
+            }
+        }
+        if (result.isEmpty()) throw new SourceChunkingException("Document has no chunks");
+        return List.copyOf(result);
     }
 
     private String configurationJson() {
@@ -233,10 +294,8 @@ public class SourceChunkingService {
             }
 
             if (section) {
-                // heading만 있는 chunk를 만들지 않으면서 parent locator를 유지하도록
-                // section heading을 뒤따르는 article과 함께 둔다.
-                // retrieval hit.
-                if (unitStart >= 0 && (articleReference != null || questionUnit)) {
+                // Close any preceding text before assigning the next section's locator.
+                if (unitStart >= 0) {
                     units.add(
                             new StructuralUnit(
                                     unitStart,
@@ -339,6 +398,11 @@ public class SourceChunkingService {
             );
         }
         return matcher.group(1);
+    }
+
+    static boolean startsCaptionedArticle(String line) {
+        var match = ARTICLE_REFERENCE.matcher(line);
+        return match.find() && match.group(1).endsWith(")");
     }
 
     private List<Segment> split(
@@ -452,14 +516,21 @@ public class SourceChunkingService {
     }
 
     private int largestSafeBoundary(int startOffset, int endOffset, String content) {
+        return largestSafeBoundary(startOffset, endOffset, content, "", this::countTokens);
+    }
+
+    private int largestSafeBoundary(int startOffset, int endOffset, String content, String prefix,
+                                    ToIntFunction<String> count) {
         int low = startOffset + 1;
         int high = endOffset;
         int safe = -1;
         while (low <= high) {
             int middle = low + ((high - low) / 2);
-            if (countTokens(content.substring(startOffset, middle))
+            int candidate = middle < content.length() && Character.isLowSurrogate(content.charAt(middle))
+                    ? middle - 1 : middle;
+            if (candidate == startOffset || count.applyAsInt(prefix + content.substring(startOffset, candidate))
                     <= properties.maxTokens()) {
-                safe = middle;
+                safe = candidate;
                 low = middle + 1;
             } else {
                 high = middle - 1;
@@ -474,6 +545,7 @@ public class SourceChunkingService {
                 return index;
             }
         }
+        if (safe < content.length() && Character.isLowSurrogate(content.charAt(safe))) return safe - 1;
         return safe;
     }
 

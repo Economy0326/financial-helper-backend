@@ -30,7 +30,7 @@ services:
         value: "true"
       - key: LAW_OC
         sync: false
-      - key: AI_ENABLED
+      - key: RAG_ENABLED
         value: "false"
       - key: KAKAO_LOGIN_ENABLED
         value: "true"

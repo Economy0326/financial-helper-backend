@@ -86,6 +86,8 @@ public class PinnedOfficialSourceContentFetcher implements SourceContentFetcher 
                 if (!peerGuard.verified) throw new SecurityException("TLS peer was not verified");
                 int status = response.code();
                 if (status == 301 || status == 302 || status == 303 || status == 307 || status == 308) {
+                    if ("managed-source-review".equals(source.sourceKey()))
+                        throw new SourceIngestionException("SOURCE_URL_REVIEW_REQUIRED","Reviewed source must respond directly");
                     String location = response.header("Location");
                     if (location == null) throw new SourceIngestionException("SOURCE_REDIRECT_WITHOUT_LOCATION", "Redirect location missing");
                     current = urlPolicy.validate(current.resolve(location), source.officialDomain());

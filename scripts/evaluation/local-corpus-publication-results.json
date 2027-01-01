@@ -1,0 +1,86 @@
+{
+  "checkedOnSeoul": "2026-12-29",
+  "environment": "native-business-v83",
+  "publication": {
+    "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148967673",
+    "normalizedSha256": "18b393eb2b437b295ea63e6903828ce4832b89fe3d0fe52e3d58e25e0a8cb737",
+    "chunksByUtf16Start": {
+      "0": [
+        828,
+        "357081b104ae1811b7d2713aff87edb126765202453bd3d6764995eb752b4142"
+      ],
+      "829": [
+        1448,
+        "0a2d77eee5faebb1a75b9b238a80f22d5cadfec54ea13e08bfa06fe0e6dab1ad"
+      ]
+    },
+    "activeGeneration": "174f5940-da2a-4cbb-8905-a8aabbccb216",
+    "totalEditions": 22,
+    "totalChunks": 151,
+    "publicEditions": 9,
+    "adminPublishedEditions": 9,
+    "guidanceEditions": 9,
+    "activeChunks": 34,
+    "previousActiveChunksRetained": 32,
+    "preexistingEditionsRetained": 21,
+    "preexistingChunksRetained": 149,
+    "unchangedProtectedTableFingerprints": 9,
+    "orphanReferences": 0
+  },
+  "checks": {
+    "kakaoCallbackHttp": 302,
+    "reviewerAccessHttp": 200,
+    "publicTitleLookupsWithSourceAndExcerpt": [
+      9,
+      9
+    ],
+    "titleLookupsWithEligibleGuidanceEvidence": [
+      9,
+      9
+    ],
+    "youthQuestionRequiredSpans": [
+      3,
+      3
+    ],
+    "modelCalls": 0,
+    "externalCountCalls": 0
+  },
+  "recheck": {
+    "existingUrls": 78,
+    "existingTechnicalHolds": 71,
+    "existingEditorialHolds": 6,
+    "published": 1,
+    "additionalPublishable": 0,
+    "changedFirstStructuralBarrier": [
+      "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156513679",
+      "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156440312"
+    ],
+    "additionalUrls": [
+      {
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148915906",
+        "http": 302,
+        "decision": "redirect_hold"
+      },
+      {
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148903092",
+        "http": 302,
+        "decision": "redirect_hold"
+      },
+      {
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148922505",
+        "http": 302,
+        "decision": "redirect_hold"
+      },
+      {
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148959264",
+        "http": 302,
+        "decision": "redirect_hold"
+      },
+      {
+        "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148959138",
+        "http": 200,
+        "decision": "prior_edition_mixed_effective_dates_hold"
+      }
+    ]
+  }
+}

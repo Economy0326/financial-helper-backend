@@ -1,0 +1,30 @@
+{
+  "generation" : "606d1dfa-60f0-44cc-9b88-8c3a212727a2",
+  "originalGeneration" : "84d167f5-fcdc-4bc8-afc0-eb56a015dc6e",
+  "members" : 34,
+  "publicAndGuidanceEditions" : 9,
+  "baselineMembersRetained" : 32,
+  "checks" : [ {
+    "url" : "https://www.korea.kr/news/policyNewsView.do?newsId=148967673",
+    "reviewedBodySha256" : "ed0e32c07000a9f0c4db8b2a760691db611ec6c67ea83050a3f5a862c95991b0",
+    "excludedFigures" : 1,
+    "metadata" : {
+      "title" : "맞춤형 재무상담 받고 청년미래적금 우대금리 0.2%p도 챙기고",
+      "organization_name" : "금융위원회",
+      "published_at" : "2026-07-06",
+      "document_version" : 1,
+      "content_sha256" : "18b393eb2b437b295ea63e6903828ce4832b89fe3d0fe52e3d58e25e0a8cb737"
+    },
+    "chunksByStart" : {
+      "0" : [ 828, "357081b104ae1811b7d2713aff87edb126765202453bd3d6764995eb752b4142" ],
+      "829" : [ 1448, "0a2d77eee5faebb1a75b9b238a80f22d5cadfec54ea13e08bfa06fe0e6dab1ad" ]
+    },
+    "publicHit" : true,
+    "aiEligibleHit" : true,
+    "anchorsInOfferedEvidence" : {
+      "만 19세에서 34세" : true,
+      "청년도약계좌 또는 청년미래적금" : true,
+      "본인인증을 거쳐 온라인 재무진단" : true
+    }
+  } ]
+}

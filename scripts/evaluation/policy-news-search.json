@@ -1,0 +1,101 @@
+{
+  "documents": {
+    "148967724": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148967724",
+      "sha256": "a525ebaaf2a3bd5000105bb3e54681a31e4b97111f93d146e5cbd777ef181be0",
+      "reviewedBodySha256": "672a599e1a60201c2d7e36bc4a6b296a1aab311f739e84b858b6422a8ed394af"
+    },
+    "148959138": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148959138",
+      "sha256": "2f0a9cc6d261116323611f8111959f22c80497486d495bafeeafa676268e990f",
+      "reviewedBodySha256": "c3b60db5a97156f14d58792f14ba6c3058fd817c6c8e5b03dd8ffc81b63a9ca0"
+    },
+    "148961691": {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148961691",
+      "sha256": "fb95d5835e156d0cf25a7185d9f5759e15fb087170637654c76d8c460790a38f",
+      "reviewedBodySha256": "aed218954e7b03eb3df3691862370af0a53005052bd9c30105934918538bf40f"
+    }
+  },
+  "cases": [
+    {
+      "group": "policy-news",
+      "question": "숨은보험금을 어디에서 조회하고 청구할 수 있나요?",
+      "required": [
+        {
+          "document": "148967724",
+          "start": 636,
+          "end": 663
+        }
+      ]
+    },
+    {
+      "group": "policy-news",
+      "question": "주택연금이 개편되면 초기보증료와 연 보증료는 각각 어떻게 바뀌나요?",
+      "required": [
+        {
+          "document": "148959138",
+          "start": 783,
+          "end": 808
+        },
+        {
+          "document": "148959138",
+          "start": 878,
+          "end": 905
+        }
+      ]
+    },
+    {
+      "group": "policy-news",
+      "question": "우대형 주택연금 지원 확대는 어떤 주택 가격과 신청일을 기준으로 발표됐나요?",
+      "required": [
+        {
+          "document": "148959138",
+          "start": 696,
+          "end": 712
+        },
+        {
+          "document": "148959138",
+          "start": 751,
+          "end": 767
+        }
+      ]
+    },
+    {
+      "group": "policy-news",
+      "question": "청년 미래이음 대출 대상은 누구이고 어떤 점을 심사하나요?",
+      "required": [
+        {
+          "document": "148961691",
+          "start": 341,
+          "end": 365
+        },
+        {
+          "document": "148961691",
+          "start": 384,
+          "end": 396
+        }
+      ]
+    },
+    {
+      "group": "policy-news",
+      "question": "보험금을 조회하는 경로와 청년 미래이음 대출의 거치·상환 기간을 각각 알려주세요.",
+      "required": [
+        {
+          "document": "148967724",
+          "start": 636,
+          "end": 663
+        },
+        {
+          "document": "148961691",
+          "start": 444,
+          "end": 461
+        }
+      ]
+    },
+    {
+      "group": "policy-news",
+      "question": "임대차계약서의 확정일자를 받으려면 어떤 신분증을 가져가야 하나요?",
+      "required": []
+    }
+  ]
+}

@@ -1,9 +1,6 @@
 package com.financialhelper.e2e;
 
 import com.financialhelper.FinancialHelperBackendApplication;
-import com.financialhelper.procedure.ProcedureStatus;
-import com.financialhelper.procedure.ProcedureVersion;
-import com.financialhelper.procedure.ProcedureVersionRepository;
 import tools.jackson.databind.json.JsonMapper;
 
 import org.springframework.boot.builder.SpringApplicationBuilder;
@@ -15,19 +12,13 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 /** Test-classpath-only HTTP server. The console controls fixtures; no fixture HTTP endpoint exists. */
 public final class FollowUpBrowserE2EHarness {
-    private static final String ACCOUNT_SCENARIO = "UNAUTHORIZED_ACCOUNT_TRANSFER";
-    private static final String ACCOUNT_INSTITUTION = "GENERIC_FINANCIAL_INSTITUTION";
-    private static final String ACCOUNT_PRODUCT = "BANK_ACCOUNT";
 
     private FollowUpBrowserE2EHarness() {}
 
@@ -45,9 +36,9 @@ public final class FollowUpBrowserE2EHarness {
                             || !"8080".equals(environment.getProperty("server.port"))) {
                         throw new IllegalStateException("Browser E2E profile, database, or server bind mismatch");
                     }
+                    requireRefreshDisabled(environment);
                     for (String disabled : List.of("app.auth.kakao.enabled", "app.auth.naver.enabled",
-                            "app.law-open-api.enabled", "app.source-ingestion.run-on-startup",
-                            "app.card-corpus.run-on-startup", "app.breadth-corpus.run-on-startup",
+                            "app.law-open-api.enabled",
                             "app.ai.enabled")) {
                         if (!"false".equalsIgnoreCase(environment.getProperty(disabled))) {
                             throw new IllegalStateException("External integration must remain disabled: " + disabled);
@@ -70,6 +61,12 @@ public final class FollowUpBrowserE2EHarness {
             System.out.println("BROWSER_E2E_READY run=" + guard.runId()
                     + " database=" + database + " migrations=V36,V37");
             commands(context, jdbc, guard);
+        }
+    }
+
+    static void requireRefreshDisabled(org.springframework.core.env.Environment environment) {
+        if (!"-".equals(environment.getProperty("app.managed-documents.check-cron"))) {
+            throw new IllegalStateException("Browser E2E requires scheduled document refresh to be disabled");
         }
     }
 
@@ -238,80 +235,22 @@ public final class FollowUpBrowserE2EHarness {
 
     private static void commands(ConfigurableApplicationContext context, JdbcTemplate jdbc,
             Guard guard) throws IOException {
-        ProcedureVersionRepository versions = context.getBean(ProcedureVersionRepository.class);
         BufferedReader input = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
-        System.out.println("Commands: auth-browser | seed-card | card-browser | overlap-account | supersede <consultation-id> <question-id> | inspect <consultation-id> | exit");
+        System.out.println("Commands: auth-browser | exit");
         String line;
         while ((line = input.readLine()) != null) {
-            String[] parts = line.trim().split("\\s+");
             try {
-                switch (parts[0]) {
+                switch (line.trim()) {
                     case "auth-browser" -> BrowserE2EAccountAuthFixture.verify(context, jdbc, guard);
-                    case "seed-card" -> BrowserE2ECardFixture.seed(context, jdbc, guard);
-                    case "emergency-smoke" -> BrowserE2EEmergencySmoke.run(context, jdbc, guard);
-                    case "intake-edges" -> BrowserE2EIntakeEdges.run(context, jdbc, guard);
-                    case "card-browser" -> BrowserE2ECardFlow.run(context, jdbc, guard);
-                    case "seed-deposit" -> BrowserE2EDepositFixture.seed(context, jdbc, guard);
-                    case "deposit-browser" -> BrowserE2EDepositFlow.run(context, jdbc, guard);
-                    case "seed-action" -> BrowserE2EActionFixture.seed(context, jdbc, guard);
-                    case "overlap-account" -> overlapAccount(versions, guard);
-                    case "supersede" -> {
-                        if (parts.length != 3) throw new IllegalArgumentException("Two IDs required");
-                        int changed = jdbc.update("update follow_up_question set superseded_at = current_timestamp "
-                                + "where consultation_id = ? and id = ? and question_scope = 'VERSION_BOUND' "
-                                + "and superseded_at is null", UUID.fromString(parts[1]), UUID.fromString(parts[2]));
-                        if (changed != 1) throw new IllegalArgumentException("One active VERSION_BOUND question required");
-                        System.out.println("QUESTION_SUPERSEDED");
-                    }
-                    case "inspect" -> {
-                        if (parts.length != 2) throw new IllegalArgumentException("Consultation ID required");
-                        UUID consultationId = UUID.fromString(parts[1]);
-                        String step = jdbc.queryForObject("select current_step from consultation where id = ?",
-                                String.class, consultationId);
-                        Integer superseded = jdbc.queryForObject("select count(*) from follow_up_question "
-                                + "where consultation_id = ? and superseded_at is not null", Integer.class,
-                                consultationId);
-                        System.out.println("CONSULTATION step=" + step + " supersededQuestions=" + superseded);
-                    }
                     case "exit" -> { return; }
                     default -> System.out.println("UNKNOWN_COMMAND");
                 }
             } catch (Exception exception) {
                 String reason = exception.getMessage();
-                if ("deposit-browser".equals(parts[0]) && exception.getStackTrace().length > 0) {
-                    var location = exception.getStackTrace()[0];
-                    System.out.println("DEPOSIT_E2E_FAILURE_LOCATION " + location.getClassName()
-                            + "." + location.getMethodName() + ":" + location.getLineNumber());
-                }
                 System.out.println("FIXTURE_COMMAND_REJECTED " + exception.getClass().getSimpleName()
                         + (reason != null && reason.matches("E2E_[A-Z0-9_]+") ? " " + reason : ""));
             }
         }
-    }
-
-    private static void overlapAccount(ProcedureVersionRepository versions, Guard guard) {
-        List<ProcedureVersion> approved = versions.findByScenarioAndInstitutionAndProductTypeAndStatus(
-                ACCOUNT_SCENARIO, ACCOUNT_INSTITUTION, ACCOUNT_PRODUCT, ProcedureStatus.APPROVED);
-        if (approved.stream().anyMatch(version -> ("browser-e2e:" + guard.runId())
-                .equals(version.getReviewNotes()))) {
-            System.out.println("OVERLAP_ALREADY_PRESENT");
-            return;
-        }
-        if (approved.size() != 1) {
-            throw new IllegalStateException("Exactly one seed ACCOUNT version required");
-        }
-        ProcedureVersion source = approved.getFirst();
-        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
-        ProcedureVersion overlap = new ProcedureVersion(source.getScenario(), source.getInstitution(),
-                source.getProductType(), source.getVersion() + 1, ProcedureStatus.APPROVED,
-                source.getApplicabilityStartDate(), source.getApplicabilityEndDate(),
-                source.getRequiredFactsJson(), source.getConditionRulesJson(), source.getActionStepsJson(),
-                source.getDocumentRequirementsJson(), source.getEvidenceReferencesJson(),
-                source.getReviewedContactsJson(), source.getReviewedValuesJson(),
-                source.getConditionsExceptionsJson(), "browser-e2e:" + guard.runId(),
-                "browser-e2e-fixture", now, now);
-        versions.saveAndFlush(overlap);
-        System.out.println("OVERLAP_READY id=" + overlap.getId());
     }
 
     record Guard(String runId, String jdbcUrl, String databaseName, int port, String containerId,

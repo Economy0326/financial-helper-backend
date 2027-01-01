@@ -1,5 +1,8 @@
 package com.financialhelper.source;
 
+import com.financialhelper.account.AccountProvider;
+import com.financialhelper.account.AccountSessionService;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -7,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
@@ -43,6 +47,11 @@ class SourceDocumentWriterIntegrationTest {
     private JdbcTemplate
             jdbcTemplate;
 
+    @Autowired private TransactionTemplate transactions;
+    @Autowired private DocumentUsageReviewService usage;
+    @Autowired private AccountSessionService accounts;
+    @Autowired private EntityManager entityManager;
+
     @BeforeEach
     void createFixture() {
         fixtureSourceKey = "test-writer-" + UUID.randomUUID();
@@ -63,12 +72,6 @@ class SourceDocumentWriterIntegrationTest {
 
     @org.junit.jupiter.api.AfterEach
     void deleteFixture() {
-        jdbcTemplate.update(
-                "DELETE FROM source_chunk_indexing WHERE source_chunk_id IN "
-                        + "(SELECT id FROM source_chunk WHERE source_document_id IN "
-                        + "(SELECT id FROM source_document WHERE source_registry_id = ?))",
-                fixtureSourceId
-        );
         jdbcTemplate.update(
                 "DELETE FROM source_chunk WHERE source_document_id IN "
                         + "(SELECT id FROM source_document WHERE source_registry_id = ?)",
@@ -277,7 +280,7 @@ class SourceDocumentWriterIntegrationTest {
     }
 
     @Test
-    void changedPdfRawBytesCreateNewVersionWithoutInheritingSyntheticReview() {
+    void changedPdfRawBytesCreateNewVersionWithoutInheritingUsageRights() {
         jdbcTemplate.update("UPDATE source_registry SET acquisition_type = 'PDF' WHERE id = ?",
                 fixtureSourceId);
         SourceRegistry source = sourceRegistryRepository
@@ -289,24 +292,21 @@ class SourceDocumentWriterIntegrationTest {
         SourceDocument original = sourceDocumentRepository
                 .findBySourceRegistry_IdAndStatus(fixtureSourceId, SourceDocumentStatus.ACTIVE)
                 .orElseThrow();
-        UUID reviewId = UUID.randomUUID();
-        try {
-            jdbcTemplate.update("""
-                    INSERT INTO source_applicability_review (
-                      id, source_document_id, reviewed_raw_sha256, scope_kind, scenario,
-                      applicability_start_date, review_status, condition_required,
-                      exception_required, conditions_reviewed, exceptions_reviewed,
-                      reviewed_by, reviewed_at)
-                    VALUES (?, ?, ?, 'COMMON', 'SYNTHETIC_TEST', ?, 'APPROVED',
-                      FALSE, FALSE, TRUE, TRUE, 'isolated-test', CURRENT_TIMESTAMP)
-                    """, reviewId, original.getId(), first.rawSha256(),
-                    java.time.LocalDate.of(2025, 9, 1));
+        // Rights decisions are append-only. Roll back the fixture, including its synthetic reviewer.
+        transactions.executeWithoutResult(tx -> {
+            tx.setRollbackOnly();
+            var reviewer = accounts.createSession(AccountProvider.NAVER, fixtureSourceKey, "fixture").account();
+            entityManager.flush(); // The JDBC rights writer reads the reviewer in the same transaction.
+            var decision = usage.recordDecision(reviewer.getId(), original.getId(), first.rawSha256(), 1,
+                    source.getCanonicalUrl(), List.of("STORE", "EXTRACT", "REVIEW"), true, true,
+                    "ALLOWED", "synthetic PDF fixture", null);
 
             var repeated = sourceDocumentWriter.saveIfCurrent(snapshot,
                     pdfParsed(source, "synthetic-pdf-raw-v1", "동일한 추출 본문",
                             firstTime.plusHours(1)));
             assertThat(repeated.outcome()).isEqualTo(SourceIngestionResult.Outcome.UNCHANGED);
             assertThat(repeated.documentVersion()).isEqualTo(1);
+            usage.requireUsage(original);
 
             var changed = sourceDocumentWriter.saveIfCurrent(snapshot,
                     pdfParsed(source, "synthetic-pdf-raw-v2", "동일한 추출 본문",
@@ -320,17 +320,12 @@ class SourceDocumentWriterIntegrationTest {
             assertThat(versions.get(1).getStatus()).isEqualTo(SourceDocumentStatus.ACTIVE);
             assertThat(versions.get(1).getContentSha256()).isEqualTo(versions.get(0).getContentSha256());
             assertThat(versions.get(1).getRawSha256()).isNotEqualTo(versions.get(0).getRawSha256());
-            assertThat(jdbcTemplate.queryForObject(
-                    "SELECT count(*) FROM source_applicability_review WHERE source_document_id = ?",
-                    Integer.class, versions.get(1).getId())).isZero();
-            assertThat(jdbcTemplate.queryForObject("""
-                    SELECT count(*) FROM source_applicability_review r
-                    JOIN source_document d ON d.id = r.source_document_id
-                    WHERE r.id = ? AND d.status = 'ACTIVE' AND d.raw_sha256 = r.reviewed_raw_sha256
-                    """, Integer.class, reviewId)).isZero();
-        } finally {
-            jdbcTemplate.update("DELETE FROM source_applicability_review WHERE id = ?", reviewId);
-        }
+            assertThat(usage.usageHistory(versions.get(0))).containsExactly(decision);
+            assertThat(usage.usageHistory(versions.get(1))).isEmpty();
+            assertThatThrownBy(() -> usage.requireUsage(versions.get(1)))
+                    .isInstanceOfSatisfying(SourceReviewException.class,
+                            failure -> assertThat(failure.getCode()).isEqualTo("SOURCE_USAGE_REVIEW_REQUIRED"));
+        });
     }
 
     // fetch 도중 content selector가 변경되면 오래된 Snapshot을 저장하지 않는지 확인

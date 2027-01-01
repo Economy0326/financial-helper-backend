@@ -1,0 +1,28 @@
+// Explicit manual invocation. The normal build and test tasks never contact the count API.
+allprojects {
+    plugins.withId('java') {
+        tasks.register('responsesTrialClasspath') {
+            dependsOn tasks.named('testClasses')
+            doLast {
+                // Native fixture verifies the actual PostgreSQL data directory before Spring startup.
+                def cp = sourceSets.main.runtimeClasspath + sourceSets.test.output.classesDirs + configurations.testRuntimeClasspath
+                layout.buildDirectory.file('responses-trial-classpath.txt').get().asFile.setText(cp.asPath, 'UTF-8')
+            }
+        }
+        tasks.register('countSyntheticGuidanceInputs', JavaExec) {
+            dependsOn tasks.named('testClasses')
+            classpath = sourceSets.test.runtimeClasspath
+            mainClass = 'com.financialhelper.retrieval.GuidanceInputCountProbe'
+            args '--synthetic-count-only'
+        }
+        ['write', 'recover'].each { phase ->
+            tasks.register("countedLedger${phase.capitalize()}", JavaExec) {
+                dependsOn tasks.named('testClasses')
+                classpath = sourceSets.test.runtimeClasspath
+                mainClass = 'com.financialhelper.retrieval.CountedBudgetScenario'
+                args "--${phase}"
+            }
+        }
+        tasks.named('countedLedgerRecover') { mustRunAfter tasks.named('countedLedgerWrite') }
+    }
+}

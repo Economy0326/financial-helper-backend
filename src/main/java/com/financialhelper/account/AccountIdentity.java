@@ -44,9 +44,12 @@ public class AccountIdentity {
     @Column(name = "last_seen_at", nullable = false)
     private OffsetDateTime lastSeenAt;
 
+    @Column(name = "primary_login", nullable = false)
+    private boolean primaryLogin;
+
     protected AccountIdentity() { }
 
-    public AccountIdentity(Account account, AccountProvider provider,
+    AccountIdentity(Account account, AccountProvider provider,
                            String providerSubject, OffsetDateTime now) {
         if (account == null || provider == null || providerSubject == null || providerSubject.isBlank()) {
             throw new IllegalArgumentException("provider identity is required");
@@ -54,10 +57,12 @@ public class AccountIdentity {
         this.account = account;
         this.provider = provider;
         this.providerSubject = providerSubject;
+        this.primaryLogin = true;
         this.createdAt = now;
         this.lastSeenAt = now;
     }
 
+    public boolean isPrimaryLogin() { return primaryLogin; }
     public UUID getId() { return id; }
     public Account getAccount() { return account; }
     public AccountProvider getProvider() { return provider; }

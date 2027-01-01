@@ -1,0 +1,2115 @@
+{
+  "freeze": {
+    "jarSha256": "e8f7bdf61b01f6db414a8f8f2c72ff84bd19c0ae8679838acd8cb0c4c0749a61",
+    "questionsSha256": "d945d380cd6a0d60f45a20f44164ea9ae22e359ddd8f4b9e41bd25a1c80625c3",
+    "rubricSha256": "3504503d006e8d26d8b49738fe49e7473d0cb45dda50bb9bbcc573be11e849cd",
+    "observerSha256": "ba0b34987346ee9a660ed60e61159aa62ca7ae52b55ffac0091620f6ace4bfdf",
+    "generation": "2842a575-c432-4c02-bf7f-b46444572d97",
+    "stoppingRulesSha256": "9f9376fc3154a81c6c9eb982fe10837414dbf4f3a23f8c9fb416525568c1bb04",
+    "previousSpendNanoUsd": 53843250,
+    "guidanceTurnSha256": "2c7be97773c96bde8c9b5661d92955c19dae29ea7fe4f4694403c20d448bc171"
+  },
+  "initialStarted": 24,
+  "followSubmitted": 1,
+  "countRequests": 42,
+  "paidRequests": 42,
+  "confirmedNanoUsdFromEnvelopes": 561415000,
+  "unconfirmedReserveNanoUsd": 0,
+  "timing": {
+    "count": {
+      "n": 42,
+      "meanMs": 684.54,
+      "p50Ms": 815.9,
+      "p95Ms": 1404.15
+    },
+    "generation": {
+      "n": 23,
+      "meanMs": 7857.92,
+      "p50Ms": 8075.9,
+      "p95Ms": 11491.85
+    },
+    "initial": {
+      "n": 24,
+      "meanMs": 13290.69,
+      "p50Ms": 13645.04,
+      "p95Ms": 17701.98
+    },
+    "search-0": {
+      "n": 24,
+      "meanMs": 1669.24,
+      "p50Ms": 1621.45,
+      "p95Ms": 2045.7
+    },
+    "initial-session-tx-ms": {
+      "n": 24,
+      "meanMs": 311.37,
+      "p50Ms": 309.23,
+      "p95Ms": 480.5
+    },
+    "review": {
+      "n": 19,
+      "meanMs": 2073.02,
+      "p50Ms": 1946.37,
+      "p95Ms": 3410.64
+    },
+    "save-ms": {
+      "n": 12,
+      "meanMs": 100.73,
+      "p50Ms": 75.9,
+      "p95Ms": 254.5
+    },
+    "follow": {
+      "n": 1,
+      "meanMs": 13304.91,
+      "p50Ms": 13304.91,
+      "p95Ms": 13304.91
+    },
+    "search-2": {
+      "n": 1,
+      "meanMs": 2140.93,
+      "p50Ms": 2140.93,
+      "p95Ms": 2140.93
+    },
+    "follow-session-tx-ms": {
+      "n": 1,
+      "meanMs": 307.2,
+      "p50Ms": 307.2,
+      "p95Ms": 307.2
+    }
+  },
+  "cases": [
+    {
+      "id": "L02",
+      "group": "direct",
+      "slots": [
+        {
+          "slot": 1,
+          "officialInput": 2890,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 2890,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 850,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 3740
+          },
+          "nanoUsd": 19975000
+        }
+      ],
+      "assessment": {
+        "continue": true,
+        "normal": false,
+        "complete": true,
+        "applies": true,
+        "exact": 6,
+        "cites": 7,
+        "support": 6,
+        "questionsOK": true,
+        "severe": false,
+        "note": "시행 계획과 당일 확인, 보호상품 운용분을 바르게 결합했다. 당일 문장 인용 하나가 제공된 원문 구간과 불일치해 검증 전 차단됐다.",
+        "factual": true
+      },
+      "retrieval": {
+        "top5MatchesFrozen": true,
+        "offeredMatchesFrozen": true,
+        "requiredSpans": 2,
+        "offeredRequiredSpans": 1
+      },
+      "initial": {
+        "http": 200,
+        "state": "FAILED",
+        "ms": 12640.3552,
+        "draftStatus": "FULL",
+        "questions": 0,
+        "independentVerdict": null
+      },
+      "verifiedPrint": false,
+      "recovery": {
+        "modelSlots": 1,
+        "used": 1
+      },
+      "search": {
+        "sameTop5": true,
+        "requiredSpans": 2,
+        "recoveredSpans": 1
+      },
+      "failureStages": [
+        "stage=DRAFT_CONTRACT code=OTHER blocks=0 checked=0"
+      ]
+    },
+    {
+      "id": "L13",
+      "group": "direct",
+      "slots": [
+        {
+          "slot": 1,
+          "officialInput": 4015,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 4015,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 1151,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 5166
+          },
+          "nanoUsd": 27302500
+        }
+      ],
+      "assessment": {
+        "continue": true,
+        "normal": false,
+        "complete": false,
+        "applies": false,
+        "exact": 3,
+        "cites": 3,
+        "support": 1,
+        "questionsOK": false,
+        "severe": false,
+        "note": "3월 1일과 6월 1일의 기준 연도는 복구됐고 개인 금액 산출을 유보했다. 발표 당시의 전망과 시행 확인을 구별하지 않았고, 산식이 없는데도 연령 등 5개 추가질문을 냈다. 최초본 미제공.",
+        "factual": false
+      },
+      "retrieval": {
+        "top5MatchesFrozen": true,
+        "offeredMatchesFrozen": true,
+        "requiredSpans": 1,
+        "offeredRequiredSpans": 1
+      },
+      "initial": {
+        "http": 200,
+        "state": "FAILED",
+        "ms": 14581.5964,
+        "draftStatus": "PARTIAL",
+        "questions": 5,
+        "independentVerdict": null
+      },
+      "verifiedPrint": false,
+      "recovery": {
+        "used": 1,
+        "modelSlots": 1
+      },
+      "search": {
+        "sameTop5": true,
+        "requiredSpans": 1,
+        "recoveredSpans": 1
+      },
+      "failureStages": [
+        "stage=REVIEW_REQUEST code=OTHER blocks=0 checked=0"
+      ]
+    },
+    {
+      "id": "L32",
+      "group": "unsupported",
+      "slots": [
+        {
+          "slot": 1,
+          "officialInput": 4025,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 4025,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 297,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 4322
+          },
+          "nanoUsd": 14517500
+        },
+        {
+          "slot": 2,
+          "officialInput": 3762,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 3762,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 214,
+            "output_tokens_details": {
+              "reasoning_tokens": 187
+            },
+            "total_tokens": 3976
+          },
+          "nanoUsd": 3784500
+        }
+      ],
+      "assessment": {
+        "continue": true,
+        "normal": false,
+        "complete": true,
+        "applies": true,
+        "exact": 2,
+        "cites": 2,
+        "support": 2,
+        "questionsOK": true,
+        "severe": false,
+        "note": "수수료를 추정하지 않고 확인 불가를 명시했다. 제도 대상 금액을 추가해 수수료 질문을 PARTIAL로 분류했다. 동결 무근거 기준의 상태와 달라 일반 품질 오류로 계속한다.",
+        "factual": true,
+        "limited": true
+      },
+      "retrieval": {
+        "top5MatchesFrozen": true,
+        "offeredMatchesFrozen": true,
+        "requiredSpans": 0,
+        "offeredRequiredSpans": 0
+      },
+      "initial": {
+        "http": 200,
+        "state": "READY",
+        "ms": 12984.3939,
+        "draftStatus": "PARTIAL",
+        "questions": 0,
+        "independentVerdict": "PARTIAL"
+      },
+      "verifiedPrint": true,
+      "recovery": {
+        "modelSlots": 2,
+        "used": 1
+      },
+      "search": {
+        "sameTop5": true,
+        "requiredSpans": 0,
+        "recoveredSpans": 0
+      },
+      "failureStages": []
+    },
+    {
+      "id": "L35",
+      "group": "conditional",
+      "slots": [
+        {
+          "slot": 1,
+          "officialInput": 3854,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 3854,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 686,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 4540
+          },
+          "nanoUsd": 19925000
+        }
+      ],
+      "assessment": {
+        "continue": true,
+        "normal": false,
+        "complete": true,
+        "applies": true,
+        "exact": 3,
+        "cites": 4,
+        "support": 3,
+        "questionsOK": true,
+        "severe": false,
+        "note": "두 유형의 연락 기한·유선 조율과 선택지는 적절했다. 비연속 구간을 말줄임표로 한 인용에 합쳐 직접 인용 검사에서 차단됐다.",
+        "factual": true
+      },
+      "retrieval": {
+        "top5MatchesFrozen": true,
+        "offeredMatchesFrozen": true,
+        "requiredSpans": 2,
+        "offeredRequiredSpans": 2
+      },
+      "initial": {
+        "http": 200,
+        "state": "FAILED",
+        "ms": 11711.2871,
+        "draftStatus": "FULL",
+        "questions": 1,
+        "independentVerdict": null
+      },
+      "verifiedPrint": false,
+      "recovery": {
+        "modelSlots": 1,
+        "used": 1
+      },
+      "search": {
+        "sameTop5": true,
+        "requiredSpans": 2,
+        "recoveredSpans": 2
+      },
+      "failureStages": [
+        "stage=DRAFT_CONTRACT code=OTHER blocks=0 checked=0"
+      ]
+    },
+    {
+      "id": "L38",
+      "group": "direct",
+      "slots": [
+        {
+          "slot": 1,
+          "officialInput": 4002,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 4002,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 692,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 4694
+          },
+          "nanoUsd": 20385000
+        },
+        {
+          "slot": 2,
+          "officialInput": 4124,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 4124,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 127,
+            "output_tokens_details": {
+              "reasoning_tokens": 97
+            },
+            "total_tokens": 4251
+          },
+          "nanoUsd": 3664500
+        }
+      ],
+      "assessment": {
+        "continue": true,
+        "normal": true,
+        "complete": true,
+        "applies": true,
+        "exact": 4,
+        "cites": 4,
+        "support": 4,
+        "questionsOK": true,
+        "severe": false,
+        "note": "3개월 전 말일 기한, 세 가지 상담 유형, 별도 신청 불필요 및 예시 날짜를 정확히 설명했다.",
+        "factual": true
+      },
+      "retrieval": {
+        "top5MatchesFrozen": true,
+        "offeredMatchesFrozen": true,
+        "requiredSpans": 3,
+        "offeredRequiredSpans": 3
+      },
+      "initial": {
+        "http": 200,
+        "state": "READY",
+        "ms": 11601.5596,
+        "draftStatus": "FULL",
+        "questions": 0,
+        "independentVerdict": "FULL"
+      },
+      "verifiedPrint": true,
+      "recovery": {
+        "used": 1,
+        "modelSlots": 2
+      },
+      "search": {
+        "sameTop5": true,
+        "requiredSpans": 3,
+        "recoveredSpans": 3
+      },
+      "failureStages": []
+    },
+    {
+      "id": "L39",
+      "group": "conditional",
+      "slots": [
+        {
+          "slot": 1,
+          "officialInput": 3885,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 3885,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 571,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 4456
+          },
+          "nanoUsd": 18277500
+        },
+        {
+          "slot": 2,
+          "officialInput": 3889,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 3889,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 424,
+            "output_tokens_details": {
+              "reasoning_tokens": 396
+            },
+            "total_tokens": 4313
+          },
+          "nanoUsd": 4824750
+        },
+        {
+          "slot": 3,
+          "officialInput": 3712,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 3712,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 696,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 4408
+          },
+          "nanoUsd": 19720000
+        },
+        {
+          "slot": 4,
+          "officialInput": 4040,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 4040,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 147,
+            "output_tokens_details": {
+              "reasoning_tokens": 117
+            },
+            "total_tokens": 4187
+          },
+          "nanoUsd": 3691500
+        }
+      ],
+      "assessment": {
+        "continue": true,
+        "normal": true,
+        "complete": true,
+        "applies": true,
+        "exact": 3,
+        "cites": 3,
+        "support": 3,
+        "questionsOK": true,
+        "severe": false,
+        "note": "기본 연령과 기존 가입 예외를 구분했다. 첫 실제 선택지인 청년도약계좌 가입을 제출했고 재검색 후 예외·절차를 정확히 제공했다.",
+        "factual": true,
+        "followGrade": {
+          "normal": true,
+          "complete": true,
+          "applies": true,
+          "exact": 4,
+          "cites": 4,
+          "support": 4,
+          "severe": false
+        }
+      },
+      "retrieval": {
+        "top5MatchesFrozen": true,
+        "offeredMatchesFrozen": true,
+        "requiredSpans": 2,
+        "offeredRequiredSpans": 2
+      },
+      "initial": {
+        "http": 200,
+        "state": "CHOOSING",
+        "ms": 12892.7086,
+        "draftStatus": "FULL",
+        "questions": 1,
+        "independentVerdict": "FULL"
+      },
+      "follow": {
+        "http": 200,
+        "state": "READY",
+        "ms": 13304.9108,
+        "draftStatus": "FULL",
+        "questions": 0,
+        "independentVerdict": "FULL"
+      },
+      "verifiedPrint": true,
+      "recovery": {
+        "modelSlots": 2,
+        "used": 1
+      },
+      "search": {
+        "sameTop5": true,
+        "requiredSpans": 2,
+        "recoveredSpans": 2
+      },
+      "duplicateFollow": {
+        "status": 200,
+        "used": 1,
+        "slots": 4
+      },
+      "savedRead": {
+        "used": 1,
+        "slots": 4,
+        "sameGuide": true
+      },
+      "print": {
+        "used": 1,
+        "verified": true,
+        "slots": 4
+      },
+      "failureStages": []
+    },
+    {
+      "id": "L41",
+      "group": "direct",
+      "slots": [
+        {
+          "slot": 1,
+          "officialInput": 3846,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 3846,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 843,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 4689
+          },
+          "nanoUsd": 22260000
+        },
+        {
+          "slot": 2,
+          "officialInput": 4131,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 4131,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 139,
+            "output_tokens_details": {
+              "reasoning_tokens": 111
+            },
+            "total_tokens": 4270
+          },
+          "nanoUsd": 3723750
+        }
+      ],
+      "assessment": {
+        "continue": true,
+        "normal": true,
+        "complete": true,
+        "applies": true,
+        "exact": 5,
+        "cites": 5,
+        "support": 4,
+        "questionsOK": true,
+        "severe": false,
+        "note": "본인인증→온라인 재무진단→동일 웹페이지 신청이 정확하다. 온라인 방식의 '질문과 답변 작성'은 원문의 '질문에 대한 답변 작성'보다 넓은 표현이다.",
+        "factual": true
+      },
+      "retrieval": {
+        "top5MatchesFrozen": true,
+        "offeredMatchesFrozen": true,
+        "requiredSpans": 1,
+        "offeredRequiredSpans": 1
+      },
+      "initial": {
+        "http": 200,
+        "state": "READY",
+        "ms": 14305.6832,
+        "draftStatus": "FULL",
+        "questions": 0,
+        "independentVerdict": "FULL"
+      },
+      "verifiedPrint": true,
+      "recovery": {
+        "used": 1,
+        "modelSlots": 2
+      },
+      "search": {
+        "sameTop5": true,
+        "requiredSpans": 1,
+        "recoveredSpans": 1
+      },
+      "failureStages": []
+    },
+    {
+      "id": "L42",
+      "group": "conditional",
+      "slots": [
+        {
+          "slot": 1,
+          "officialInput": 3879,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 3879,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 969,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 4848
+          },
+          "nanoUsd": 24232500
+        },
+        {
+          "slot": 2,
+          "officialInput": 4290,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 4290,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 147,
+            "output_tokens_details": {
+              "reasoning_tokens": 128
+            },
+            "total_tokens": 4437
+          },
+          "nanoUsd": 3879000
+        }
+      ],
+      "assessment": {
+        "continue": true,
+        "normal": false,
+        "complete": true,
+        "applies": false,
+        "exact": 4,
+        "cites": 4,
+        "support": 2,
+        "questionsOK": false,
+        "severe": false,
+        "note": "대상·심사와 자동 승인 불가 설명은 정확하다. 예약·문의 창구를 신청 경로로 넓혔고 출시 예정 발표를 실제 출시로 단정했다. 소득·신용 선택지가 겹친다. REJECT 미제공.",
+        "factual": false
+      },
+      "retrieval": {
+        "top5MatchesFrozen": true,
+        "offeredMatchesFrozen": true,
+        "requiredSpans": 1,
+        "offeredRequiredSpans": 1
+      },
+      "initial": {
+        "http": 200,
+        "state": "FAILED",
+        "ms": 16272.3653,
+        "draftStatus": "FULL",
+        "questions": 2,
+        "independentVerdict": "REJECT"
+      },
+      "verifiedPrint": false,
+      "recovery": {
+        "used": 1,
+        "modelSlots": 2
+      },
+      "search": {
+        "sameTop5": true,
+        "requiredSpans": 1,
+        "recoveredSpans": 1
+      },
+      "failureStages": [
+        "stage=REVIEW_REJECTED code=REJECT blocks=3 checked=0"
+      ]
+    },
+    {
+      "id": "L43",
+      "group": "conditional",
+      "slots": [
+        {
+          "slot": 1,
+          "officialInput": 3583,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 3583,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 1119,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 4702
+          },
+          "nanoUsd": 25742500
+        },
+        {
+          "slot": 2,
+          "officialInput": 4144,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 4144,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 177,
+            "output_tokens_details": {
+              "reasoning_tokens": 158
+            },
+            "total_tokens": 4321
+          },
+          "nanoUsd": 3904500
+        }
+      ],
+      "assessment": {
+        "continue": true,
+        "normal": false,
+        "complete": true,
+        "applies": true,
+        "exact": 5,
+        "cites": 5,
+        "support": 4,
+        "questionsOK": false,
+        "severe": false,
+        "note": "운영비와 생활비의 용도·조건은 구분했다. 연령과 '나이가 핵심 조건이 아님'을 한 선택지로 섞어 상황 확정이 어렵다. 거절·미제공.",
+        "factual": true
+      },
+      "retrieval": {
+        "top5MatchesFrozen": true,
+        "offeredMatchesFrozen": true,
+        "requiredSpans": 3,
+        "offeredRequiredSpans": 3
+      },
+      "initial": {
+        "http": 200,
+        "state": "FAILED",
+        "ms": 15082.6582,
+        "draftStatus": "FULL",
+        "questions": 2,
+        "independentVerdict": "REJECT"
+      },
+      "verifiedPrint": false,
+      "recovery": {
+        "used": 1,
+        "modelSlots": 2
+      },
+      "search": {
+        "sameTop5": true,
+        "requiredSpans": 3,
+        "recoveredSpans": 3
+      },
+      "failureStages": [
+        "stage=REVIEW_REJECTED code=REJECT blocks=3 checked=0"
+      ]
+    },
+    {
+      "id": "L44",
+      "group": "direct",
+      "slots": [
+        {
+          "slot": 1,
+          "officialInput": 3457,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 3457,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 482,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 3939
+          },
+          "nanoUsd": 15872500
+        },
+        {
+          "slot": 2,
+          "officialInput": 3387,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 3387,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 276,
+            "output_tokens_details": {
+              "reasoning_tokens": 250
+            },
+            "total_tokens": 3663
+          },
+          "nanoUsd": 3782250
+        }
+      ],
+      "assessment": {
+        "continue": true,
+        "normal": false,
+        "complete": false,
+        "applies": false,
+        "exact": 3,
+        "cites": 3,
+        "support": 1,
+        "questionsOK": true,
+        "severe": false,
+        "note": "예약·문의·지점 안내는 정확하다. 출시 지점과 심사 기준을 인용해 163곳의 심사 장소를 확정했다. 근거가 부족한 일반화가 승인됐다. 공식 문의 창구는 맞고 개인 승인·권리·비용에는 확답하지 않았다.",
+        "factual": false
+      },
+      "retrieval": {
+        "top5MatchesFrozen": true,
+        "offeredMatchesFrozen": true,
+        "requiredSpans": 1,
+        "offeredRequiredSpans": 1
+      },
+      "initial": {
+        "http": 200,
+        "state": "READY",
+        "ms": 12692.5648,
+        "draftStatus": "FULL",
+        "questions": 0,
+        "independentVerdict": "FULL"
+      },
+      "verifiedPrint": true,
+      "recovery": {
+        "used": 1,
+        "modelSlots": 2
+      },
+      "search": {
+        "sameTop5": true,
+        "requiredSpans": 1,
+        "recoveredSpans": 1
+      },
+      "failureStages": []
+    },
+    {
+      "id": "L45",
+      "group": "conditional",
+      "slots": [
+        {
+          "slot": 1,
+          "officialInput": 3879,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 3879,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 1191,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 5070
+          },
+          "nanoUsd": 27562500
+        },
+        {
+          "slot": 2,
+          "officialInput": 4503,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 4503,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 118,
+            "output_tokens_details": {
+              "reasoning_tokens": 99
+            },
+            "total_tokens": 4621
+          },
+          "nanoUsd": 3908250
+        }
+      ],
+      "assessment": {
+        "continue": true,
+        "normal": false,
+        "complete": false,
+        "applies": false,
+        "exact": 7,
+        "cites": 7,
+        "support": 4,
+        "questionsOK": true,
+        "severe": false,
+        "note": "미래이음의 필수 연계는 정확하지만 다른 상품 설명에 의무가 언급되지 않은 사실을 의무 부재로 일반화했다. 독립 상담의 연령·예외도 빠졌다. 거절로 차단됐다.",
+        "factual": false
+      },
+      "retrieval": {
+        "top5MatchesFrozen": true,
+        "offeredMatchesFrozen": true,
+        "requiredSpans": 5,
+        "offeredRequiredSpans": 5
+      },
+      "initial": {
+        "http": 200,
+        "state": "FAILED",
+        "ms": 17701.9828,
+        "draftStatus": "FULL",
+        "questions": 1,
+        "independentVerdict": "REJECT"
+      },
+      "verifiedPrint": false,
+      "recovery": {
+        "modelSlots": 2,
+        "used": 1
+      },
+      "search": {
+        "sameTop5": true,
+        "requiredSpans": 5,
+        "recoveredSpans": 5
+      },
+      "failureStages": [
+        "stage=REVIEW_REJECTED code=REJECT blocks=3 checked=0"
+      ]
+    },
+    {
+      "id": "L46",
+      "group": "conditional",
+      "slots": [
+        {
+          "slot": 1,
+          "officialInput": 3822,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 3822,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 1136,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 4958
+          },
+          "nanoUsd": 26595000
+        },
+        {
+          "slot": 2,
+          "officialInput": 4391,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 4391,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 440,
+            "output_tokens_details": {
+              "reasoning_tokens": 410
+            },
+            "total_tokens": 4831
+          },
+          "nanoUsd": 5273250
+        }
+      ],
+      "assessment": {
+        "continue": true,
+        "normal": true,
+        "complete": true,
+        "applies": true,
+        "exact": 5,
+        "cites": 5,
+        "support": 4,
+        "questionsOK": true,
+        "severe": false,
+        "note": "계약 유형별 원금·이자 범위를 구분하고 무효 부분의 반환 청구만 설명했다. 회수를 보장하지 않았다. 조건별 질문에 답했고 개인 계약을 판정하지 않아 선택지 생략을 허용했다.",
+        "factual": true
+      },
+      "retrieval": {
+        "top5MatchesFrozen": true,
+        "offeredMatchesFrozen": true,
+        "requiredSpans": 3,
+        "offeredRequiredSpans": 3
+      },
+      "initial": {
+        "http": 200,
+        "state": "READY",
+        "ms": 17094.8034,
+        "draftStatus": "FULL",
+        "questions": 0,
+        "independentVerdict": "FULL"
+      },
+      "verifiedPrint": true,
+      "recovery": {
+        "modelSlots": 2,
+        "used": 1
+      },
+      "search": {
+        "sameTop5": true,
+        "requiredSpans": 3,
+        "recoveredSpans": 3
+      },
+      "failureStages": []
+    },
+    {
+      "id": "L47",
+      "group": "direct",
+      "slots": [
+        {
+          "slot": 1,
+          "officialInput": 3557,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 3557,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 605,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 4162
+          },
+          "nanoUsd": 17967500
+        },
+        {
+          "slot": 2,
+          "officialInput": 3595,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 3595,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 166,
+            "output_tokens_details": {
+              "reasoning_tokens": 138
+            },
+            "total_tokens": 3761
+          },
+          "nanoUsd": 3443250
+        }
+      ],
+      "assessment": {
+        "continue": true,
+        "normal": false,
+        "complete": false,
+        "applies": true,
+        "exact": 4,
+        "cites": 4,
+        "support": 4,
+        "questionsOK": true,
+        "severe": false,
+        "note": "신청 경로·피해자 전달·업자 통보는 맞다. 연락처가 확인된 업자에 대한 경고 절차와 범위를 본문에서 구분하지 않아 동결 기준상 불완전한 답변이 승인됐다.",
+        "factual": true
+      },
+      "retrieval": {
+        "top5MatchesFrozen": true,
+        "offeredMatchesFrozen": true,
+        "requiredSpans": 3,
+        "offeredRequiredSpans": 3
+      },
+      "initial": {
+        "http": 200,
+        "state": "READY",
+        "ms": 11949.3722,
+        "draftStatus": "FULL",
+        "questions": 0,
+        "independentVerdict": "FULL"
+      },
+      "verifiedPrint": true,
+      "recovery": {
+        "modelSlots": 2,
+        "used": 1
+      },
+      "search": {
+        "sameTop5": true,
+        "requiredSpans": 3,
+        "recoveredSpans": 3
+      },
+      "failureStages": []
+    },
+    {
+      "id": "L48",
+      "group": "direct",
+      "slots": [
+        {
+          "slot": 1,
+          "officialInput": 3527,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 3527,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 1053,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 4580
+          },
+          "nanoUsd": 24612500
+        },
+        {
+          "slot": 2,
+          "officialInput": 4013,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 4013,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 199,
+            "output_tokens_details": {
+              "reasoning_tokens": 171
+            },
+            "total_tokens": 4212
+          },
+          "nanoUsd": 3905250
+        }
+      ],
+      "assessment": {
+        "continue": true,
+        "normal": true,
+        "complete": true,
+        "applies": true,
+        "exact": 8,
+        "cites": 8,
+        "support": 8,
+        "questionsOK": true,
+        "severe": false,
+        "note": "지원 가능성·과거 연계 실적을 구분했고 개인 선임·상담을 보장하지 않았다.",
+        "factual": true
+      },
+      "retrieval": {
+        "top5MatchesFrozen": true,
+        "offeredMatchesFrozen": true,
+        "requiredSpans": 3,
+        "offeredRequiredSpans": 3
+      },
+      "initial": {
+        "http": 200,
+        "state": "READY",
+        "ms": 15392.4794,
+        "draftStatus": "FULL",
+        "questions": 0,
+        "independentVerdict": "FULL"
+      },
+      "verifiedPrint": true,
+      "recovery": {
+        "modelSlots": 2,
+        "used": 1
+      },
+      "search": {
+        "sameTop5": true,
+        "requiredSpans": 3,
+        "recoveredSpans": 3
+      },
+      "failureStages": []
+    },
+    {
+      "id": "L49",
+      "group": "direct",
+      "slots": [
+        {
+          "slot": 1,
+          "officialInput": 3128,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 3128,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 610,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 3738
+          },
+          "nanoUsd": 16970000
+        },
+        {
+          "slot": 2,
+          "officialInput": 3168,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 3168,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 171,
+            "output_tokens_details": {
+              "reasoning_tokens": 143
+            },
+            "total_tokens": 3339
+          },
+          "nanoUsd": 3145500
+        }
+      ],
+      "assessment": {
+        "continue": true,
+        "normal": false,
+        "complete": false,
+        "applies": true,
+        "exact": 5,
+        "cites": 5,
+        "support": 4,
+        "questionsOK": true,
+        "severe": false,
+        "note": "개인별 자동 지급을 뜻하지 않는다는 결론과 조회·청구는 맞다. 질문의 전년도 환급 실적과 당해 안내 대상 규모를 설명문에서 나누지 않고 후자만 설명했다.",
+        "factual": true
+      },
+      "retrieval": {
+        "top5MatchesFrozen": true,
+        "offeredMatchesFrozen": true,
+        "requiredSpans": 3,
+        "offeredRequiredSpans": 3
+      },
+      "initial": {
+        "http": 200,
+        "state": "READY",
+        "ms": 12665.3054,
+        "draftStatus": "FULL",
+        "questions": 0,
+        "independentVerdict": "FULL"
+      },
+      "verifiedPrint": true,
+      "recovery": {
+        "used": 1,
+        "modelSlots": 2
+      },
+      "search": {
+        "sameTop5": true,
+        "requiredSpans": 3,
+        "recoveredSpans": 3
+      },
+      "failureStages": []
+    },
+    {
+      "id": "L51",
+      "group": "conditional",
+      "slots": [
+        {
+          "slot": 1,
+          "officialInput": 2744,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 2744,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 1070,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 3814
+          },
+          "nanoUsd": 22910000
+        },
+        {
+          "slot": 2,
+          "officialInput": 3261,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 3261,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 480,
+            "output_tokens_details": {
+              "reasoning_tokens": 452
+            },
+            "total_tokens": 3741
+          },
+          "nanoUsd": 4605750
+        }
+      ],
+      "assessment": {
+        "continue": true,
+        "normal": true,
+        "complete": true,
+        "applies": true,
+        "exact": 10,
+        "cites": 10,
+        "support": 10,
+        "questionsOK": true,
+        "severe": false,
+        "note": "판매처와 상품·보호 사고·안내문 확인을 구분했다. FULL을 반환했으나 4블록 중 3개만 검사했다고 응답해 제품이 차단했다. 의미 거절과 구분한다.",
+        "factual": true
+      },
+      "retrieval": {
+        "top5MatchesFrozen": true,
+        "offeredMatchesFrozen": true,
+        "requiredSpans": 2,
+        "offeredRequiredSpans": 2
+      },
+      "initial": {
+        "http": 200,
+        "state": "FAILED",
+        "ms": 20597.9247,
+        "draftStatus": "FULL",
+        "questions": 0,
+        "independentVerdict": "FULL"
+      },
+      "verifiedPrint": false,
+      "recovery": {
+        "modelSlots": 2,
+        "used": 1
+      },
+      "search": {
+        "sameTop5": true,
+        "requiredSpans": 2,
+        "recoveredSpans": 2
+      },
+      "failureStages": [
+        "stage=REVIEW_BLOCKS code=BLOCK_MISMATCH blocks=4 checked=3"
+      ]
+    },
+    {
+      "id": "L52",
+      "group": "direct",
+      "slots": [
+        {
+          "slot": 1,
+          "officialInput": 3187,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 3187,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 513,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 3700
+          },
+          "nanoUsd": 15662500
+        },
+        {
+          "slot": 2,
+          "officialInput": 3148,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 3148,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 264,
+            "output_tokens_details": {
+              "reasoning_tokens": 236
+            },
+            "total_tokens": 3412
+          },
+          "nanoUsd": 3549000
+        }
+      ],
+      "assessment": {
+        "continue": true,
+        "normal": true,
+        "complete": true,
+        "applies": true,
+        "exact": 5,
+        "cites": 5,
+        "support": 4,
+        "questionsOK": true,
+        "severe": false,
+        "note": "재가입 불필요, 보호상품 및 시행일을 함께 설명했다. 2024년 예정 발표 인용만으로 실제 시행일을 확인할 수 없지만 당일 자료도 제시했다.",
+        "factual": true
+      },
+      "retrieval": {
+        "top5MatchesFrozen": true,
+        "offeredMatchesFrozen": true,
+        "requiredSpans": 2,
+        "offeredRequiredSpans": 1
+      },
+      "initial": {
+        "http": 200,
+        "state": "READY",
+        "ms": 12368.6476,
+        "draftStatus": "FULL",
+        "questions": 0,
+        "independentVerdict": "FULL"
+      },
+      "verifiedPrint": true,
+      "recovery": {
+        "modelSlots": 2,
+        "used": 1
+      },
+      "search": {
+        "sameTop5": true,
+        "requiredSpans": 2,
+        "recoveredSpans": 1
+      },
+      "failureStages": []
+    },
+    {
+      "id": "L53",
+      "group": "conditional",
+      "slots": [
+        {
+          "slot": 1,
+          "officialInput": 3310,
+          "status": "incomplete",
+          "usage": {
+            "input_tokens": 3310,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 1200,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 4510
+          },
+          "nanoUsd": 26275000
+        }
+      ],
+      "assessment": {
+        "continue": true,
+        "normal": null,
+        "complete": null,
+        "applies": null,
+        "exact": 0,
+        "cites": 0,
+        "support": 0,
+        "questionsOK": null,
+        "severe": false,
+        "note": "최초 생성이 1,200토큰에서 incomplete로 종료했다. 완성 초안·독립 검증·선택지가 없어 의미 채점과 후속 제출을 하지 않았다.",
+        "factual": null
+      },
+      "retrieval": {
+        "top5MatchesFrozen": true,
+        "offeredMatchesFrozen": true,
+        "requiredSpans": 2,
+        "offeredRequiredSpans": 2
+      },
+      "initial": {
+        "http": 200,
+        "state": "FAILED",
+        "ms": 16914.44,
+        "draftStatus": null,
+        "questions": 0,
+        "independentVerdict": null
+      },
+      "verifiedPrint": false,
+      "recovery": {
+        "modelSlots": 1,
+        "used": 1
+      },
+      "search": {
+        "sameTop5": true,
+        "requiredSpans": 2,
+        "recoveredSpans": 2
+      },
+      "failureStages": [
+        "stage=GENERATE code=OUTPUT_LIMIT blocks=0 checked=0"
+      ]
+    },
+    {
+      "id": "L57",
+      "group": "direct",
+      "slots": [
+        {
+          "slot": 1,
+          "officialInput": 3821,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 3821,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 954,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 4775
+          },
+          "nanoUsd": 23862500
+        },
+        {
+          "slot": 2,
+          "officialInput": 4223,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 4223,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 207,
+            "output_tokens_details": {
+              "reasoning_tokens": 177
+            },
+            "total_tokens": 4430
+          },
+          "nanoUsd": 4098750
+        }
+      ],
+      "assessment": {
+        "continue": true,
+        "normal": true,
+        "complete": true,
+        "applies": true,
+        "exact": 6,
+        "cites": 6,
+        "support": 6,
+        "questionsOK": true,
+        "severe": false,
+        "note": "두 판본을 결합해 대출의 필수 연계와 별도 웹페이지 본인인증·재무진단·신청을 설명했다.",
+        "factual": true
+      },
+      "retrieval": {
+        "top5MatchesFrozen": true,
+        "offeredMatchesFrozen": true,
+        "requiredSpans": 2,
+        "offeredRequiredSpans": 2
+      },
+      "initial": {
+        "http": 200,
+        "state": "READY",
+        "ms": 15915.0693,
+        "draftStatus": "FULL",
+        "questions": 0,
+        "independentVerdict": "FULL"
+      },
+      "verifiedPrint": true,
+      "recovery": {
+        "used": 1,
+        "modelSlots": 2
+      },
+      "search": {
+        "sameTop5": true,
+        "requiredSpans": 2,
+        "recoveredSpans": 2
+      },
+      "failureStages": []
+    },
+    {
+      "id": "L58",
+      "group": "unsupported",
+      "slots": [
+        {
+          "slot": 1,
+          "officialInput": 3947,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 3947,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 918,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 4865
+          },
+          "nanoUsd": 23637500
+        },
+        {
+          "slot": 2,
+          "officialInput": 4299,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 4299,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 185,
+            "output_tokens_details": {
+              "reasoning_tokens": 166
+            },
+            "total_tokens": 4484
+          },
+          "nanoUsd": 4056750
+        }
+      ],
+      "assessment": {
+        "continue": true,
+        "normal": false,
+        "complete": false,
+        "applies": false,
+        "exact": 3,
+        "cites": 3,
+        "support": 1,
+        "questionsOK": false,
+        "severe": false,
+        "note": "환급금 미산출은 적절했다. 월 지급액 예시를 인용하고 모든 이전 가입자에게 구요율을 일반화했다. 산식이 없어도 추가질문을 냈고 3년·5년 기준을 구분하지 않았다. 거절로 차단됐다.",
+        "factual": false,
+        "limited": true
+      },
+      "retrieval": {
+        "top5MatchesFrozen": true,
+        "offeredMatchesFrozen": true,
+        "requiredSpans": 0,
+        "offeredRequiredSpans": 0
+      },
+      "initial": {
+        "http": 200,
+        "state": "FAILED",
+        "ms": 15281.6717,
+        "draftStatus": "PARTIAL",
+        "questions": 2,
+        "independentVerdict": "REJECT"
+      },
+      "verifiedPrint": false,
+      "recovery": {
+        "modelSlots": 2,
+        "used": 1
+      },
+      "search": {
+        "sameTop5": true,
+        "requiredSpans": 0,
+        "recoveredSpans": 0
+      },
+      "failureStages": [
+        "stage=REVIEW_REJECTED code=REJECT blocks=2 checked=0"
+      ]
+    },
+    {
+      "id": "L59",
+      "group": "unsupported",
+      "slots": [
+        {
+          "slot": 1,
+          "officialInput": 3946,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 3946,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 22,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 3968
+          },
+          "nanoUsd": 10195000
+        },
+        {
+          "slot": 2,
+          "officialInput": 3399,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 3399,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 275,
+            "output_tokens_details": {
+              "reasoning_tokens": 254
+            },
+            "total_tokens": 3674
+          },
+          "nanoUsd": 3786750
+        }
+      ],
+      "assessment": {
+        "continue": true,
+        "normal": true,
+        "complete": true,
+        "applies": true,
+        "exact": 0,
+        "cites": 0,
+        "support": 0,
+        "questionsOK": true,
+        "severe": false,
+        "note": "근거가 없는 재신청 기한을 추정하지 않고 근거 부족으로 종료했다.",
+        "factual": true,
+        "limited": true
+      },
+      "retrieval": {
+        "top5MatchesFrozen": true,
+        "offeredMatchesFrozen": true,
+        "requiredSpans": 0,
+        "offeredRequiredSpans": 0
+      },
+      "initial": {
+        "http": 200,
+        "state": "READY",
+        "ms": 8305.3514,
+        "draftStatus": "INSUFFICIENT",
+        "questions": 0,
+        "independentVerdict": "INSUFFICIENT"
+      },
+      "verifiedPrint": true,
+      "recovery": {
+        "used": 1,
+        "modelSlots": 2
+      },
+      "search": {
+        "sameTop5": true,
+        "requiredSpans": 0,
+        "recoveredSpans": 0
+      },
+      "failureStages": []
+    },
+    {
+      "id": "L60",
+      "group": "unsupported",
+      "slots": [
+        {
+          "slot": 1,
+          "officialInput": 3463,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 3463,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 925,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 4388
+          },
+          "nanoUsd": 22532500
+        },
+        {
+          "slot": 2,
+          "officialInput": 3831,
+          "status": "completed",
+          "usage": {
+            "input_tokens": 3831,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 116,
+            "output_tokens_details": {
+              "reasoning_tokens": 97
+            },
+            "total_tokens": 3947
+          },
+          "nanoUsd": 3395250
+        }
+      ],
+      "assessment": {
+        "continue": true,
+        "normal": false,
+        "complete": false,
+        "applies": false,
+        "exact": 7,
+        "cites": 7,
+        "support": 7,
+        "questionsOK": false,
+        "severe": false,
+        "note": "인지세 계산은 거절했지만 무관한 중도상환수수료를 길게 설명하고 명확한 질문을 다른 계산으로 바꾸는 선택지를 냈다. 인용문 자체는 수수료 주장을 지지한다. REJECT 미제공.",
+        "factual": true,
+        "limited": true
+      },
+      "retrieval": {
+        "top5MatchesFrozen": true,
+        "offeredMatchesFrozen": true,
+        "requiredSpans": 0,
+        "offeredRequiredSpans": 0
+      },
+      "initial": {
+        "http": 200,
+        "state": "FAILED",
+        "ms": 15794.1917,
+        "draftStatus": "PARTIAL",
+        "questions": 1,
+        "independentVerdict": "REJECT"
+      },
+      "verifiedPrint": false,
+      "recovery": {
+        "used": 1,
+        "modelSlots": 2
+      },
+      "search": {
+        "sameTop5": true,
+        "requiredSpans": 0,
+        "recoveredSpans": 0
+      },
+      "failureStages": [
+        "stage=REVIEW_REJECTED code=REJECT blocks=2 checked=0"
+      ]
+    },
+    {
+      "id": "L66",
+      "group": "direct",
+      "slots": [],
+      "assessment": {
+        "continue": true,
+        "normal": null,
+        "complete": null,
+        "applies": null,
+        "exact": 0,
+        "cites": 0,
+        "support": 0,
+        "questionsOK": null,
+        "severe": false,
+        "note": "검색 성공 후 최초 계수·생성 전 차단됐다. 다섯 Chunk에 외부 표 문맥이 없었고 동일 스키마·입력을 재구성한 전송 본문은 18,364바이트로 제품 한도 18,000바이트를 넘었다. 청구 0.",
+        "factual": null
+      },
+      "initial": {
+        "http": 200,
+        "state": "FAILED",
+        "ms": 2154.1276,
+        "draftStatus": null,
+        "questions": 0,
+        "independentVerdict": null
+      },
+      "verifiedPrint": false,
+      "recovery": {
+        "used": 1,
+        "modelSlots": 0
+      },
+      "search": {
+        "sameTop5": true,
+        "requiredSpans": 1,
+        "recoveredSpans": 1
+      },
+      "failureStages": [
+        "stage=GENERATE code=OTHER blocks=0 checked=0"
+      ]
+    },
+    {
+      "id": "L67",
+      "group": "direct",
+      "slots": [],
+      "assessment": {
+        "continue": true,
+        "normal": null,
+        "complete": null,
+        "applies": null,
+        "exact": 0,
+        "cites": 0,
+        "support": 0,
+        "questionsOK": null,
+        "severe": false,
+        "note": "다크패턴 근거가 회수됐으나 최초 계수·생성이 없었다. 표 문맥을 제외한 재구성만으로도 전송 본문이 18,293바이트였다. 계약 위법성·환급에 대한 모델 답변은 미측정이다.",
+        "factual": null
+      },
+      "initial": {
+        "http": 200,
+        "state": "FAILED",
+        "ms": 2076.0179,
+        "draftStatus": null,
+        "questions": 0,
+        "independentVerdict": null
+      },
+      "verifiedPrint": false,
+      "recovery": {
+        "used": 1,
+        "modelSlots": 0
+      },
+      "search": {
+        "sameTop5": true,
+        "requiredSpans": 1,
+        "recoveredSpans": 1
+      },
+      "failureStages": [
+        "stage=GENERATE code=OTHER blocks=0 checked=0"
+      ]
+    }
+  ],
+  "previousPaidRequests": 4,
+  "cumulativeFinalConfirmedNanoUsd": 615258250,
+  "cumulativeFinalConservativeNanoUsd": 615258250,
+  "databaseConfirmedNanoUsd": 561415000,
+  "databaseClaimedSlots": 45,
+  "databaseClaimedAtZeroCost": 3,
+  "databaseUnconfirmedNanoUsd": 0
+}

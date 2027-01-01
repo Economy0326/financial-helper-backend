@@ -192,7 +192,11 @@ public class SourceDocument {
                 && originalContent != null) {
             for (byte value : originalContent) {
                 if (value == (byte) '<') {
-                    throw new SourceIngestionException("SOURCE_HTML_TEXT_ONLY_REQUIRED", "HTML requires text-only storage");
+                    if (normalizedContent == null || !"text/plain;charset=UTF-8".equals(contentType)
+                            || !java.util.Arrays.equals(originalContent, normalizedContent.getBytes(java.nio.charset.StandardCharsets.UTF_8))
+                            || DocumentHtmlText.containsMarkupDelimiter(normalizedContent))
+                        throw new SourceIngestionException("SOURCE_HTML_TEXT_ONLY_REQUIRED", "HTML requires text-only storage");
+                    break;
                 }
             }
         }
@@ -259,16 +263,6 @@ public class SourceDocument {
         this.normalizedContent =
                 parsed.normalizedContent();
 
-        if (sourceRegistry.getAcquisitionType() == SourceAcquisitionType.PDF
-                && VerifiedPdfMetadata.DEPOSIT_PDF_URL.equals(sourceRegistry.getCanonicalUrl())
-                && VerifiedPdfMetadata.DEPOSIT_PDF_URL.equals(parsed.resolvedUrl())
-                && VerifiedPdfMetadata.DEPOSIT_RAW_SHA256.equals(parsed.rawSha256())
-                && "금융위원회".equals(sourceRegistry.getOrganizationName())
-                && "예금보호한도 상향 관련 주요 QA".equals(parsed.title())
-                && LocalDate.of(2025, 7, 22).equals(parsed.publishedAt())) {
-            this.metadataSourceUrl = VerifiedPdfMetadata.DEPOSIT_POST_URL;
-        }
-
         this.createdAt =
                 parsed.retrievedAt();
     }
@@ -295,6 +289,10 @@ public class SourceDocument {
 
     public String getOrganizationName() {
         return organizationName;
+    }
+
+    void recordSyndicatedAuthor(String verifiedAuthor) {
+        this.organizationName = verifiedAuthor;
     }
 
     public String getOfficialDomain() {

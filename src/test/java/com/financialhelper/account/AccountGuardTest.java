@@ -46,6 +46,6 @@ class AccountGuardTest {
                 false, Duration.ofHours(12), "account", false, "Lax",
                 new AccountProperties.Kakao(false, "", "", "", "", "https://kauth.kakao.com/oauth/authorize",
                         "https://kauth.kakao.com/oauth/token", "https://kapi.kakao.com/v2/user/me", Duration.ofSeconds(5)),
-                new AccountProperties.Limits(1000, 64, 262144, 1, Duration.ofMinutes(1), true, 5, 7, 1));
+                new AccountProperties.Limits(1000, 64, 262144, 1, Duration.ofMinutes(1), true));
     }
 }

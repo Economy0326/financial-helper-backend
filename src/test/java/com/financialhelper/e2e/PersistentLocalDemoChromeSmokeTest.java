@@ -17,12 +17,12 @@ class PersistentLocalDemoChromeSmokeTest {
              var browser = playwright.chromium().launch(
                      new BrowserType.LaunchOptions().setChannel("chrome"))) {
             var page = browser.newPage();
-            page.navigate("http://127.0.0.1:3000/official-source-review/deposit");
+            page.navigate("http://127.0.0.1:3000/document-management");
             assertThat(page.getByRole(AriaRole.HEADING,
-                    new com.microsoft.playwright.Page.GetByRoleOptions().setName("예금자보호 공식 자료 검토")).count())
+                    new com.microsoft.playwright.Page.GetByRoleOptions().setName("공식문서 관리")).count())
                     .isEqualTo(1);
             assertThat(page.getByRole(AriaRole.LINK,
-                    new com.microsoft.playwright.Page.GetByRoleOptions().setName("로그인 화면 열기")).count())
+                    new com.microsoft.playwright.Page.GetByRoleOptions().setName("관리자 계정으로 로그인")).count())
                     .isEqualTo(1);
             var response = page.request().post("http://127.0.0.1:8080/api/v1/source-review/deposit/ingest");
             assertThat(response.status()).isEqualTo(403);

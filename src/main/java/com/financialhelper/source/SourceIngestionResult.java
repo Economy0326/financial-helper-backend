@@ -6,8 +6,7 @@ public record SourceIngestionResult(
         String sourceKey,
         Outcome outcome,
         Integer documentVersion,
-        String contentSha256,
-        String failureCode
+        String contentSha256
 ) {
 
     public enum Outcome {
@@ -19,22 +18,6 @@ public record SourceIngestionResult(
         UNCHANGED,
 
         // 본문이 바뀌면 -> 버전 + Hash 변경
-        UPDATED,
-
-        // 실패
-        FAILED
-    }
-
-    public static SourceIngestionResult failed(
-            String sourceKey,
-            String failureCode
-    ) {
-        return new SourceIngestionResult(
-                sourceKey,
-                Outcome.FAILED,
-                null,
-                null,
-                failureCode
-        );
+        UPDATED
     }
 }

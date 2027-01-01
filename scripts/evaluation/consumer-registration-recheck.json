@@ -1,0 +1,253 @@
+{
+  "editions": [
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156578771",
+      "title": "[보도자료] 오프라인에서도, 금융회사 영업시간 외에도, 본인계좌 일괄지급정지를 신청할 수 있습니다.",
+      "organization_name": "금융위원회",
+      "published_at": "2023-07-04",
+      "document_version": 1,
+      "content_sha256": "a540c6b45c1de7eb715cc8f2fd86b5611daed5677f6c41b0ac18863d1837641a",
+      "matchesEdition": true,
+      "chunkHashesByUtf16": {
+        "0-793": "d01741471cfbf1ac4b5b8d7fd4ae1b8e81385a86dbb4f67881e6c1b27d9efd9b",
+        "794-1007": "1e1ea03e891d7350cfcceab00da2611ebf93b4ca4f35478bbc6ea5e7411d95b7"
+      },
+      "matchesOffsets": true,
+      "publicListed": true,
+      "aiListed": true,
+      "publicSearchFound": true,
+      "aiEvidenceFound": true
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156652103",
+      "title": "[보도자료] 영업을 종료한 가상자산거래소의 이용자 자산을 차질없이 반환하겠습니다.",
+      "organization_name": "금융위원회",
+      "published_at": "2024-09-25",
+      "document_version": 1,
+      "content_sha256": "300e59dea1a1e39b4d494935d17f8b337fea15ec47a9656f21aff1262a9c575d",
+      "matchesEdition": true,
+      "chunkHashesByUtf16": {
+        "0-377": "da93f652c938c4d23992a878ddadb46ebb0386aaabf8df778e152610b0454a3a",
+        "1100-1280": "822e2dec54233d187f1a1e19f6a0bcd94bce573e02d19e18d96964ecece661f5",
+        "1281-1466": "d7b070e3181fc625ba331514b36a66c69cb9d79a49589662d03dc3db7721fd6d",
+        "1467-1808": "da2151632a0e8c2d149afbd3283e53edf58356f089812142997b06934892b1e4",
+        "1809-2227": "fd1d61e4f778bc61a262bf2a6fee8da7c0b691088b9bd34e6e45924c882c1d15",
+        "378-389": "4d643123156d4e79781ef83e462e025ab46b35bba3076b9504042eb1ec2e5940",
+        "390-715": "c384958e552005558c8e2207feae8248ecd5e79193123cfd08058e2c5179442d",
+        "716-1099": "0cb941f652400eaac1547e08f10dc6fc32cb674f66c43952084fe2d67b81c93a"
+      },
+      "matchesOffsets": true,
+      "publicListed": true,
+      "aiListed": true,
+      "publicSearchFound": true,
+      "aiEvidenceFound": true
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160",
+      "title": "[보도자료] 대출을 갚기 어려운 개인채무자의 상환 및 독촉 부담을 완화하여 빠르게 재기할 수 있게 됩니다.",
+      "organization_name": "금융위원회",
+      "published_at": "2024-10-16",
+      "document_version": 1,
+      "content_sha256": "1fc575a0221dd3d16dae1211a7b5922d6cada2231c729633a37d5c1a57e08b1a",
+      "matchesEdition": true,
+      "chunkHashesByUtf16": {
+        "0-548": "49ad9c8c47bc6dc8a763bbfc6e5840b66060c3f037bc44559d44a2d6257d3c78",
+        "1142-1984": "fb4b91a48cd6f213fb806fe6b9134f0d8a3dacd609e6ef40555e0c197e246516",
+        "1985-2304": "325df55b2a58e32a4eb38d96adb5ca7d2a2ec87ac3302cf718210de9d9b0a4ba",
+        "2305-2821": "7ad0fd8ed0e177ef06a1d3a387e3bc54fa89d62bf05fa50f54af87a36929b5a4",
+        "2822-2857": "f2135daa6c53774a280ca67a4f9b4b3675cb046b6d0a111498caac56ace18cb5",
+        "2858-3427": "9fddf5a9cd5caf6f3f8da1bdbe48dd33ba1ec78ec141e7726c1d5609949a3239",
+        "3428-4215": "63e4d6e66a237ec004a7e8a97e37a89e6b26815f51402e5ac899f032608ed03e",
+        "4216-4671": "5b9277755f6640d7e8bf3015085472cc35c08ca13ce2ea733504b4b133124f31",
+        "4672-4855": "c6be5e4ff39bc591d3f12d9d5830fe66be1882b7ebea842ef34e5dd43c70b036",
+        "4856-5296": "eeb3263696bd926553306139dc6b8914cc393ef942c82b7c7325ee90d997516e",
+        "549-1141": "ae3cb00202a241aa56d606a240ea77e1bf01e042a0e90d0a4a1acebbb8039e67"
+      },
+      "matchesOffsets": true,
+      "publicListed": true,
+      "aiListed": true,
+      "publicSearchFound": true,
+      "aiEvidenceFound": true
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156682253",
+      "title": "[보도자료] 개인채무자보호법 계도기간은 종료('25.4.16일)하되, 새로운 제도가 현장에 뿌리내릴 수 있도록 지속적으로 지원하겠습니다.",
+      "organization_name": "금융위원회",
+      "published_at": "2025-04-02",
+      "document_version": 1,
+      "content_sha256": "1a35b344605a7fae7df1bf970e7627d4cf4af5668ffbe3ff4b0ee22a2acbe2d6",
+      "matchesEdition": true,
+      "chunkHashesByUtf16": {
+        "0-639": "bf3be69cdd13831d016b3ecdd6b28f78af9a24cbfd565b9c70057af37aecf4ef",
+        "1330-1734": "d831adfdfe70f57a0750593fb75d9eb566d04718f90ad026e2c4c4f6b10cde5c",
+        "640-1329": "404e57fee181804e116dcefe8223fe6de9f5bb8f9a28403e00c1d8147424a400"
+      },
+      "matchesOffsets": true,
+      "publicListed": true,
+      "aiListed": true,
+      "publicSearchFound": true,
+      "aiEvidenceFound": true
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+      "title": "[보도자료] '25.9.1일부터 예금을 1억원까지 보호합니다.",
+      "organization_name": "금융위원회",
+      "published_at": "2025-07-22",
+      "document_version": 1,
+      "content_sha256": "e4832abd8b3fe37367b968449fbdad4075cd0182e784225a3db71e6c53275a2c",
+      "matchesEdition": true,
+      "chunkHashesByUtf16": {
+        "0-553": "cd50d23716b244e10ec9071867925c6a85273d2f4c5db7fc8ba4698bdeb6e67b",
+        "1008-1474": "b9215409436a37abf851035d352b061d381ef6c6e4f924cab9df7ee2614bce9d",
+        "1475-1723": "cf8d1c6e840c65d76adc60007b757a19774fd428d960270d0593a7e373ee94eb",
+        "1724-1752": "003137d0c7cb71f908263745385192fb9c466000db9befe845d107d2755a9e24",
+        "554-741": "aae1351e577b3f9a828ddc2e5555856c875ff6d49344b4d4c75b48c2cac67eff",
+        "742-1007": "dabcc55defb627bc2fbcc81b82aaadca8ebe06a92d63e5e128d1a06b5e5d788e"
+      },
+      "matchesOffsets": true,
+      "publicListed": true,
+      "aiListed": true,
+      "publicSearchFound": true,
+      "aiEvidenceFound": true
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554",
+      "title": "오늘부터 새로운 예금보호한도 1억원 시대가 열립니다.",
+      "organization_name": "금융위원회",
+      "published_at": "2025-09-01",
+      "document_version": 1,
+      "content_sha256": "d80539d3d87ca6abb0a019bc2656a2059a44d45d4777f36516b2b99650dd1199",
+      "matchesEdition": true,
+      "chunkHashesByUtf16": {
+        "0-271": "f04c2ae47911aa49506e9e41fe70200413eda3766bc1edd33d21f42a22688b9d",
+        "272-566": "c4a13ad08aecf35c6c485513e5f9a92036e46be99723472663471af385d5e304",
+        "567-882": "c63606f64ee0179b3ff306da28f03181ebb26dd4411056feb535b4fb9bda02f1",
+        "883-1579": "74e27e7077ba7d25cd73a0f52b7912103c4108436349e1bbaf4ade1b42765c9d"
+      },
+      "matchesOffsets": true,
+      "publicListed": true,
+      "aiListed": true,
+      "publicSearchFound": true,
+      "aiEvidenceFound": true
+    },
+    {
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156789173",
+      "title": "잠자고 있는 포인트, 지역화폐로 바꿔 골목상권에서 쓴다",
+      "organization_name": "금융위원회",
+      "published_at": "2026-11-13",
+      "document_version": 1,
+      "content_sha256": "1265d79a45c449ed574d79857b5b67b38464f89973abe3205f85befaf29409a1",
+      "matchesEdition": true,
+      "chunkHashesByUtf16": {
+        "0-850": "1265d79a45c449ed574d79857b5b67b38464f89973abe3205f85befaf29409a1"
+      },
+      "matchesOffsets": true,
+      "publicListed": true,
+      "aiListed": true,
+      "publicSearchFound": true,
+      "aiEvidenceFound": true
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148938404",
+      "excludedFigures": 1,
+      "title": "주담대 중도상환수수료율 13일부터 인하…지금보다 절반 수준",
+      "organization_name": "금융위원회",
+      "published_at": "2025-01-09",
+      "document_version": 1,
+      "content_sha256": "dd287ab450499fd9e4a9683a03e367e3b6049d40cd058aafed8ecb7b3aeb4e98",
+      "matchesEdition": true,
+      "chunkHashesByUtf16": {
+        "0-817": "7c134e9b09692f889a8f8c1d7acc5ec1320c71f649c3b0e600e8adb3b829862c",
+        "818-1418": "2ce7faeacf978482cac91930b288d3e54326a60fd5666e09e281f5706af3bbf4"
+      },
+      "matchesOffsets": true,
+      "publicListed": true,
+      "aiListed": true,
+      "publicSearchFound": true,
+      "aiEvidenceFound": true
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148959138",
+      "excludedFigures": 1,
+      "title": "주택연금 수령액 3.13% 인상…내달 1일 이후 신청자부터 적용",
+      "organization_name": "금융위원회",
+      "published_at": "2026-02-05",
+      "document_version": 1,
+      "content_sha256": "2f0a9cc6d261116323611f8111959f22c80497486d495bafeeafa676268e990f",
+      "matchesEdition": true,
+      "chunkHashesByUtf16": {
+        "0-773": "fc35a7fbc43bd592fd07cf08a0de44b1bff1c131d974d3fa500135e6499b16fc",
+        "774-1607": "7e8656419fe8fcccb79fdbd46149777638aa12a69f8e0ff75c5eda942a2b8d05"
+      },
+      "matchesOffsets": true,
+      "publicListed": true,
+      "aiListed": true,
+      "publicSearchFound": true,
+      "aiEvidenceFound": true
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148961691",
+      "excludedFigures": 1,
+      "title": "청년·금융취약계층 대상 3개 미소금융 대출상품 31일 출시",
+      "organization_name": "금융위원회",
+      "published_at": "2026-03-30",
+      "document_version": 1,
+      "content_sha256": "fb95d5835e156d0cf25a7185d9f5759e15fb087170637654c76d8c460790a38f",
+      "matchesEdition": true,
+      "chunkHashesByUtf16": {
+        "0-837": "c79cf036379a55afe3f41f8853d37872de3c93f9504bfb987197b450bd2af307",
+        "838-1526": "87fc3e24bc8f732223f2bad8988109c536d1997d64119f895438bb517e3c9223"
+      },
+      "matchesOffsets": true,
+      "publicListed": true,
+      "aiListed": true,
+      "publicSearchFound": true,
+      "aiEvidenceFound": true
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148967724",
+      "excludedFigures": 1,
+      "title": "숨은보험금 10조 3000억 원 찾아준다…이달부터 집중 안내",
+      "organization_name": "금융위원회",
+      "published_at": "2026-07-07",
+      "document_version": 1,
+      "content_sha256": "a525ebaaf2a3bd5000105bb3e54681a31e4b97111f93d146e5cbd777ef181be0",
+      "matchesEdition": true,
+      "chunkHashesByUtf16": {
+        "0-714": "a525ebaaf2a3bd5000105bb3e54681a31e4b97111f93d146e5cbd777ef181be0"
+      },
+      "matchesOffsets": true,
+      "publicListed": true,
+      "aiListed": true,
+      "publicSearchFound": true,
+      "aiEvidenceFound": true
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+      "excludedFigures": 1,
+      "title": "불법사금융 피해 지원, 센터 방문 없이 온라인 신청 가능",
+      "organization_name": "금융위원회",
+      "published_at": "2026-11-16",
+      "document_version": 1,
+      "content_sha256": "bf383a7669c14a3380067720a617a5b615f4e98536c2ba1b1394dd869ed7144e",
+      "matchesEdition": true,
+      "chunkHashesByUtf16": {
+        "0-812": "9502598e23b9165ce0ad2a48656fe99db2604fd7ff736550cb8279de9d23a65f",
+        "1678-1930": "a2f0e4fd2dfd954eb86ee23670dcdf60188097a393f411df22c3aadc021ddd86",
+        "813-1677": "32cd0bc5cc7990caea9a2bb284f33dffab228f8b2a3ed269b1d9a78c5b09e663"
+      },
+      "matchesOffsets": true,
+      "publicListed": true,
+      "aiListed": true,
+      "publicSearchFound": true,
+      "aiEvidenceFound": true
+    }
+  ],
+  "members": 45,
+  "generation": "729fce1c-d0be-4d85-8744-33f0d476beb6",
+  "checkedOnSeoul": "2026-12-25",
+  "frozenInputsSha256": {
+    "consumer-initial-editions.json": "75b445c33768365bcf22a9cba042a8609f856a9410999f056d82342e2e2e80ed",
+    "consumer-initial-search-results.json": "fd75455485e56552a696ca7d47472a598bb28d45eb4ee849866f31fed8473111"
+  }
+}

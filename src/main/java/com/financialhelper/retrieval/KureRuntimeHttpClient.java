@@ -16,6 +16,9 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /** repository 내부 Python KURE runtime으로 향하는 HTTP 경계다. */
 @Component
@@ -171,7 +174,7 @@ public class KureRuntimeHttpClient
                     : jsonMapper.writeValueAsString(body);
             HttpRequest.Builder builder = HttpRequest.newBuilder()
                     .uri(URI.create(properties.endpoint().replaceAll("/$", "") + path))
-                    .timeout(properties.requestTimeout())
+                    .timeout(GuidanceDeadline.limit(properties.requestTimeout()))
                     .header("Accept", "application/json");
 
             if (body != null) {
@@ -181,10 +184,7 @@ public class KureRuntimeHttpClient
                 builder.method(method, HttpRequest.BodyPublishers.noBody());
             }
 
-            HttpResponse<String> response = httpClient.send(
-                    builder.build(),
-                    HttpResponse.BodyHandlers.ofString()
-            );
+            HttpResponse<String> response = send(builder.build());
 
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
                 throw new KureRuntimeException(
@@ -208,6 +208,21 @@ public class KureRuntimeHttpClient
                     "Could not serialize KURE runtime request",
                     exception
             );
+        }
+    }
+
+    private HttpResponse<String> send(HttpRequest request) throws IOException, InterruptedException {
+        var handler = HttpResponse.BodyHandlers.ofString();
+        if (!GuidanceDeadline.active()) return httpClient.send(request, handler);
+        // Bound the wait for the complete response body, even if the peer already sent headers.
+        var remaining = GuidanceDeadline.limit(request.timeout().orElseThrow());
+        var pending = httpClient.sendAsync(request, handler);
+        try {
+            return pending.get(remaining.toNanos(), TimeUnit.NANOSECONDS);
+        } catch (TimeoutException | ExecutionException failure) {
+            throw new IOException("Guidance search request failed", failure);
+        } finally {
+            if (!pending.isDone()) pending.cancel(true);
         }
     }
 

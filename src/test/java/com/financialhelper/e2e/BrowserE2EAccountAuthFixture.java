@@ -21,7 +21,7 @@ import java.util.UUID;
 
 /** Test-only account fixture. The raw session token stays in this JVM and Playwright's browser context. */
 final class BrowserE2EAccountAuthFixture {
-    private static final String FRONTEND = "http://localhost:3000/consultation/entry";
+    private static final String FRONTEND = "http://localhost:3000/";
     private static final String SESSION = "http://localhost:8080/api/v1/session";
 
     private BrowserE2EAccountAuthFixture() { }
@@ -74,8 +74,9 @@ final class BrowserE2EAccountAuthFixture {
         if (!guard.databaseName().equals(database)) {
             throw new IllegalStateException("AUTH_BROWSER_DATABASE_MISMATCH");
         }
+        FollowUpBrowserE2EHarness.requireRefreshDisabled(context.getEnvironment());
         for (String key : List.of("app.auth.kakao.enabled", "app.auth.naver.enabled",
-                "app.law-open-api.enabled", "app.source-ingestion.run-on-startup",
+                "app.law-open-api.enabled",
                 "app.ai.enabled")) {
             if (!"false".equalsIgnoreCase(context.getEnvironment().getProperty(key))) {
                 throw new IllegalStateException("AUTH_BROWSER_EXTERNAL_INTEGRATION_ENABLED");

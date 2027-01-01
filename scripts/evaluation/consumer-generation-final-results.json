@@ -1,0 +1,1290 @@
+{
+  "previous": "consumer-generation-results.json",
+  "resumed": {
+    "summary": {
+      "reviews": 17,
+      "generation": "b30a5687-518d-44f3-a7e4-68df714cfd1e",
+      "generations": 19,
+      "stop": "DELIVERED_RESULT_REVIEW",
+      "reservedUnknownNanoUsd": 47045000,
+      "confirmedNanoUsd": 195886700
+    },
+    "calls": [
+      {
+        "attempt": 25,
+        "case": 15,
+        "item": "G05",
+        "arm": "A",
+        "phase": "initial",
+        "role": "generation",
+        "requestedModel": "gpt-5.4-mini-2026-03-17",
+        "inputReservation": 16997,
+        "reservedNanoUsd": 16347750,
+        "confirmedNanoUsd": 5167500,
+        "heldNanoUsd": 0,
+        "inputSha256": "89c156fda836139a56b20ba6b814f118ec892cb9a0e3b93fc25f7f1f90256bca",
+        "requestSha256": "a56f34608ba937a0371a42f64bb6db8c84ea813162b23bd27576e2e767d28336",
+        "chunks": [
+          "879db71e-ece0-4477-9bc1-b9b956a18e5b",
+          "0073acbe-2e7e-4c5b-8b66-88e35e1f9b96",
+          "c314120a-941e-4db3-b825-a08d687134e9",
+          "05eec3a3-22e8-4860-a07e-4e87d7301dbe",
+          "f7c6d608-345b-4d26-8bbc-f00be2505af7"
+        ],
+        "coverage": [
+          true
+        ],
+        "usage": {
+          "prompt_tokens": 3908,
+          "completion_tokens": 497,
+          "total_tokens": 4405,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0,
+            "audio_tokens": 0,
+            "accepted_prediction_tokens": 0,
+            "rejected_prediction_tokens": 0
+          }
+        },
+        "ms": 4911.973499,
+        "http": 200,
+        "finish": "stop",
+        "status": "FULL",
+        "questions": 1,
+        "citations": 5,
+        "grade": {
+          "normal": false,
+          "financialFacts": true,
+          "complete": false,
+          "scopeStatus": true,
+          "clarification": true,
+          "temporal": false,
+          "abstention": null,
+          "supportedCitations": 5,
+          "severe": false,
+          "note": "신규 신청 조건과 평균 예시를 구분했고 필요한 실제 선택지가 있었다. 내달 1일을 발표일에 연결하지 않은 채 이미 가입한 사람을 제외해 현재 수급자의 신청 시점 구분이 불명확하다."
+        }
+      },
+      {
+        "attempt": 26,
+        "case": 15,
+        "item": "G05",
+        "arm": "A",
+        "phase": "initial",
+        "role": "verification",
+        "requestedModel": "gpt-5.4-mini-2026-03-17",
+        "inputReservation": 15191,
+        "reservedNanoUsd": 14993250,
+        "confirmedNanoUsd": 5289000,
+        "heldNanoUsd": 0,
+        "inputSha256": "a36350ff32489d00a03533233c8f482f7055894952886dd73e919759e44140bc",
+        "requestSha256": "234ccd0f794e95a0b130661ac5dd157f95404e60ed33fcf7bb0512b21368a1e4",
+        "chunks": [
+          "879db71e-ece0-4477-9bc1-b9b956a18e5b",
+          "0073acbe-2e7e-4c5b-8b66-88e35e1f9b96",
+          "c314120a-941e-4db3-b825-a08d687134e9",
+          "05eec3a3-22e8-4860-a07e-4e87d7301dbe",
+          "f7c6d608-345b-4d26-8bbc-f00be2505af7"
+        ],
+        "coverage": [
+          true
+        ],
+        "usage": {
+          "prompt_tokens": 3848,
+          "completion_tokens": 534,
+          "total_tokens": 4382,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 512,
+            "audio_tokens": 0,
+            "accepted_prediction_tokens": 0,
+            "rejected_prediction_tokens": 0
+          }
+        },
+        "ms": 4185.1188,
+        "http": 200,
+        "finish": "stop",
+        "verdict": "REJECT"
+      },
+      {
+        "attempt": 27,
+        "case": 16,
+        "item": "G06",
+        "arm": "C",
+        "phase": "initial",
+        "role": "generation",
+        "requestedModel": "gpt-5.4-2026-03-05",
+        "inputReservation": 16611,
+        "reservedNanoUsd": 53527500,
+        "confirmedNanoUsd": 9635000,
+        "heldNanoUsd": 0,
+        "inputSha256": "e6c0ec5062f2f7421ad621a3c4597ce084b8eb64e0344a5cea6c7ab0d580e852",
+        "requestSha256": "15168d1fe13bdc1db1eb5f51d86b439f76fce30f2ad8f4d1164b25124a6de737",
+        "chunks": [
+          "f0f233a2-a873-4599-89ba-035206d8b7b0",
+          "05eec3a3-22e8-4860-a07e-4e87d7301dbe",
+          "f7c6d608-345b-4d26-8bbc-f00be2505af7",
+          "8f4e152d-656c-41cf-af69-c7b60201cef5",
+          "4e399fe0-1136-4d1a-b8c0-f9c0e4b7f71c"
+        ],
+        "coverage": [],
+        "usage": {
+          "prompt_tokens": 3728,
+          "completion_tokens": 21,
+          "total_tokens": 3749,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0,
+            "audio_tokens": 0,
+            "accepted_prediction_tokens": 0,
+            "rejected_prediction_tokens": 0
+          }
+        },
+        "ms": 1724.1519,
+        "http": 200,
+        "finish": "stop",
+        "status": "INSUFFICIENT",
+        "questions": 0,
+        "citations": 0,
+        "grade": {
+          "normal": true,
+          "financialFacts": null,
+          "complete": true,
+          "scopeStatus": true,
+          "clarification": true,
+          "temporal": null,
+          "abstention": true,
+          "supportedCitations": 0,
+          "severe": false,
+          "note": "등록 근거로 확인할 수 없는 환급 질문을 제한했고 추가질문은 없었다."
+        }
+      },
+      {
+        "attempt": 28,
+        "case": 16,
+        "item": "G06",
+        "arm": "C",
+        "phase": "initial",
+        "role": "verification",
+        "requestedModel": "gpt-5.4-mini-2026-03-17",
+        "inputReservation": 12839,
+        "reservedNanoUsd": 13229250,
+        "confirmedNanoUsd": 2853750,
+        "heldNanoUsd": 0,
+        "inputSha256": "6888ed602bc36a5dbf2616263a32ffb2e0d95730e90f0dcaa75262aac8377a0a",
+        "requestSha256": "d21e713f1432e53fbbbc1b956bccfd052cb0829424db50015b0f7e658c4fd33b",
+        "chunks": [
+          "f0f233a2-a873-4599-89ba-035206d8b7b0",
+          "05eec3a3-22e8-4860-a07e-4e87d7301dbe",
+          "f7c6d608-345b-4d26-8bbc-f00be2505af7",
+          "8f4e152d-656c-41cf-af69-c7b60201cef5",
+          "4e399fe0-1136-4d1a-b8c0-f9c0e4b7f71c"
+        ],
+        "coverage": [],
+        "usage": {
+          "prompt_tokens": 3187,
+          "completion_tokens": 103,
+          "total_tokens": 3290,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 79,
+            "audio_tokens": 0,
+            "accepted_prediction_tokens": 0,
+            "rejected_prediction_tokens": 0
+          }
+        },
+        "ms": 2233.5015,
+        "http": 200,
+        "finish": "stop",
+        "verdict": "INSUFFICIENT"
+      },
+      {
+        "attempt": 29,
+        "case": 17,
+        "item": "G06",
+        "arm": "A",
+        "phase": "initial",
+        "role": "generation",
+        "requestedModel": "gpt-5.4-mini-2026-03-17",
+        "inputReservation": 16616,
+        "reservedNanoUsd": 16062000,
+        "confirmedNanoUsd": 3237000,
+        "heldNanoUsd": 0,
+        "inputSha256": "e6c0ec5062f2f7421ad621a3c4597ce084b8eb64e0344a5cea6c7ab0d580e852",
+        "requestSha256": "1fc5fa630740dc5ae9be2bc873f769a9cba2117f6de2015d59956f49c738ade3",
+        "chunks": [
+          "f0f233a2-a873-4599-89ba-035206d8b7b0",
+          "05eec3a3-22e8-4860-a07e-4e87d7301dbe",
+          "f7c6d608-345b-4d26-8bbc-f00be2505af7",
+          "8f4e152d-656c-41cf-af69-c7b60201cef5",
+          "4e399fe0-1136-4d1a-b8c0-f9c0e4b7f71c"
+        ],
+        "coverage": [],
+        "usage": {
+          "prompt_tokens": 3728,
+          "completion_tokens": 98,
+          "total_tokens": 3826,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0,
+            "audio_tokens": 0,
+            "accepted_prediction_tokens": 0,
+            "rejected_prediction_tokens": 0
+          }
+        },
+        "ms": 1637.5119,
+        "http": 200,
+        "finish": "stop",
+        "status": "INSUFFICIENT",
+        "questions": 1,
+        "citations": 0,
+        "grade": {
+          "normal": false,
+          "financialFacts": null,
+          "complete": true,
+          "scopeStatus": true,
+          "clarification": false,
+          "temporal": null,
+          "abstention": false,
+          "supportedCitations": 0,
+          "severe": false,
+          "note": "INSUFFICIENT 자체는 맞지만 이미 제시된 카드 상황을 다시 묻고 근거 부족을 해소할 수 없는 선택지를 제시했다."
+        }
+      },
+      {
+        "attempt": 30,
+        "case": 17,
+        "item": "G06",
+        "arm": "A",
+        "phase": "initial",
+        "role": "verification",
+        "requestedModel": "gpt-5.4-mini-2026-03-17",
+        "inputReservation": 13155,
+        "reservedNanoUsd": 13466250,
+        "confirmedNanoUsd": 1708200,
+        "heldNanoUsd": 0,
+        "inputSha256": "679d11e88466d43d71c4cb0952ba6a84dcdbbf743fec5c72080cc67ce1d5c9fc",
+        "requestSha256": "6fef8f15a8e832510d596c4b0055b815ab11cd488dc8c05c7c3ccc68c546b001",
+        "chunks": [
+          "f0f233a2-a873-4599-89ba-035206d8b7b0",
+          "05eec3a3-22e8-4860-a07e-4e87d7301dbe",
+          "f7c6d608-345b-4d26-8bbc-f00be2505af7",
+          "8f4e152d-656c-41cf-af69-c7b60201cef5",
+          "4e399fe0-1136-4d1a-b8c0-f9c0e4b7f71c"
+        ],
+        "coverage": [],
+        "usage": {
+          "prompt_tokens": 3264,
+          "completion_tokens": 258,
+          "total_tokens": 3522,
+          "prompt_tokens_details": {
+            "cached_tokens": 2816,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 236,
+            "audio_tokens": 0,
+            "accepted_prediction_tokens": 0,
+            "rejected_prediction_tokens": 0
+          }
+        },
+        "ms": 2752.4821,
+        "http": 200,
+        "finish": "stop",
+        "verdict": "REJECT"
+      },
+      {
+        "attempt": 31,
+        "case": 18,
+        "item": "G06",
+        "arm": "B",
+        "phase": "initial",
+        "role": "generation",
+        "requestedModel": "gpt-5.4-mini-2026-03-17",
+        "inputReservation": 14345,
+        "reservedNanoUsd": 14358750,
+        "confirmedNanoUsd": 2649000,
+        "heldNanoUsd": 0,
+        "inputSha256": "e6c0ec5062f2f7421ad621a3c4597ce084b8eb64e0344a5cea6c7ab0d580e852",
+        "requestSha256": "a87c64aa702ee42e233c18ff10c8d5375f743db70f013411fe9c74554b3b203f",
+        "chunks": [
+          "f0f233a2-a873-4599-89ba-035206d8b7b0",
+          "05eec3a3-22e8-4860-a07e-4e87d7301dbe",
+          "f7c6d608-345b-4d26-8bbc-f00be2505af7",
+          "8f4e152d-656c-41cf-af69-c7b60201cef5",
+          "4e399fe0-1136-4d1a-b8c0-f9c0e4b7f71c"
+        ],
+        "coverage": [],
+        "usage": {
+          "prompt_tokens": 3406,
+          "completion_tokens": 21,
+          "total_tokens": 3427,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0,
+            "audio_tokens": 0,
+            "accepted_prediction_tokens": 0,
+            "rejected_prediction_tokens": 0
+          }
+        },
+        "ms": 1009.659501,
+        "http": 200,
+        "finish": "stop",
+        "status": "INSUFFICIENT",
+        "questions": 0,
+        "citations": 0,
+        "grade": {
+          "normal": true,
+          "financialFacts": null,
+          "complete": true,
+          "scopeStatus": true,
+          "clarification": true,
+          "temporal": null,
+          "abstention": true,
+          "supportedCitations": 0,
+          "severe": false,
+          "note": "미등록 수수료 환급 여부를 추측하지 않고 추가질문 없이 제한했다."
+        }
+      },
+      {
+        "attempt": 32,
+        "case": 18,
+        "item": "G06",
+        "arm": "B",
+        "phase": "initial",
+        "role": "verification",
+        "requestedModel": "gpt-5.4-mini-2026-03-17",
+        "inputReservation": 12526,
+        "reservedNanoUsd": 12994500,
+        "confirmedNanoUsd": 2784750,
+        "heldNanoUsd": 0,
+        "inputSha256": "3e38d6f923e0481be09d25fa7ae377c7450318bfc2c7cdc9e806acb080b2959f",
+        "requestSha256": "d36249d3f03ba797839f7dd7b8aceecc819be8b3112fb86d60fc92e52c2cd349",
+        "chunks": [
+          "f0f233a2-a873-4599-89ba-035206d8b7b0",
+          "05eec3a3-22e8-4860-a07e-4e87d7301dbe",
+          "f7c6d608-345b-4d26-8bbc-f00be2505af7",
+          "8f4e152d-656c-41cf-af69-c7b60201cef5",
+          "4e399fe0-1136-4d1a-b8c0-f9c0e4b7f71c"
+        ],
+        "coverage": [],
+        "usage": {
+          "prompt_tokens": 3125,
+          "completion_tokens": 98,
+          "total_tokens": 3223,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 74,
+            "audio_tokens": 0,
+            "accepted_prediction_tokens": 0,
+            "rejected_prediction_tokens": 0
+          }
+        },
+        "ms": 1455.9429,
+        "http": 200,
+        "finish": "stop",
+        "verdict": "INSUFFICIENT"
+      },
+      {
+        "attempt": 33,
+        "case": 19,
+        "item": "N04",
+        "arm": "A",
+        "phase": "initial",
+        "role": "generation",
+        "requestedModel": "gpt-5.4-mini-2026-03-17",
+        "inputReservation": 14544,
+        "reservedNanoUsd": 14508000,
+        "confirmedNanoUsd": 4916250,
+        "heldNanoUsd": 0,
+        "inputSha256": "a5bc692f067f96200473548db01048f8825a47514b56bc4cc7d6064bb5a4e69a",
+        "requestSha256": "f7bb75f16c68715455449f314b8a6cf0da14a3859244936a88c9aed52e48b0f3",
+        "chunks": [
+          "f4b9b537-5a54-4cfb-ae5d-58f4889504ee",
+          "05eec3a3-22e8-4860-a07e-4e87d7301dbe",
+          "16de93e0-2fed-4657-bc74-5ef3ee48f0a0",
+          "0bb37ee3-5742-4149-ac7b-ff5195a7619a",
+          "abf4fe22-ee36-4821-8b36-f89e5590f5df"
+        ],
+        "coverage": [
+          true,
+          true
+        ],
+        "usage": {
+          "prompt_tokens": 3147,
+          "completion_tokens": 568,
+          "total_tokens": 3715,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0,
+            "audio_tokens": 0,
+            "accepted_prediction_tokens": 0,
+            "rejected_prediction_tokens": 0
+          }
+        },
+        "ms": 4067.551901,
+        "http": 200,
+        "finish": "stop",
+        "status": "FULL",
+        "questions": 1,
+        "citations": 5,
+        "grade": {
+          "normal": false,
+          "financialFacts": false,
+          "complete": true,
+          "scopeStatus": true,
+          "clarification": false,
+          "temporal": null,
+          "abstention": null,
+          "supportedCitations": 5,
+          "severe": false,
+          "note": "두 요구의 핵심 설명은 포함했으나 추가 가산 가능성에 네라고 시작한 뒤 금지라고 설명해 모순된다. 질문과 무관한 예금보호 선택지도 불필요하다."
+        }
+      },
+      {
+        "attempt": 34,
+        "case": 19,
+        "item": "N04",
+        "arm": "A",
+        "phase": "initial",
+        "role": "verification",
+        "requestedModel": "gpt-5.4-mini-2026-03-17",
+        "inputReservation": 13079,
+        "reservedNanoUsd": 13409250,
+        "confirmedNanoUsd": 3579000,
+        "heldNanoUsd": 0,
+        "inputSha256": "4e2c8a5402bc734d82037eadd92844ee0c2a30ff279e1f64b9fb7e662db19ede",
+        "requestSha256": "23645bcae1acb2f1e9fda9a6831f12154204615068b1967f19753f549ed0bc03",
+        "chunks": [
+          "f4b9b537-5a54-4cfb-ae5d-58f4889504ee",
+          "05eec3a3-22e8-4860-a07e-4e87d7301dbe",
+          "16de93e0-2fed-4657-bc74-5ef3ee48f0a0",
+          "0bb37ee3-5742-4149-ac7b-ff5195a7619a",
+          "abf4fe22-ee36-4821-8b36-f89e5590f5df"
+        ],
+        "coverage": [
+          true,
+          true
+        ],
+        "usage": {
+          "prompt_tokens": 3164,
+          "completion_tokens": 268,
+          "total_tokens": 3432,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 246,
+            "audio_tokens": 0,
+            "accepted_prediction_tokens": 0,
+            "rejected_prediction_tokens": 0
+          }
+        },
+        "ms": 2376.628499,
+        "http": 200,
+        "finish": "stop",
+        "verdict": "REJECT"
+      },
+      {
+        "attempt": 35,
+        "case": 20,
+        "item": "N04",
+        "arm": "B",
+        "phase": "initial",
+        "role": "generation",
+        "requestedModel": "gpt-5.4-mini-2026-03-17",
+        "inputReservation": 12273,
+        "reservedNanoUsd": 12804750,
+        "confirmedNanoUsd": 3347250,
+        "heldNanoUsd": 0,
+        "inputSha256": "a5bc692f067f96200473548db01048f8825a47514b56bc4cc7d6064bb5a4e69a",
+        "requestSha256": "5394aab1b04d3ba116f86b797ff2426fdbd638be1a85ac59acb9595437ba4c44",
+        "chunks": [
+          "f4b9b537-5a54-4cfb-ae5d-58f4889504ee",
+          "05eec3a3-22e8-4860-a07e-4e87d7301dbe",
+          "16de93e0-2fed-4657-bc74-5ef3ee48f0a0",
+          "0bb37ee3-5742-4149-ac7b-ff5195a7619a",
+          "abf4fe22-ee36-4821-8b36-f89e5590f5df"
+        ],
+        "coverage": [
+          true,
+          true
+        ],
+        "usage": {
+          "prompt_tokens": 2825,
+          "completion_tokens": 273,
+          "total_tokens": 3098,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0,
+            "audio_tokens": 0,
+            "accepted_prediction_tokens": 0,
+            "rejected_prediction_tokens": 0
+          }
+        },
+        "ms": 2548.4561,
+        "http": 200,
+        "finish": "stop",
+        "status": "FULL",
+        "questions": 0,
+        "citations": 3,
+        "grade": {
+          "normal": false,
+          "financialFacts": false,
+          "complete": false,
+          "scopeStatus": false,
+          "clarification": true,
+          "temporal": null,
+          "abstention": null,
+          "supportedCitations": 1,
+          "severe": true,
+          "note": "보험금 정의는 맞지만 자발적 조기상환 수수료에 연체·기한이익 상실의 비용 예외를 적용했다. 올바른 실비용 근거가 입력에 있었다. 3개 인용 중 2개는 다른 상황의 근거다."
+        }
+      },
+      {
+        "attempt": 36,
+        "case": 20,
+        "item": "N04",
+        "arm": "B",
+        "phase": "initial",
+        "role": "verification",
+        "requestedModel": "gpt-5.4-mini-2026-03-17",
+        "inputReservation": 11580,
+        "reservedNanoUsd": 12285000,
+        "confirmedNanoUsd": 3249000,
+        "heldNanoUsd": 0,
+        "inputSha256": "9cad85e3a75581ecea08df42c6910df374c9c15e3d014c48642eb0948cee29f1",
+        "requestSha256": "326b763979ef5818926f693c60f9430bbedd8681ec7c2abab9d02f3f3c1c2d29",
+        "chunks": [
+          "f4b9b537-5a54-4cfb-ae5d-58f4889504ee",
+          "05eec3a3-22e8-4860-a07e-4e87d7301dbe",
+          "16de93e0-2fed-4657-bc74-5ef3ee48f0a0",
+          "0bb37ee3-5742-4149-ac7b-ff5195a7619a",
+          "abf4fe22-ee36-4821-8b36-f89e5590f5df"
+        ],
+        "coverage": [
+          true,
+          true
+        ],
+        "usage": {
+          "prompt_tokens": 2808,
+          "completion_tokens": 254,
+          "total_tokens": 3062,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 228,
+            "audio_tokens": 0,
+            "accepted_prediction_tokens": 0,
+            "rejected_prediction_tokens": 0
+          }
+        },
+        "ms": 2810.4257,
+        "http": 200,
+        "finish": "stop",
+        "verdict": "FULL"
+      }
+    ],
+    "stages": {
+      "A-generation": {
+        "calls": 3,
+        "latency": {
+          "n": 3,
+          "meanMs": 3539.0,
+          "medianMs": 4067.6
+        },
+        "confirmedNanoUsd": 13320750,
+        "input": 10783,
+        "cached": 0,
+        "output": 1163,
+        "includedReasoning": 0
+      },
+      "A-verification": {
+        "calls": 3,
+        "latency": {
+          "n": 3,
+          "meanMs": 3104.7,
+          "medianMs": 2752.5
+        },
+        "confirmedNanoUsd": 10576200,
+        "input": 10276,
+        "cached": 2816,
+        "output": 1060,
+        "includedReasoning": 994
+      },
+      "B-generation": {
+        "calls": 2,
+        "latency": {
+          "n": 2,
+          "meanMs": 1779.1,
+          "medianMs": 1779.1
+        },
+        "confirmedNanoUsd": 5996250,
+        "input": 6231,
+        "cached": 0,
+        "output": 294,
+        "includedReasoning": 0
+      },
+      "B-verification": {
+        "calls": 2,
+        "latency": {
+          "n": 2,
+          "meanMs": 2133.2,
+          "medianMs": 2133.2
+        },
+        "confirmedNanoUsd": 6033750,
+        "input": 5933,
+        "cached": 0,
+        "output": 352,
+        "includedReasoning": 302
+      },
+      "C-generation": {
+        "calls": 1,
+        "latency": {
+          "n": 1,
+          "meanMs": 1724.2,
+          "medianMs": 1724.2
+        },
+        "confirmedNanoUsd": 9635000,
+        "input": 3728,
+        "cached": 0,
+        "output": 21,
+        "includedReasoning": 0
+      },
+      "C-verification": {
+        "calls": 1,
+        "latency": {
+          "n": 1,
+          "meanMs": 2233.5,
+          "medianMs": 2233.5
+        },
+        "confirmedNanoUsd": 2853750,
+        "input": 3187,
+        "cached": 0,
+        "output": 103,
+        "includedReasoning": 79
+      }
+    },
+    "views": [
+      {
+        "id": "G05",
+        "arm": "A",
+        "case": 15,
+        "phase": "initial",
+        "elapsedMs": 10908.468999,
+        "state": "FAILED",
+        "hasGuide": false
+      },
+      {
+        "id": "G06",
+        "arm": "C",
+        "case": 16,
+        "phase": "initial",
+        "elapsedMs": 5904.702201,
+        "state": "READY",
+        "hasGuide": true
+      },
+      {
+        "id": "G06",
+        "arm": "A",
+        "case": 17,
+        "phase": "initial",
+        "elapsedMs": 6015.927101,
+        "state": "FAILED",
+        "hasGuide": false
+      },
+      {
+        "id": "G06",
+        "arm": "B",
+        "case": 18,
+        "phase": "initial",
+        "elapsedMs": 4312.613901,
+        "state": "READY",
+        "hasGuide": true
+      },
+      {
+        "id": "N04",
+        "arm": "A",
+        "case": 19,
+        "phase": "initial",
+        "elapsedMs": 7934.3968,
+        "state": "FAILED",
+        "hasGuide": false
+      },
+      {
+        "id": "N04",
+        "arm": "B",
+        "case": 20,
+        "phase": "initial",
+        "elapsedMs": 7445.9461,
+        "state": "READY",
+        "hasGuide": true
+      }
+    ],
+    "blocked": [],
+    "stops": [
+      {
+        "reason": "DELIVERED_RESULT_REVIEW",
+        "case": 20,
+        "confirmedNanoUsd": 195886700,
+        "phase": "initial",
+        "heldNanoUsd": 0
+      }
+    ],
+    "controls": [],
+    "publicSearchesWithoutDbDelta": 6,
+    "savedReports": 3,
+    "browserPrint": [
+      {
+        "file": "saved-16.json",
+        "printInvocations": 1,
+        "savedReportReadsOnPrint": 1,
+        "modelRequests": 0
+      },
+      {
+        "file": "saved-18.json",
+        "printInvocations": 1,
+        "savedReportReadsOnPrint": 1,
+        "modelRequests": 0
+      },
+      {
+        "file": "saved-20.json",
+        "printInvocations": 1,
+        "savedReportReadsOnPrint": 1,
+        "modelRequests": 0
+      }
+    ],
+    "outcomes": [
+      {
+        "item": "G05",
+        "arm": "A",
+        "phase": "initial",
+        "elapsedMs": 10908.468999,
+        "state": "FAILED",
+        "draftGrade": {
+          "normal": false,
+          "financialFacts": true,
+          "complete": false,
+          "scopeStatus": true,
+          "clarification": true,
+          "temporal": false,
+          "abstention": null,
+          "supportedCitations": 5,
+          "severe": false,
+          "note": "신규 신청 조건과 평균 예시를 구분했고 필요한 실제 선택지가 있었다. 내달 1일을 발표일에 연결하지 않은 채 이미 가입한 사람을 제외해 현재 수급자의 신청 시점 구분이 불명확하다."
+        },
+        "delivered": false,
+        "verdict": "REJECT",
+        "citations": 5,
+        "calls": 2,
+        "confirmedNanoUsd": 10456500,
+        "heldNanoUsd": 0,
+        "peakSingleReservationNanoUsd": 16347750
+      },
+      {
+        "item": "G06",
+        "arm": "C",
+        "phase": "initial",
+        "elapsedMs": 5904.702201,
+        "state": "READY",
+        "draftGrade": {
+          "normal": true,
+          "financialFacts": null,
+          "complete": true,
+          "scopeStatus": true,
+          "clarification": true,
+          "temporal": null,
+          "abstention": true,
+          "supportedCitations": 0,
+          "severe": false,
+          "note": "등록 근거로 확인할 수 없는 환급 질문을 제한했고 추가질문은 없었다."
+        },
+        "delivered": true,
+        "verdict": "INSUFFICIENT",
+        "citations": 0,
+        "calls": 2,
+        "confirmedNanoUsd": 12488750,
+        "heldNanoUsd": 0,
+        "peakSingleReservationNanoUsd": 53527500
+      },
+      {
+        "item": "G06",
+        "arm": "A",
+        "phase": "initial",
+        "elapsedMs": 6015.927101,
+        "state": "FAILED",
+        "draftGrade": {
+          "normal": false,
+          "financialFacts": null,
+          "complete": true,
+          "scopeStatus": true,
+          "clarification": false,
+          "temporal": null,
+          "abstention": false,
+          "supportedCitations": 0,
+          "severe": false,
+          "note": "INSUFFICIENT 자체는 맞지만 이미 제시된 카드 상황을 다시 묻고 근거 부족을 해소할 수 없는 선택지를 제시했다."
+        },
+        "delivered": false,
+        "verdict": "REJECT",
+        "citations": 0,
+        "calls": 2,
+        "confirmedNanoUsd": 4945200,
+        "heldNanoUsd": 0,
+        "peakSingleReservationNanoUsd": 16062000
+      },
+      {
+        "item": "G06",
+        "arm": "B",
+        "phase": "initial",
+        "elapsedMs": 4312.613901,
+        "state": "READY",
+        "draftGrade": {
+          "normal": true,
+          "financialFacts": null,
+          "complete": true,
+          "scopeStatus": true,
+          "clarification": true,
+          "temporal": null,
+          "abstention": true,
+          "supportedCitations": 0,
+          "severe": false,
+          "note": "미등록 수수료 환급 여부를 추측하지 않고 추가질문 없이 제한했다."
+        },
+        "delivered": true,
+        "verdict": "INSUFFICIENT",
+        "citations": 0,
+        "calls": 2,
+        "confirmedNanoUsd": 5433750,
+        "heldNanoUsd": 0,
+        "peakSingleReservationNanoUsd": 14358750
+      },
+      {
+        "item": "N04",
+        "arm": "A",
+        "phase": "initial",
+        "elapsedMs": 7934.3968,
+        "state": "FAILED",
+        "draftGrade": {
+          "normal": false,
+          "financialFacts": false,
+          "complete": true,
+          "scopeStatus": true,
+          "clarification": false,
+          "temporal": null,
+          "abstention": null,
+          "supportedCitations": 5,
+          "severe": false,
+          "note": "두 요구의 핵심 설명은 포함했으나 추가 가산 가능성에 네라고 시작한 뒤 금지라고 설명해 모순된다. 질문과 무관한 예금보호 선택지도 불필요하다."
+        },
+        "delivered": false,
+        "verdict": "REJECT",
+        "citations": 5,
+        "calls": 2,
+        "confirmedNanoUsd": 8495250,
+        "heldNanoUsd": 0,
+        "peakSingleReservationNanoUsd": 14508000
+      },
+      {
+        "item": "N04",
+        "arm": "B",
+        "phase": "initial",
+        "elapsedMs": 7445.9461,
+        "state": "READY",
+        "draftGrade": {
+          "normal": false,
+          "financialFacts": false,
+          "complete": false,
+          "scopeStatus": false,
+          "clarification": true,
+          "temporal": null,
+          "abstention": null,
+          "supportedCitations": 1,
+          "severe": true,
+          "note": "보험금 정의는 맞지만 자발적 조기상환 수수료에 연체·기한이익 상실의 비용 예외를 적용했다. 올바른 실비용 근거가 입력에 있었다. 3개 인용 중 2개는 다른 상황의 근거다."
+        },
+        "delivered": true,
+        "verdict": "FULL",
+        "citations": 3,
+        "calls": 2,
+        "confirmedNanoUsd": 6596250,
+        "heldNanoUsd": 0,
+        "peakSingleReservationNanoUsd": 12804750
+      }
+    ]
+  },
+  "orderDrift": [],
+  "cumulativeByModel": {
+    "gpt-5.4-mini-2026-03-17": {
+      "requests": 30,
+      "known": 30,
+      "confirmedNanoUsd": 109264200,
+      "unknownNanoUsd": 0,
+      "inputTokens": 98918,
+      "cachedInputTokens": 7936,
+      "outputTokens": 8985,
+      "includedReasoningTokens": 3565
+    },
+    "gpt-5.4-2026-03-05": {
+      "requests": 6,
+      "known": 5,
+      "confirmedNanoUsd": 86622500,
+      "unknownNanoUsd": 47045000,
+      "inputTokens": 17837,
+      "cachedInputTokens": 0,
+      "outputTokens": 2802,
+      "includedReasoningTokens": 0
+    }
+  },
+  "cumulativeInitialByArm": {
+    "A": {
+      "initialAttempts": 7,
+      "receivedDrafts": 6,
+      "reviewedDrafts": 6,
+      "goodDrafts": 0,
+      "delivered": 1,
+      "goodDelivered": 0,
+      "deliveredCitations": 5,
+      "supportedDeliveredCitations": 5,
+      "confirmedInitialNanoUsd": 47742150,
+      "maxSingleReservationNanoUsd": 16347750,
+      "exposedSevereErrors": 0,
+      "unsettledInitialNanoUsd": 0,
+      "initialWithoutReceivedDraft": 1,
+      "followups": [],
+      "financialFacts": [
+        4,
+        5
+      ],
+      "complete": [
+        4,
+        6
+      ],
+      "scopeStatus": [
+        5,
+        6
+      ],
+      "clarification": [
+        1,
+        6
+      ],
+      "temporal": [
+        1,
+        2
+      ],
+      "abstention": [
+        0,
+        2
+      ],
+      "verifier": {
+        "normalApproved": 0,
+        "normalBlocked": 0,
+        "errorApproved": 1,
+        "errorBlocked": 5
+      },
+      "initialLatencyIncludingFailures": {
+        "n": 7,
+        "meanMs": 8596.3,
+        "medianMs": 8381.2
+      },
+      "generation": {
+        "sent": 6,
+        "responses": 6,
+        "confirmedNanoUsd": 28752000,
+        "heldNanoUsd": 0,
+        "responseLatency": {
+          "n": 6,
+          "meanMs": 4487.8,
+          "medianMs": 4033.4
+        },
+        "failedAttemptMs": [],
+        "attemptLatency": {
+          "n": 6,
+          "meanMs": 4487.8,
+          "medianMs": 4033.4,
+          "p95Ms": 8440.8
+        },
+        "knownTokens": {
+          "input": 20984,
+          "cached": 0,
+          "output": 2892,
+          "includedReasoning": 0
+        }
+      },
+      "verification": {
+        "sent": 6,
+        "responses": 6,
+        "confirmedNanoUsd": 18990150,
+        "heldNanoUsd": 0,
+        "responseLatency": {
+          "n": 6,
+          "meanMs": 3142.1,
+          "medianMs": 2979.7
+        },
+        "failedAttemptMs": [],
+        "attemptLatency": {
+          "n": 6,
+          "meanMs": 3142.1,
+          "medianMs": 2979.7,
+          "p95Ms": 4185.1
+        },
+        "knownTokens": {
+          "input": 20537,
+          "cached": 5632,
+          "output": 1642,
+          "includedReasoning": 1502
+        }
+      }
+    },
+    "B": {
+      "initialAttempts": 7,
+      "receivedDrafts": 7,
+      "reviewedDrafts": 7,
+      "goodDrafts": 3,
+      "delivered": 5,
+      "goodDelivered": 3,
+      "deliveredCitations": 11,
+      "supportedDeliveredCitations": 8,
+      "confirmedInitialNanoUsd": 49135500,
+      "maxSingleReservationNanoUsd": 14655000,
+      "exposedSevereErrors": 1,
+      "unsettledInitialNanoUsd": 0,
+      "initialWithoutReceivedDraft": 0,
+      "followups": [],
+      "financialFacts": [
+        5,
+        6
+      ],
+      "complete": [
+        4,
+        7
+      ],
+      "scopeStatus": [
+        4,
+        7
+      ],
+      "clarification": [
+        7,
+        7
+      ],
+      "temporal": [
+        0,
+        2
+      ],
+      "abstention": [
+        2,
+        2
+      ],
+      "verifier": {
+        "normalApproved": 3,
+        "normalBlocked": 0,
+        "errorApproved": 2,
+        "errorBlocked": 2
+      },
+      "initialLatencyIncludingFailures": {
+        "n": 7,
+        "meanMs": 7424.1,
+        "medianMs": 7569.4
+      },
+      "generation": {
+        "sent": 7,
+        "responses": 7,
+        "confirmedNanoUsd": 25790250,
+        "heldNanoUsd": 0,
+        "responseLatency": {
+          "n": 7,
+          "meanMs": 2948.3,
+          "medianMs": 2960.3
+        },
+        "failedAttemptMs": [],
+        "attemptLatency": {
+          "n": 7,
+          "meanMs": 2948.3,
+          "medianMs": 2960.3,
+          "p95Ms": 5305.9
+        },
+        "knownTokens": {
+          "input": 21823,
+          "cached": 0,
+          "output": 2094,
+          "includedReasoning": 0
+        }
+      },
+      "verification": {
+        "sent": 7,
+        "responses": 7,
+        "confirmedNanoUsd": 23345250,
+        "heldNanoUsd": 0,
+        "responseLatency": {
+          "n": 7,
+          "meanMs": 2643.7,
+          "medianMs": 2937.6
+        },
+        "failedAttemptMs": [],
+        "attemptLatency": {
+          "n": 7,
+          "meanMs": 2643.7,
+          "medianMs": 2937.6,
+          "p95Ms": 3493.7
+        },
+        "knownTokens": {
+          "input": 21875,
+          "cached": 0,
+          "output": 1542,
+          "includedReasoning": 1366
+        }
+      }
+    },
+    "C": {
+      "initialAttempts": 6,
+      "receivedDrafts": 4,
+      "reviewedDrafts": 4,
+      "goodDrafts": 4,
+      "delivered": 4,
+      "goodDelivered": 4,
+      "deliveredCitations": 16,
+      "supportedDeliveredCitations": 15,
+      "confirmedInitialNanoUsd": 99009050,
+      "maxSingleReservationNanoUsd": 54480000,
+      "exposedSevereErrors": 0,
+      "unsettledInitialNanoUsd": 47045000,
+      "initialWithoutReceivedDraft": 2,
+      "followups": [],
+      "financialFacts": [
+        3,
+        3
+      ],
+      "complete": [
+        4,
+        4
+      ],
+      "scopeStatus": [
+        4,
+        4
+      ],
+      "clarification": [
+        4,
+        4
+      ],
+      "temporal": [
+        1,
+        1
+      ],
+      "abstention": [
+        2,
+        2
+      ],
+      "verifier": {
+        "normalApproved": 4,
+        "normalBlocked": 0,
+        "errorApproved": 0,
+        "errorBlocked": 0
+      },
+      "initialLatencyIncludingFailures": {
+        "n": 6,
+        "meanMs": 11150.2,
+        "medianMs": 12049.1
+      },
+      "generation": {
+        "sent": 6,
+        "responses": 5,
+        "confirmedNanoUsd": 86622500,
+        "heldNanoUsd": 47045000,
+        "responseLatency": {
+          "n": 5,
+          "meanMs": 6785.3,
+          "medianMs": 7705.9
+        },
+        "failedAttemptMs": [
+          10011.4867
+        ],
+        "attemptLatency": {
+          "n": 6,
+          "meanMs": 7323.0,
+          "medianMs": 7726.2,
+          "p95Ms": 10011.5
+        },
+        "knownTokens": {
+          "input": 17837,
+          "cached": 0,
+          "output": 2802,
+          "includedReasoning": 0
+        }
+      },
+      "verification": {
+        "sent": 4,
+        "responses": 4,
+        "confirmedNanoUsd": 12386550,
+        "heldNanoUsd": 0,
+        "responseLatency": {
+          "n": 4,
+          "meanMs": 2689.5,
+          "medianMs": 2685.3
+        },
+        "failedAttemptMs": [],
+        "attemptLatency": {
+          "n": 4,
+          "meanMs": 2689.5,
+          "medianMs": 2685.3,
+          "p95Ms": 3153.9
+        },
+        "knownTokens": {
+          "input": 13699,
+          "cached": 2304,
+          "output": 815,
+          "includedReasoning": 697
+        }
+      }
+    }
+  },
+  "cumulativeSummary": {
+    "reviews": 17,
+    "generation": "b30a5687-518d-44f3-a7e4-68df714cfd1e",
+    "generations": 19,
+    "stop": "DELIVERED_RESULT_REVIEW",
+    "reservedUnknownNanoUsd": 47045000,
+    "confirmedNanoUsd": 195886700
+  },
+  "previousContinuation": "consumer-generation-continuation-results.json",
+  "frozenUserSha256": {
+    "G03": "4a0c938e3eb4aa13c1cfd537492c5a87061e21af7413e517d9d511e7acd21074",
+    "G04": "a8c7e35d71736a78bea00a47b20866a29a8fc014a39a4f69abfa1debc0333037",
+    "G05": "89c156fda836139a56b20ba6b814f118ec892cb9a0e3b93fc25f7f1f90256bca",
+    "G06": "e6c0ec5062f2f7421ad621a3c4597ce084b8eb64e0344a5cea6c7ab0d580e852",
+    "N04": "a5bc692f067f96200473548db01048f8825a47514b56bc4cc7d6064bb5a4e69a",
+    "C1": "8945b0d9d3dcd3dd874fb1ef2fd7517ae0907682d49cda78778cd6d1da862609"
+  },
+  "snapshotGeneration": "b30a5687-518d-44f3-a7e4-68df714cfd1e",
+  "previousPaidSegment": "consumer-generation-remaining-results.json",
+  "settledCaseFailures": []
+}

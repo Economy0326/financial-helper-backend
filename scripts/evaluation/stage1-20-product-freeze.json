@@ -1,0 +1,85 @@
+{
+  "frozenAt": "2026-12-31T11:19:19.943440+09:00",
+  "phase": "Product freeze before independent question authoring",
+  "dockerContext": "desktop-linux",
+  "images": {
+    "backend": "sha256:53cf113410ce12f3b71b45df986ad9cb39d7c2d68c7591942da4295e5b60801f",
+    "frontend": "sha256:fb7afe272ae68158e527bf090d7b8bb5b1c63b3c5d630b1d42c6c6335b57cd35",
+    "kure": "sha256:d62a2e93bd388795164d24799d88f5f58e72ea98ad382ca49bb5ac75dd013596",
+    "postgres": "sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42"
+  },
+  "localTags": {
+    "backend": "fh-source20-stage1-backend:freeze",
+    "frontend": "fh-source20-stage1-frontend:freeze"
+  },
+  "backendJarSha256": "bb63e7721671f5c1331883b3dab844a8e23302bad2bd08464fd632625253494a",
+  "matchedLocallyRecompiledClasses": 261,
+  "backendClassesAndResourcesSha256": "76decedd93b7b5868931ff2670d70b7e43aef2281934e90d913d3976d58eca7e",
+  "promptConstantsUtf8Sha256": {
+    "generate": "2985ae21c8fc898c5f171824ab78757c97f685886a3aacbcf0a7e179c214b443",
+    "initial": "0ca6a68225f279a5fa643e13e3078d77f15c8ab49de400962f57a129cb1b0ea2",
+    "review": "ffe06957ad746f7f33e8f6bcf2174b01aa49ff54193122b9ff6cd9440e57644a"
+  },
+  "hashes": {
+    "GuidanceTurn": "c21996092f8eb96571df22eb97508cd7f075d266d055b517b1b068b1a014415b",
+    "GuidanceContract": "8ea1519ca00e389c01ee23245f0e7828536aff3956fe5a7d0e6cda65e41cd198",
+    "GuidancePricing": "7b54cb2b6146437f13ff8a6252a62ce0497447cd2e1dc48b27157135203fde74",
+    "ResponsesRequest": "7a94902f75b5b0263d316677a599b741ecf53d0ae406040d604c49bc4eb9c87e",
+    "DocumentResponseFormat": "b2d8df300aa38f0a4bf6edf4026943a6cecae0e933a5569f80b79800c6d8e9a3",
+    "DocumentHybridSearch": "e8bcbd44910b6b9354d121e9f68e78fcdd821a3c86bec12af50e57b18b82558d",
+    "ReciprocalRankFusion": "8819c2b3fef811ebe44d2ddd5c1cd30aea93c4c32b76520f0966d54caec43310"
+  },
+  "frontendFailedViewSha256": "f0703fa4ce9c5d258193164624e30739f610754bba108085bf1337b6929478ba",
+  "corpus": {
+    "editions": 20,
+    "chunks": 58,
+    "isolatedGeneration": "3d6eacc0-fdec-4e94-9162-51187dfed9e1",
+    "manifestSha256": "d9f367f1184687689b818eea74c7c94feea02cad1945093f9cbb2e64b3e0d8e7",
+    "catalogFile": "published-20-search-protocol.json",
+    "catalogCanonicalSha256": "84c4ee48cde7b24bcd6cee64345d19ff8616f2a84a4cd545e7f8bdb462f2d49c",
+    "modelRevision": "3431f86d399d666083890dbb882aced6708873bc",
+    "indexBackend": "PLAID",
+    "chunkConfigVersion": "document-html-v1"
+  },
+  "search": "KURE/PLAID + PostgreSQL FTS/GIN + RRF Top-5",
+  "contract": {
+    "api": "Responses + official input count",
+    "generator": "gpt-5.4-2026-03-05",
+    "reviewer": "gpt-5.4-mini-2026-03-17",
+    "reviewReasoning": "low",
+    "maxOutput": [
+      1200,
+      800,
+      800,
+      800
+    ],
+    "maxOfficialInput": 18000,
+    "maxWireBytes": 65536,
+    "turnSeconds": 90,
+    "sessionReserveUsd": "0.15420",
+    "automaticPaidRetries": 0
+  },
+  "paidCalls": 0,
+  "externalInputCounts": 0,
+  "businessAiEnabled": false,
+  "evaluationQuestionsAndRubric": "pending next stage",
+  "source": {
+    "backendBaseCommit": "1f66fc1a9a25bd47e2645823222dcdb808c6d750",
+    "frontendCommit": "b19e6ba398360c54302c8e2079f5e498eb7b4e9f",
+    "backendSrcMainSha256": "ff20cee155a660d36c87b6a8623c2a76667459fe001f3a6ae54304fc5feea763",
+    "frontendBuildInputsSha256": "eefec3977f30248aab525baacb1ddc5dbed07fa059cd0f8a5af66e2ee97c9f00",
+    "identity": "The built image IDs and artifact hashes identify the actual working-tree build including pre-existing uncommitted changes. Tree hash uses sorted path, space, raw file SHA-256 and LF per entry."
+  },
+  "checks": {
+    "fallback": "Isolated PostgreSQL, mocked turn and budget boundary. One initial charge before/after failed follow-up, replay, view, double save and saved-guide read. Two turn executions total.",
+    "chrome": "Production frontend, synthetic API states: FAILED on session and result pages, keyboard activation opens /official-search, EXPIRED remains distinct, zero API writes.",
+    "backendTests": {
+      "passed": 306,
+      "skipped": 5,
+      "failed": 0
+    },
+    "frontendTestsPassed": 6,
+    "frontendLint": "passed",
+    "paidAnswerQuality": "not measured"
+  }
+}

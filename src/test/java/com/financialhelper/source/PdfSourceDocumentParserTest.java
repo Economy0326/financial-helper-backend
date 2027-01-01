@@ -22,6 +22,7 @@ class PdfSourceDocumentParserTest {
         try (PDDocument document = new PDDocument()) {
             PDPage page = new PDPage();
             document.addPage(page);
+            document.getDocumentInformation().setTitle("Synthetic source title");
             try (PDPageContentStream content = new PDPageContentStream(document, page)) {
                 content.beginText();
                 content.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA), 10);
@@ -46,6 +47,8 @@ class PdfSourceDocumentParserTest {
         assertThat(parsed.normalizedContent()).contains("[PAGE 1]");
         assertThat(parsed.normalizedContent()).contains("Official card loss compensation evidence");
         assertThat(parsed.rawSha256()).isEqualTo(SourceHashing.sha256(pdf));
+        assertThat(parsed.title()).isEqualTo("Synthetic source title");
+        assertThat(parsed.publishedAt()).isNull();
         assertThat(parsed.originalContent()).isEqualTo(pdf);
 
         // Some official download endpoints serve PDF bytes as octet-stream.

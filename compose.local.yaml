@@ -1,0 +1,18 @@
+# Use together with compose.verify.yaml. A separate project owns these volumes.
+name: fh-local
+services:
+  frontend:
+    image: financial-helper-local-frontend:local
+  kure:
+    image: financial-helper-local-kure:local
+  backend:
+    image: financial-helper-local-backend:local
+    environment:
+      ACCOUNT_COOKIE_NAME: fh_local_account
+      JAVA_OPTS: ${FH_LOCAL_JAVA_OPTS:-}
+      KAKAO_LOGIN_ENABLED: ${FH_LOCAL_KAKAO:-false}
+      KAKAO_CLIENT_ID: ${KAKAO_CLIENT_ID:-}
+      KAKAO_CLIENT_SECRET: ${KAKAO_CLIENT_SECRET:-}
+      KAKAO_REDIRECT_URI: http://localhost:18080/api/v1/auth/kakao/callback
+      KAKAO_FRONTEND_SUCCESS_URI: http://localhost:13000/account
+      RAG_ENABLED: "false"

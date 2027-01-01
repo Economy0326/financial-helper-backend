@@ -1,6 +1,8 @@
 # 모든 환경에서 공통으로 사용하는 기본 설정
 
 spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/migration-history
   application:
     name: financial-helper-backend
 
@@ -48,17 +50,6 @@ app:
       rate-limit-requests: ${RATE_LIMIT_REQUESTS:60}
       rate-limit-window: ${RATE_LIMIT_WINDOW:PT1M}
       rate-limit-enabled: ${RATE_LIMIT_ENABLED:true}
-      new-consultation-limit: ${ACCOUNT_NEW_CONSULTATION_LIMIT:5}
-      consultation-window-days: ${ACCOUNT_CONSULTATION_WINDOW_DAYS:7}
-      max-active-consultations: ${ACCOUNT_MAX_ACTIVE_CONSULTATIONS:1}
-
-  card-corpus:
-    # Human-approved CARD activation is explicit and opt-in.
-    run-on-startup: ${CARD_CORPUS_RUN_ON_STARTUP:false}
-
-  breadth-corpus:
-    # Human-reviewed breadth activation is explicit and opt-in.
-    run-on-startup: ${BREADTH_CORPUS_RUN_ON_STARTUP:false}
 
   guest-session:
     ttl: ${GUEST_SESSION_TTL:PT24H}
@@ -70,7 +61,6 @@ app:
     allowed-origin: ${FRONTEND_ORIGIN:http://localhost:3000}
 
   source-ingestion:
-    run-on-startup: ${SOURCE_INGESTION_RUN_ON_STARTUP:false}
     connect-timeout: ${SOURCE_INGESTION_CONNECT_TIMEOUT:10s}
     request-timeout: ${SOURCE_INGESTION_REQUEST_TIMEOUT:20s}
     max-response-bytes: ${SOURCE_INGESTION_MAX_RESPONSE_BYTES:5242880}
@@ -78,7 +68,7 @@ app:
     user-agent: ${SOURCE_INGESTION_USER_AGENT:FinancialHelperSourceIngestion/1.0}
 
   retrieval:
-    search-context-ttl: ${RETRIEVAL_SEARCH_CONTEXT_TTL:PT10M}
+    public-search-timeout: ${PUBLIC_SEARCH_TIMEOUT:45s}
     chunking:
       target-tokens: ${RETRIEVAL_CHUNK_TARGET_TOKENS:500}
       max-tokens: ${RETRIEVAL_CHUNK_MAX_TOKENS:600}
@@ -114,3 +104,7 @@ app:
 
   ai:
     enabled: ${AI_ENABLED:false}
+  rag:
+    enabled: ${RAG_ENABLED:false}
+    responses-endpoint: ${RAG_RESPONSES_ENDPOINT:https://api.openai.com/v1/responses}
+    api-key: ${RAG_API_KEY:}

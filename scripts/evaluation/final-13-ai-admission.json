@@ -1,0 +1,42 @@
+{
+  "dateSeoul": "2026-12-30",
+  "generation": "2842a575-c432-4c02-bf7f-b46444572d97",
+  "editions": 13,
+  "eligibleChunks": 44,
+  "productJarSha256": "9ebf278d2f1f825a94ba942ef22e2c82e4732f4e737b37c6506243b82600e5c9",
+  "questionSet": "final-13-evaluation.json",
+  "referenceSearch": "final-13-search.jsonl",
+  "representativeCasesMatchingPublicOrderAndIsolatedOrderedEvidence": ["L02", "L33", "L66", "L68"],
+  "preflight": {
+    "sameProjectSharingExcludedConfirmedByOwner": true,
+    "isolatedDatabase": true,
+    "configuredResponsesEndpoint": "https://api.openai.com/v1/responses",
+    "isolatedRagEnabled": true,
+    "isolatedPublicConsultationsEnabled": true,
+    "businessAIEnabled": false,
+    "authenticatedUsageHTTP": 200,
+    "canStart": false,
+    "unscoredStartHTTP": 503,
+    "productErrorCode": "GUIDANCE_UNAVAILABLE",
+    "beforeAndAfterSessionRows": [0, 0],
+    "beforeAndAfterBudgetRows": [0, 0],
+    "accountUsageAfter": 0
+  },
+  "evaluation": {
+    "status": "stopped_before_first_case",
+    "initialCasesStarted": 0,
+    "eligibleFollowupOptionsObserved": null,
+    "followupsSubmitted": 0,
+    "officialInputCounts": 0,
+    "paidRequests": 0,
+    "confirmedNanoUsd": 0,
+    "unconfirmedReservedNanoUsd": 0,
+    "heldNanoUsd": 0,
+    "authorizedInitialCases": 24,
+    "authorizedFollowups": 8,
+    "authorizedPaidRequests": 64,
+    "authorizedInputCounts": 64,
+    "maximumStageSumNanoUsd": 2515200000,
+    "absoluteCeilingNanoUsd": 3000000000
+  }
+}

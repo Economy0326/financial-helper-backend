@@ -2,9 +2,11 @@ package com.financialhelper.common.config;
 
 import com.financialhelper.account.AccountSessionAuthenticationFilter;
 import com.financialhelper.account.RateLimitFilter;
+
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
@@ -31,6 +33,7 @@ public class SecurityConfig {
     private static final Logger log =
             LoggerFactory.getLogger(SecurityConfig.class);
 
+    // CSRF 토큰 설정 -> 요청 위조 방지
     @Bean
     public CookieCsrfTokenRepository csrfTokenRepository() {
         CookieCsrfTokenRepository repository =
@@ -66,6 +69,14 @@ public class SecurityConfig {
                 )
 
                 .exceptionHandling(exceptions -> exceptions
+                        .defaultAuthenticationEntryPointFor((request,response,failure) -> {
+                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                            response.setContentType("application/json;charset=UTF-8");
+                            response.getWriter().write("{\"error\":{\"code\":\"GENERAL_CONSULTATION_LOGIN_REQUIRED\",\"message\":\"로그인이 필요합니다.\"}}");
+                        }, request -> request.getServletPath().equals("/api/v1/guidance")
+                                || request.getServletPath().startsWith("/api/v1/guidance/"))
+                        .defaultAuthenticationEntryPointFor(new org.springframework.security.web.authentication.Http403ForbiddenEntryPoint(),
+                                org.springframework.security.web.util.matcher.AnyRequestMatcher.INSTANCE)
                         .accessDeniedHandler((request, response, exception) -> {
                             if (exception instanceof CsrfException) {
                                 log.warn(
@@ -81,13 +92,17 @@ public class SecurityConfig {
                         })
                 )
 
+                // 자체 계정 세션 사용하니까 기본 HTTP 세션은 STATELESS로 설정
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
 
+                // 필터 실행 순서 지정
                 .addFilterBefore(rateLimitFilter, AnonymousAuthenticationFilter.class)
                 .addFilterBefore(accountSessionAuthenticationFilter, RateLimitFilter.class)
 
+                // 위에서부터 순서대로 검사하고
+                // 처음 일치하는 인가 규칙 적용
                 .authorizeHttpRequests(authorize -> authorize
 
                     .requestMatchers(
@@ -98,35 +113,24 @@ public class SecurityConfig {
                     .requestMatchers("/api/v1/auth/**")
                     .permitAll()
 
-                    .requestMatchers("/api/v1/account/**")
-                    .authenticated()
-                    .requestMatchers("/api/v1/source-review/**")
-                    .authenticated()
-                    .requestMatchers(HttpMethod.POST, "/api/v1/information-evidence-snapshots")
-                    .permitAll()
-                    .requestMatchers(HttpMethod.GET, "/api/v1/information-evidence-snapshots/topics")
-                    .permitAll()
-                    .requestMatchers(HttpMethod.GET, "/api/v1/faq")
-                    .permitAll()
-                    .requestMatchers("/api/v1/information-evidence-snapshots/*/explanation",
-                            "/api/v1/information-evidence-snapshots/explanation-quota")
-                    .denyAll()
-                    .requestMatchers("/api/v1/information-evidence-snapshots/**", "/api/v1/information-evidence-snapshots")
-                    .authenticated()
+                    .requestMatchers(HttpMethod.GET, "/api/v1/official-documents").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/v1/official-documents/search").permitAll()
+                    .requestMatchers("/api/v1/guidance", "/api/v1/guidance/**").authenticated()
 
+                    .requestMatchers("/api/v1/source-review/managed-documents/**").authenticated()
+                    .requestMatchers("/api/v1/source-review/**").denyAll()
                     .requestMatchers(
                             HttpMethod.GET,
                             "/api/v1/session"
                     )
                     .permitAll()
 
-                    // Retired consultation and emergency workflows must not be invoked directly.
-                    // Account-owned history is served separately under /api/v1/account/**.
                     .requestMatchers("/api/v1/consultations", "/api/v1/consultations/**",
                             "/api/v1/emergency", "/api/v1/emergency/**")
                     .denyAll()
 
                     // 정의되지 않은 나머지 요청은 모두 차단
+                    // 필요한 API만 명시적 허용 방법
                     .anyRequest()
                     .denyAll()
                 );

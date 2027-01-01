@@ -1,0 +1,185 @@
+{
+  "dateSeoul": "2026-12-31",
+  "generation": "2842a575-c432-4c02-bf7f-b46444572d97",
+  "editions": 13,
+  "chunks": 44,
+  "previewComparison": {
+    "prior": {
+      "DOCUMENT_SYNDICATION_REVIEW_REQUIRED": 39,
+      "PRIVACY": 16
+    },
+    "before": {
+      "DOCUMENT_SYNDICATION_REVIEW_REQUIRED": 13,
+      "PRIVACY": 8,
+      "PREVIEW": 8,
+      "DOCUMENT_STRUCTURE_UNSUPPORTED": 26
+    },
+    "after": {
+      "DOCUMENT_SYNDICATION_REVIEW_REQUIRED": 13,
+      "PRIVACY": 6,
+      "PREVIEW": 10,
+      "DOCUMENT_STRUCTURE_UNSUPPORTED": 26
+    }
+  },
+  "previewPasses": [
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148934567",
+      "title": "주거용 오피스텔·빌라 담보대출 ‘온라인 갈아타기 가능’",
+      "published": "2024-09-30",
+      "before": "PRIVACY",
+      "normalizedSha256": "eb6a195f5b3628ca7c3b3afaf8269856ccc99f89e4845164bdf8083151af08e1"
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148934615",
+      "title": "취약계층 소액채무 면제…햇살론뱅크 채무자 ‘최장 10년 분할상환’ 지원",
+      "published": "2024-10-02",
+      "before": "PREVIEW",
+      "normalizedSha256": "92cc4af1581bb3c24b59f50284aea36e372fae95f3f44f871174878027339e26"
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148954752",
+      "title": "오픈뱅킹에도 안심차단서비스 도입…보이스피싱 막는다",
+      "published": "2025-11-14",
+      "before": "PRIVACY",
+      "normalizedSha256": "ae5d3fce222473315978968d6d2522422b05aa49429379429a98cde85ed1cc81"
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148960086",
+      "title": "새출발기금 성실상환 인센티브 강화…조기상환시 5~10% 추가 감면",
+      "published": "2026-02-27",
+      "before": "PREVIEW",
+      "normalizedSha256": "7651accd892a4ed7f12b078af2d9a05e8ce19a2ea9db93bae2ecfba0404c29c4"
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148966534",
+      "title": "청년미래적금 6월 22일 출시…7월 3일까지 가입 신청",
+      "published": "2026-06-15",
+      "before": "PREVIEW",
+      "normalizedSha256": "b1f655b36446dedfefeb324160fb56ee47b26e006e38007599636077300b560f"
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148967101",
+      "title": "'새출발기금' 재산심사 강화…가상자산·비상장주식 등도 면밀히 확인",
+      "published": "2026-06-25",
+      "before": "PREVIEW",
+      "normalizedSha256": "e59da784da394873c4cc9ebadac347c38d7f03f7cdd0c395c2c9487c1feded4b"
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148967285",
+      "title": "취약차주 위한 중금리 생활안정대출 상품 출시…금리 5.9~15.27%",
+      "published": "2026-06-29",
+      "before": "PREVIEW",
+      "normalizedSha256": "634b0732fb451f31c5c88c7bcfac89add1457d704f82741a708cc9015ef96b24"
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148970363",
+      "title": "금융위, 남부 수해 피해 가계·중소기업에 긴급 금융지원",
+      "published": "2026-08-20",
+      "before": "PREVIEW",
+      "normalizedSha256": "7a09f1ab887aec88f09862eb322b1338f2bd20ad86ea3dd97a6742406bd626b8"
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148972958",
+      "title": "새도약기금, 취약계층 장기 연체채권 4차 소각…18.3만 명 대상",
+      "published": "2026-10-02",
+      "before": "PREVIEW",
+      "normalizedSha256": "51be10ef5c896cab5f376409b9f0ca3ba1858acb7e1ab2a6190febc07ab5ed5d"
+    },
+    {
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148973066",
+      "title": "7일부터 청년미래적금 2차 가입 신청…은행 앱으로 간편하게",
+      "published": "2026-10-06",
+      "before": "PREVIEW",
+      "normalizedSha256": "799a793a33a88c86eaf6c044a83f2f0851c57e3feca25a14fe7dd8109c26586d"
+    }
+  ],
+  "publishedHashesMatched": 13,
+  "search": {
+    "product": {
+      "hit": 54,
+      "covered": 98,
+      "complete": 50,
+      "multi": 5,
+      "mrr": 0.90455,
+      "recall": 0.94545,
+      "noEvidenceCandidates": 13,
+      "spansGained": [],
+      "spansLost": []
+    },
+    "top_rank_priority": {
+      "hit": 55,
+      "covered": 100,
+      "complete": 52,
+      "multi": 6,
+      "mrr": 0.92424,
+      "recall": 0.97273,
+      "noEvidenceCandidates": 13,
+      "spansGained": [
+        "L01",
+        "L19"
+      ],
+      "spansLost": []
+    },
+    "edition_cap_2": {
+      "hit": 54,
+      "covered": 95,
+      "complete": 47,
+      "multi": 5,
+      "mrr": 0.90455,
+      "recall": 0.91818,
+      "noEvidenceCandidates": 13,
+      "spansGained": [],
+      "spansLost": [
+        "L16",
+        "L30",
+        "L53"
+      ]
+    }
+  },
+  "other24RetrievalOnly": {
+    "product": {
+      "hit": 20,
+      "covered": 48,
+      "complete": 20,
+      "multi": 2,
+      "mrr": 0.91667,
+      "recall": 1.0,
+      "noEvidenceCandidates": 4,
+      "spansGained": [],
+      "spansLost": []
+    },
+    "top_rank_priority": {
+      "hit": 20,
+      "covered": 48,
+      "complete": 20,
+      "multi": 2,
+      "mrr": 0.91667,
+      "recall": 1.0,
+      "noEvidenceCandidates": 4,
+      "spansGained": [],
+      "spansLost": []
+    },
+    "edition_cap_2": {
+      "hit": 19,
+      "covered": 46,
+      "complete": 19,
+      "multi": 2,
+      "mrr": 0.9,
+      "recall": 0.95,
+      "noEvidenceCandidates": 4,
+      "spansGained": [],
+      "spansLost": [
+        "H22"
+      ]
+    }
+  },
+  "verifiedProductTop5AndOffered": 68,
+  "evidenceSha256": {
+    "branches.jsonl": "a3841a5098d78fd7207bf0c5b2bad26f8fe5c9d14195096a04d84922fa0ef85e",
+    "cross.jsonl": "4d5d7a1e35af3c3199cd53689262b3a0635e7888c041107c2501592a0da698b7",
+    "verified.jsonl": "fb6a42165e7c4f0ff3519fb5cf90917b66bc1e2e33b95a078910f27b754ab566"
+  },
+  "paidCalls": 0,
+  "externalTokenCounts": 0,
+  "businessPublications": 0
+}

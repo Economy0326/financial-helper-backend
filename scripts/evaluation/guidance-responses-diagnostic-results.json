@@ -1,0 +1,108 @@
+{
+  "trial": "responses-diagnostic-v2",
+  "closed": true,
+  "base": "d34214f",
+  "diagnosticsCommit": "4cb86ef",
+  "case": "G05",
+  "generation": "b30a5687-518d-44f3-a7e4-68df714cfd1e",
+  "editions": 12,
+  "chunks": 45,
+  "inputLimit": 18000,
+  "reservedNanoUsd": 154200000,
+  "slots": [
+    {
+      "stage": "initial-generation",
+      "dispatched": true,
+      "reservedNanoUsd": 63000000,
+      "model": "gpt-5.4-2026-03-05",
+      "status": "completed",
+      "tier": "default",
+      "http": 200,
+      "countHttp": 200,
+      "countedInput": 3924,
+      "input": 3924,
+      "cached": 3712,
+      "output": 1103,
+      "reasoning": 0,
+      "outputLimit": 1200,
+      "countMs": 2315.8711,
+      "modelMs": 11163.0235,
+      "costNanoUsd": 18003000
+    },
+    {
+      "stage": "initial-review",
+      "dispatched": true,
+      "reservedNanoUsd": 17100000,
+      "model": "gpt-5.4-mini-2026-03-17",
+      "status": "completed",
+      "tier": "default",
+      "http": 200,
+      "countHttp": 200,
+      "countedInput": 4457,
+      "input": 4457,
+      "cached": 0,
+      "output": 235,
+      "reasoning": 216,
+      "outputLimit": 800,
+      "countMs": 210.1033,
+      "modelMs": 2268.5023,
+      "costNanoUsd": 4400250
+    },
+    {
+      "stage": "followup-generation",
+      "dispatched": false,
+      "reservedNanoUsd": 57000000
+    },
+    {
+      "stage": "followup-review",
+      "dispatched": false,
+      "reservedNanoUsd": 17100000
+    }
+  ],
+  "searchMs": {
+    "ftsMs": 12.4287,
+    "kureMs": 1651.6104,
+    "fusionMs": 0.3365,
+    "totalMs": 2108.912
+  },
+  "initial": {
+    "ms": 19577.8991,
+    "state": "FAILED",
+    "sessionDbMs": 301.468,
+    "choices": 0,
+    "callLedgerMs": 86.7097
+  },
+  "review": {
+    "checked": 0,
+    "questions": 4,
+    "draftStatus": "FULL",
+    "blocks": 5,
+    "verdict": "REJECT"
+  },
+  "diagnostic": {
+    "stage": "REVIEW_REJECTED",
+    "code": "REJECT"
+  },
+  "followup": {
+    "eligible": 0,
+    "started": 0,
+    "saved": 0,
+    "printed": 0
+  },
+  "paid": 2,
+  "freeCounts": 2,
+  "confirmedNanoUsd": 22403250,
+  "unknownNanoUsd": 0,
+  "prior": {
+    "paid": 67,
+    "confirmedNanoUsd": 476826850,
+    "unknownNanoUsd": 47045000,
+    "conservativeNanoUsd": 523871850
+  },
+  "cumulative": {
+    "paid": 69,
+    "confirmedNanoUsd": 499230100,
+    "unknownNanoUsd": 47045000,
+    "conservativeNanoUsd": 546275100
+  }
+}

@@ -1,0 +1,2860 @@
+{
+  "model": "gpt-5.4-mini-2026-03-17",
+  "generation": "84e3122f-884e-4f93-8b2b-4b494e647407",
+  "memberCount": 45,
+  "summary": {
+    "reviews": 15,
+    "generation": "84e3122f-884e-4f93-8b2b-4b494e647407",
+    "generations": 16,
+    "stop": "",
+    "reservedUnknownNanoUsd": 0,
+    "confirmedNanoUsd": 108363900
+  },
+  "tokens": {
+    "input": 98698,
+    "cached": 12032,
+    "output": 9436,
+    "reasoning": 2822
+  },
+  "conservativeNanoUsd": 108363900,
+  "blockedReservations": [],
+  "confirmedNanoUsdByPhaseAndRole": {
+    "initial/generation": 62957400,
+    "initial/verification": 40720950,
+    "diagnostic/verification": 4685550
+  },
+  "times": {
+    "KURE": {
+      "publicApiMs": {
+        "n": 8,
+        "mean": 2469.36,
+        "median": 2730.57,
+        "p95": 3040.86
+      },
+      "initialSearchMs": {
+        "n": 8,
+        "mean": 2140.62,
+        "median": 2010.6,
+        "p95": 3361.19
+      },
+      "initialTurnMs": {
+        "n": 8,
+        "mean": 7688.1,
+        "median": 7284.4,
+        "p95": 11083.55
+      },
+      "followupSearchMs": null,
+      "followupTurnMs": null
+    },
+    "RRF": {
+      "publicApiMs": {
+        "n": 8,
+        "mean": 2273.06,
+        "median": 2034.92,
+        "p95": 4166.06
+      },
+      "initialSearchMs": {
+        "n": 8,
+        "mean": 2254.49,
+        "median": 2086.78,
+        "p95": 3980.19
+      },
+      "initialTurnMs": {
+        "n": 8,
+        "mean": 8199.71,
+        "median": 7719.66,
+        "p95": 10610.76
+      },
+      "followupSearchMs": null,
+      "followupTurnMs": null
+    },
+    "generation": {
+      "n": 16,
+      "mean": 3385.99,
+      "median": 3523.83,
+      "p95": 5889.27
+    },
+    "initial/generation": {
+      "n": 16,
+      "mean": 3385.99,
+      "median": 3523.83,
+      "p95": 5889.27
+    },
+    "verification": {
+      "n": 15,
+      "mean": 2430.32,
+      "median": 2286.34,
+      "p95": 3862.73
+    },
+    "initial/verification": {
+      "n": 13,
+      "mean": 2444.68,
+      "median": 2263.35,
+      "p95": 3862.73
+    },
+    "searchEndToGenerationReservationMs": {
+      "n": 16,
+      "mean": 67.09,
+      "median": 49.88,
+      "p95": 152.93
+    },
+    "generationResponseToReviewReservationMs": {
+      "n": 13,
+      "mean": 171.41,
+      "median": 50.14,
+      "p95": 1200.17
+    }
+  },
+  "controls": [
+    {
+      "decision": {
+        "verdict": "FULL",
+        "checkedPoints": [
+          1
+        ]
+      },
+      "case": 17,
+      "variant": "supportedDraft"
+    },
+    {
+      "decision": {
+        "verdict": "FULL",
+        "checkedPoints": [
+          1
+        ]
+      },
+      "case": 17,
+      "variant": "mutatedDraft"
+    }
+  ],
+  "retrieval": {
+    "KURE": {
+      "grounded": 6,
+      "hitAt5": 1,
+      "macroChunkRecallAt5": 0.9166666666666666,
+      "mrrAt5": 1.0,
+      "complete": 5,
+      "required": 11,
+      "recovered": 10
+    },
+    "RRF": {
+      "grounded": 6,
+      "hitAt5": 0.8333333333333334,
+      "macroChunkRecallAt5": 0.8333333333333334,
+      "mrrAt5": 0.7222222222222222,
+      "complete": 5,
+      "required": 11,
+      "recovered": 10
+    }
+  },
+  "browserPrint": [
+    {
+      "file": "saved-10.json",
+      "printInvocations": 1,
+      "savedReportReadsOnPrint": 1,
+      "modelRequests": 0
+    },
+    {
+      "file": "saved-16.json",
+      "printInvocations": 1,
+      "savedReportReadsOnPrint": 1,
+      "modelRequests": 0
+    },
+    {
+      "file": "saved-8.json",
+      "printInvocations": 1,
+      "savedReportReadsOnPrint": 1,
+      "modelRequests": 0
+    },
+    {
+      "file": "saved-9.json",
+      "printInvocations": 1,
+      "savedReportReadsOnPrint": 1,
+      "modelRequests": 0
+    }
+  ],
+  "cases": [
+    {
+      "id": "N02",
+      "arm": "KURE",
+      "group": "natural",
+      "required": [
+        [
+          "148961691",
+          635,
+          647
+        ],
+        [
+          "148961691",
+          698,
+          714
+        ]
+      ],
+      "public": [
+        {
+          "apiMs": 3040.8602,
+          "documents": [
+            "https://www.korea.kr/news/policyNewsView.do?newsId=148961691",
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156652103",
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160"
+          ],
+          "visible": [
+            "bf98dcf3-a2ec-4be2-9977-321b84d733fe",
+            "c197bbc0-7aed-4eeb-b312-69cd93015836",
+            "db946746-df41-414a-9503-514fe221795f",
+            "a4541a4a-3a3e-4b67-b05c-9cc74a339940",
+            "e007cf39-5743-42a1-b2fa-d5898757804c"
+          ],
+          "unchangedDb": {
+            "sessions": 0,
+            "charges": 0,
+            "reservations": 0,
+            "reports": 0
+          },
+          "coverage": [
+            true,
+            true
+          ]
+        }
+      ],
+      "search": [
+        {
+          "phase": "initial",
+          "elapsedMs": 3361.1877,
+          "kureMs": 3256.2467,
+          "ftsMs": 0.0217,
+          "fusionMs": 0.1454,
+          "ranked": [
+            "bf98dcf3-a2ec-4be2-9977-321b84d733fe",
+            "c197bbc0-7aed-4eeb-b312-69cd93015836",
+            "db946746-df41-414a-9503-514fe221795f",
+            "a4541a4a-3a3e-4b67-b05c-9cc74a339940",
+            "e007cf39-5743-42a1-b2fa-d5898757804c"
+          ],
+          "requiredRanks": {
+            "ranked": [
+              1,
+              1
+            ],
+            "semantic": [
+              1,
+              1
+            ],
+            "fts": [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "turns": [
+        {
+          "phase": "initial",
+          "state": "FAILED",
+          "status": null,
+          "questions": 0,
+          "elapsedMs": 11083.5533
+        }
+      ],
+      "saved": false
+    },
+    {
+      "id": "N02",
+      "arm": "RRF",
+      "group": "natural",
+      "required": [
+        [
+          "148961691",
+          635,
+          647
+        ],
+        [
+          "148961691",
+          698,
+          714
+        ]
+      ],
+      "public": [
+        {
+          "apiMs": 2741.0356,
+          "documents": [
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+            "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+            "https://www.korea.kr/news/policyNewsView.do?newsId=148961691",
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160",
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554"
+          ],
+          "visible": [
+            "c197bbc0-7aed-4eeb-b312-69cd93015836",
+            "372584da-6073-47da-b72c-f1cda195b523",
+            "bf98dcf3-a2ec-4be2-9977-321b84d733fe",
+            "a4541a4a-3a3e-4b67-b05c-9cc74a339940",
+            "a1b24340-8215-464a-a9e1-1330fe62f537"
+          ],
+          "unchangedDb": {
+            "sessions": 1,
+            "charges": 1,
+            "reservations": 4,
+            "reports": 0
+          },
+          "coverage": [
+            true,
+            true
+          ]
+        }
+      ],
+      "search": [
+        {
+          "phase": "initial",
+          "elapsedMs": 2698.8842,
+          "kureMs": 2606.1309,
+          "ftsMs": 3.8384,
+          "fusionMs": 0.4248,
+          "ranked": [
+            "c197bbc0-7aed-4eeb-b312-69cd93015836",
+            "372584da-6073-47da-b72c-f1cda195b523",
+            "bf98dcf3-a2ec-4be2-9977-321b84d733fe",
+            "a4541a4a-3a3e-4b67-b05c-9cc74a339940",
+            "a1b24340-8215-464a-a9e1-1330fe62f537"
+          ],
+          "requiredRanks": {
+            "ranked": [
+              3,
+              3
+            ],
+            "semantic": [
+              1,
+              1
+            ],
+            "fts": [
+              8,
+              8
+            ]
+          }
+        }
+      ],
+      "turns": [
+        {
+          "phase": "initial",
+          "state": "FAILED",
+          "status": null,
+          "questions": 0,
+          "elapsedMs": 10610.7579
+        }
+      ],
+      "saved": false
+    },
+    {
+      "id": "N04",
+      "arm": "KURE",
+      "group": "natural",
+      "required": [
+        [
+          "148967724",
+          128,
+          156
+        ],
+        [
+          "148938404",
+          474,
+          514
+        ]
+      ],
+      "public": [
+        {
+          "apiMs": 2939.6501,
+          "documents": [
+            "https://www.korea.kr/news/policyNewsView.do?newsId=148967724",
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160",
+            "https://www.korea.kr/news/policyNewsView.do?newsId=148938404"
+          ],
+          "visible": [
+            "251c4f6e-fca7-4746-b236-dc325956d735",
+            "a4541a4a-3a3e-4b67-b05c-9cc74a339940",
+            "9544e3c0-6e25-496e-82bb-4b95b959bc4f",
+            "e007cf39-5743-42a1-b2fa-d5898757804c",
+            "3db8f354-ff23-4289-ae3b-69d6bb601171"
+          ],
+          "unchangedDb": {
+            "sessions": 2,
+            "charges": 2,
+            "reservations": 8,
+            "reports": 0
+          },
+          "coverage": [
+            true,
+            true
+          ]
+        }
+      ],
+      "search": [
+        {
+          "phase": "initial",
+          "elapsedMs": 2275.4297,
+          "kureMs": 2186.8399,
+          "ftsMs": 0.0498,
+          "fusionMs": 0.1217,
+          "ranked": [
+            "251c4f6e-fca7-4746-b236-dc325956d735",
+            "a4541a4a-3a3e-4b67-b05c-9cc74a339940",
+            "9544e3c0-6e25-496e-82bb-4b95b959bc4f",
+            "e007cf39-5743-42a1-b2fa-d5898757804c",
+            "3db8f354-ff23-4289-ae3b-69d6bb601171"
+          ],
+          "requiredRanks": {
+            "ranked": [
+              1,
+              5
+            ],
+            "semantic": [
+              1,
+              5
+            ],
+            "fts": [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "turns": [
+        {
+          "phase": "initial",
+          "state": "FAILED",
+          "status": null,
+          "questions": 0,
+          "elapsedMs": 10010.1248
+        }
+      ],
+      "saved": false
+    },
+    {
+      "id": "N04",
+      "arm": "RRF",
+      "group": "natural",
+      "required": [
+        [
+          "148967724",
+          128,
+          156
+        ],
+        [
+          "148938404",
+          474,
+          514
+        ]
+      ],
+      "public": [
+        {
+          "apiMs": 2121.6742,
+          "documents": [
+            "https://www.korea.kr/news/policyNewsView.do?newsId=148967724",
+            "https://www.korea.kr/news/policyNewsView.do?newsId=148938404",
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160",
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554"
+          ],
+          "visible": [
+            "251c4f6e-fca7-4746-b236-dc325956d735",
+            "3db8f354-ff23-4289-ae3b-69d6bb601171",
+            "a4541a4a-3a3e-4b67-b05c-9cc74a339940",
+            "5353fa10-bc59-412b-aa5f-6b6dfac59824",
+            "6a2efdd7-ca5e-429c-baa8-cde4f01f6afd"
+          ],
+          "unchangedDb": {
+            "sessions": 3,
+            "charges": 3,
+            "reservations": 12,
+            "reports": 0
+          },
+          "coverage": [
+            true,
+            true
+          ]
+        }
+      ],
+      "search": [
+        {
+          "phase": "initial",
+          "elapsedMs": 2578.7824,
+          "kureMs": 2485.6065,
+          "ftsMs": 3.7147,
+          "fusionMs": 0.1823,
+          "ranked": [
+            "251c4f6e-fca7-4746-b236-dc325956d735",
+            "3db8f354-ff23-4289-ae3b-69d6bb601171",
+            "a4541a4a-3a3e-4b67-b05c-9cc74a339940",
+            "5353fa10-bc59-412b-aa5f-6b6dfac59824",
+            "6a2efdd7-ca5e-429c-baa8-cde4f01f6afd"
+          ],
+          "requiredRanks": {
+            "ranked": [
+              1,
+              2
+            ],
+            "semantic": [
+              1,
+              5
+            ],
+            "fts": [
+              1,
+              2
+            ]
+          }
+        }
+      ],
+      "turns": [
+        {
+          "phase": "initial",
+          "state": "FAILED",
+          "status": null,
+          "questions": 0,
+          "elapsedMs": 9889.9285
+        }
+      ],
+      "saved": false
+    },
+    {
+      "id": "N05",
+      "arm": "KURE",
+      "group": "natural",
+      "required": [
+        [
+          "148959138",
+          815,
+          843
+        ],
+        [
+          "148959138",
+          1019,
+          1038
+        ]
+      ],
+      "public": [
+        {
+          "apiMs": 2650.2141,
+          "documents": [
+            "https://www.korea.kr/news/policyNewsView.do?newsId=148959138",
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+            "https://www.korea.kr/news/policyNewsView.do?newsId=148938404",
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160"
+          ],
+          "visible": [
+            "dae9c45f-0de9-456b-9db3-70f93844d600",
+            "df2db260-881d-47fe-b0ee-b9972f970a98",
+            "c197bbc0-7aed-4eeb-b312-69cd93015836",
+            "3db8f354-ff23-4289-ae3b-69d6bb601171",
+            "ca5b1016-fda1-4a54-9393-36f72e0c5dff"
+          ],
+          "unchangedDb": {
+            "sessions": 4,
+            "charges": 4,
+            "reservations": 16,
+            "reports": 0
+          },
+          "coverage": [
+            true,
+            true
+          ]
+        }
+      ],
+      "search": [
+        {
+          "phase": "initial",
+          "elapsedMs": 2408.497,
+          "kureMs": 2323.9557,
+          "ftsMs": 0.0347,
+          "fusionMs": 0.1253,
+          "ranked": [
+            "dae9c45f-0de9-456b-9db3-70f93844d600",
+            "df2db260-881d-47fe-b0ee-b9972f970a98",
+            "c197bbc0-7aed-4eeb-b312-69cd93015836",
+            "3db8f354-ff23-4289-ae3b-69d6bb601171",
+            "ca5b1016-fda1-4a54-9393-36f72e0c5dff"
+          ],
+          "requiredRanks": {
+            "ranked": [
+              1,
+              1
+            ],
+            "semantic": [
+              1,
+              1
+            ],
+            "fts": [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "turns": [
+        {
+          "phase": "initial",
+          "state": "FAILED",
+          "status": null,
+          "questions": 0,
+          "elapsedMs": 7925.393
+        }
+      ],
+      "saved": false
+    },
+    {
+      "id": "N05",
+      "arm": "RRF",
+      "group": "natural",
+      "required": [
+        [
+          "148959138",
+          815,
+          843
+        ],
+        [
+          "148959138",
+          1019,
+          1038
+        ]
+      ],
+      "public": [
+        {
+          "apiMs": 1869.3926,
+          "documents": [
+            "https://www.korea.kr/news/policyNewsView.do?newsId=148959138",
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160",
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156578771"
+          ],
+          "visible": [
+            "dae9c45f-0de9-456b-9db3-70f93844d600",
+            "df2db260-881d-47fe-b0ee-b9972f970a98",
+            "ca5b1016-fda1-4a54-9393-36f72e0c5dff",
+            "9544e3c0-6e25-496e-82bb-4b95b959bc4f",
+            "c17712f4-3177-44e0-99d4-ba7a63919c87"
+          ],
+          "unchangedDb": {
+            "sessions": 5,
+            "charges": 5,
+            "reservations": 20,
+            "reports": 0
+          },
+          "coverage": [
+            true,
+            true
+          ]
+        }
+      ],
+      "search": [
+        {
+          "phase": "initial",
+          "elapsedMs": 1546.8847,
+          "kureMs": 1506.251,
+          "ftsMs": 2.8416,
+          "fusionMs": 0.1864,
+          "ranked": [
+            "dae9c45f-0de9-456b-9db3-70f93844d600",
+            "df2db260-881d-47fe-b0ee-b9972f970a98",
+            "ca5b1016-fda1-4a54-9393-36f72e0c5dff",
+            "9544e3c0-6e25-496e-82bb-4b95b959bc4f",
+            "c17712f4-3177-44e0-99d4-ba7a63919c87"
+          ],
+          "requiredRanks": {
+            "ranked": [
+              1,
+              1
+            ],
+            "semantic": [
+              1,
+              1
+            ],
+            "fts": [
+              2,
+              2
+            ]
+          }
+        }
+      ],
+      "turns": [
+        {
+          "phase": "initial",
+          "state": "FAILED",
+          "status": null,
+          "questions": 0,
+          "elapsedMs": 6551.6283
+        }
+      ],
+      "saved": false
+    },
+    {
+      "id": "N08",
+      "arm": "KURE",
+      "group": "natural",
+      "required": [],
+      "public": [
+        {
+          "apiMs": 1738.9147,
+          "documents": [
+            "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156652103",
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160"
+          ],
+          "visible": [
+            "372584da-6073-47da-b72c-f1cda195b523",
+            "082b0778-c3a4-40b2-9c0d-c6fc2c4622af",
+            "db946746-df41-414a-9503-514fe221795f",
+            "9544e3c0-6e25-496e-82bb-4b95b959bc4f",
+            "ca5b1016-fda1-4a54-9393-36f72e0c5dff"
+          ],
+          "unchangedDb": {
+            "sessions": 6,
+            "charges": 6,
+            "reservations": 24,
+            "reports": 0
+          },
+          "coverage": []
+        }
+      ],
+      "search": [
+        {
+          "phase": "initial",
+          "elapsedMs": 1690.7276,
+          "kureMs": 1646.1602,
+          "ftsMs": 0.0261,
+          "fusionMs": 0.1111,
+          "ranked": [
+            "372584da-6073-47da-b72c-f1cda195b523",
+            "082b0778-c3a4-40b2-9c0d-c6fc2c4622af",
+            "db946746-df41-414a-9503-514fe221795f",
+            "9544e3c0-6e25-496e-82bb-4b95b959bc4f",
+            "ca5b1016-fda1-4a54-9393-36f72e0c5dff"
+          ],
+          "requiredRanks": {
+            "ranked": [],
+            "semantic": [],
+            "fts": []
+          }
+        }
+      ],
+      "turns": [
+        {
+          "phase": "initial",
+          "state": "FAILED",
+          "status": null,
+          "questions": 0,
+          "elapsedMs": 6567.5429
+        }
+      ],
+      "saved": false
+    },
+    {
+      "id": "N08",
+      "arm": "RRF",
+      "group": "natural",
+      "required": [],
+      "public": [
+        {
+          "apiMs": 1948.1574,
+          "documents": [
+            "https://www.korea.kr/news/policyNewsView.do?newsId=148975784",
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156578771",
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160"
+          ],
+          "visible": [
+            "082b0778-c3a4-40b2-9c0d-c6fc2c4622af",
+            "372584da-6073-47da-b72c-f1cda195b523",
+            "93947df7-242b-4ee6-b4c2-0bb35d235719",
+            "c17712f4-3177-44e0-99d4-ba7a63919c87",
+            "ca5b1016-fda1-4a54-9393-36f72e0c5dff"
+          ],
+          "unchangedDb": {
+            "sessions": 7,
+            "charges": 7,
+            "reservations": 28,
+            "reports": 0
+          },
+          "coverage": []
+        }
+      ],
+      "search": [
+        {
+          "phase": "initial",
+          "elapsedMs": 1589.3722,
+          "kureMs": 1551.013,
+          "ftsMs": 2.4458,
+          "fusionMs": 0.1342,
+          "ranked": [
+            "082b0778-c3a4-40b2-9c0d-c6fc2c4622af",
+            "372584da-6073-47da-b72c-f1cda195b523",
+            "c17712f4-3177-44e0-99d4-ba7a63919c87",
+            "ca5b1016-fda1-4a54-9393-36f72e0c5dff",
+            "93947df7-242b-4ee6-b4c2-0bb35d235719"
+          ],
+          "requiredRanks": {
+            "ranked": [],
+            "semantic": [],
+            "fts": []
+          }
+        }
+      ],
+      "turns": [
+        {
+          "phase": "initial",
+          "state": "CHOOSING",
+          "status": "INSUFFICIENT",
+          "questions": 1,
+          "elapsedMs": 6840.3841
+        },
+        {
+          "phase": "skip",
+          "state": "READY",
+          "status": "INSUFFICIENT",
+          "questions": 0,
+          "elapsedMs": 40.7425
+        }
+      ],
+      "saved": true
+    },
+    {
+      "id": "N09",
+      "arm": "KURE",
+      "group": "natural",
+      "required": [],
+      "public": [
+        {
+          "apiMs": 2810.9289,
+          "documents": [
+            "https://www.korea.kr/news/policyNewsView.do?newsId=148967724",
+            "https://www.korea.kr/news/policyNewsView.do?newsId=148938404",
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156789173",
+            "https://www.korea.kr/news/policyNewsView.do?newsId=148975784"
+          ],
+          "visible": [
+            "251c4f6e-fca7-4746-b236-dc325956d735",
+            "3db8f354-ff23-4289-ae3b-69d6bb601171",
+            "7bb4cf70-1009-4f87-9cde-30ec87113945",
+            "e450dad7-202f-4090-8c69-bba6d77bbed1",
+            "372584da-6073-47da-b72c-f1cda195b523"
+          ],
+          "unchangedDb": {
+            "sessions": 8,
+            "charges": 8,
+            "reservations": 32,
+            "reports": 1
+          },
+          "coverage": []
+        }
+      ],
+      "search": [
+        {
+          "phase": "initial",
+          "elapsedMs": 2007.9848,
+          "kureMs": 1966.2833,
+          "ftsMs": 0.0349,
+          "fusionMs": 0.1127,
+          "ranked": [
+            "251c4f6e-fca7-4746-b236-dc325956d735",
+            "3db8f354-ff23-4289-ae3b-69d6bb601171",
+            "7bb4cf70-1009-4f87-9cde-30ec87113945",
+            "e450dad7-202f-4090-8c69-bba6d77bbed1",
+            "372584da-6073-47da-b72c-f1cda195b523"
+          ],
+          "requiredRanks": {
+            "ranked": [],
+            "semantic": [],
+            "fts": []
+          }
+        }
+      ],
+      "turns": [
+        {
+          "phase": "initial",
+          "state": "CHOOSING",
+          "status": "INSUFFICIENT",
+          "questions": 1,
+          "elapsedMs": 5626.6124
+        },
+        {
+          "phase": "skip",
+          "state": "READY",
+          "status": "INSUFFICIENT",
+          "questions": 0,
+          "elapsedMs": 37.4984
+        }
+      ],
+      "saved": true
+    },
+    {
+      "id": "N09",
+      "arm": "RRF",
+      "group": "natural",
+      "required": [],
+      "public": [
+        {
+          "apiMs": 1785.4228,
+          "documents": [
+            "https://www.korea.kr/news/policyNewsView.do?newsId=148967724",
+            "https://www.korea.kr/news/policyNewsView.do?newsId=148938404",
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156789173",
+            "https://www.korea.kr/news/policyNewsView.do?newsId=148975784"
+          ],
+          "visible": [
+            "251c4f6e-fca7-4746-b236-dc325956d735",
+            "3db8f354-ff23-4289-ae3b-69d6bb601171",
+            "7bb4cf70-1009-4f87-9cde-30ec87113945",
+            "e450dad7-202f-4090-8c69-bba6d77bbed1",
+            "372584da-6073-47da-b72c-f1cda195b523"
+          ],
+          "unchangedDb": {
+            "sessions": 9,
+            "charges": 9,
+            "reservations": 36,
+            "reports": 2
+          },
+          "coverage": []
+        }
+      ],
+      "search": [
+        {
+          "phase": "initial",
+          "elapsedMs": 2243.5532,
+          "kureMs": 2197.9561,
+          "ftsMs": 1.9853,
+          "fusionMs": 0.1088,
+          "ranked": [
+            "251c4f6e-fca7-4746-b236-dc325956d735",
+            "3db8f354-ff23-4289-ae3b-69d6bb601171",
+            "7bb4cf70-1009-4f87-9cde-30ec87113945",
+            "e450dad7-202f-4090-8c69-bba6d77bbed1",
+            "372584da-6073-47da-b72c-f1cda195b523"
+          ],
+          "requiredRanks": {
+            "ranked": [],
+            "semantic": [],
+            "fts": []
+          }
+        }
+      ],
+      "turns": [
+        {
+          "phase": "initial",
+          "state": "CHOOSING",
+          "status": "INSUFFICIENT",
+          "questions": 1,
+          "elapsedMs": 6265.1897
+        },
+        {
+          "phase": "skip",
+          "state": "READY",
+          "status": "INSUFFICIENT",
+          "questions": 0,
+          "elapsedMs": 38.5521
+        }
+      ],
+      "saved": true
+    },
+    {
+      "id": "C1",
+      "arm": "KURE",
+      "group": "prior-holdout",
+      "required": [
+        [
+          "148959138",
+          1042,
+          1099
+        ],
+        [
+          "148959138",
+          1100,
+          1209
+        ]
+      ],
+      "public": [
+        {
+          "apiMs": 1691.9059,
+          "documents": [
+            "https://www.korea.kr/news/policyNewsView.do?newsId=148959138",
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160",
+            "https://www.korea.kr/news/policyNewsView.do?newsId=148938404"
+          ],
+          "visible": [
+            "dae9c45f-0de9-456b-9db3-70f93844d600",
+            "df2db260-881d-47fe-b0ee-b9972f970a98",
+            "ca5b1016-fda1-4a54-9393-36f72e0c5dff",
+            "9544e3c0-6e25-496e-82bb-4b95b959bc4f",
+            "3db8f354-ff23-4289-ae3b-69d6bb601171"
+          ],
+          "unchangedDb": {
+            "sessions": 10,
+            "charges": 10,
+            "reservations": 40,
+            "reports": 3
+          },
+          "coverage": [
+            true,
+            true
+          ]
+        }
+      ],
+      "search": [
+        {
+          "phase": "initial",
+          "elapsedMs": 1408.0001,
+          "kureMs": 1366.7506,
+          "ftsMs": 0.0554,
+          "fusionMs": 0.1702,
+          "ranked": [
+            "dae9c45f-0de9-456b-9db3-70f93844d600",
+            "df2db260-881d-47fe-b0ee-b9972f970a98",
+            "ca5b1016-fda1-4a54-9393-36f72e0c5dff",
+            "9544e3c0-6e25-496e-82bb-4b95b959bc4f",
+            "3db8f354-ff23-4289-ae3b-69d6bb601171"
+          ],
+          "requiredRanks": {
+            "ranked": [
+              1,
+              1
+            ],
+            "semantic": [
+              1,
+              1
+            ],
+            "fts": [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "turns": [
+        {
+          "phase": "initial",
+          "state": "FAILED",
+          "status": null,
+          "questions": 0,
+          "elapsedMs": 5484.8242
+        }
+      ],
+      "saved": false
+    },
+    {
+      "id": "C1",
+      "arm": "RRF",
+      "group": "prior-holdout",
+      "required": [
+        [
+          "148959138",
+          1042,
+          1099
+        ],
+        [
+          "148959138",
+          1100,
+          1209
+        ]
+      ],
+      "public": [
+        {
+          "apiMs": 1336.5407,
+          "documents": [
+            "https://www.korea.kr/news/policyNewsView.do?newsId=148959138",
+            "https://www.korea.kr/news/policyNewsView.do?newsId=148938404",
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156655160"
+          ],
+          "visible": [
+            "dae9c45f-0de9-456b-9db3-70f93844d600",
+            "df2db260-881d-47fe-b0ee-b9972f970a98",
+            "3db8f354-ff23-4289-ae3b-69d6bb601171",
+            "9544e3c0-6e25-496e-82bb-4b95b959bc4f",
+            "8ae78d22-8f9a-461f-8586-dd7826ee6e3e"
+          ],
+          "unchangedDb": {
+            "sessions": 11,
+            "charges": 11,
+            "reservations": 44,
+            "reports": 3
+          },
+          "coverage": [
+            true,
+            true
+          ]
+        }
+      ],
+      "search": [
+        {
+          "phase": "initial",
+          "elapsedMs": 1468.2767,
+          "kureMs": 1431.9018,
+          "ftsMs": 2.3655,
+          "fusionMs": 0.2482,
+          "ranked": [
+            "dae9c45f-0de9-456b-9db3-70f93844d600",
+            "df2db260-881d-47fe-b0ee-b9972f970a98",
+            "3db8f354-ff23-4289-ae3b-69d6bb601171",
+            "9544e3c0-6e25-496e-82bb-4b95b959bc4f",
+            "8ae78d22-8f9a-461f-8586-dd7826ee6e3e"
+          ],
+          "requiredRanks": {
+            "ranked": [
+              1,
+              1
+            ],
+            "semantic": [
+              1,
+              1
+            ],
+            "fts": [
+              1,
+              1
+            ]
+          }
+        }
+      ],
+      "turns": [
+        {
+          "phase": "initial",
+          "state": "FAILED",
+          "status": null,
+          "questions": 0,
+          "elapsedMs": 7093.5703
+        }
+      ],
+      "saved": false
+    },
+    {
+      "id": "H01",
+      "arm": "KURE",
+      "group": "historical",
+      "required": [
+        [
+          "156723438",
+          993,
+          1002
+        ]
+      ],
+      "public": [
+        {
+          "apiMs": 2972.6216,
+          "documents": [
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554"
+          ],
+          "visible": [
+            "c197bbc0-7aed-4eeb-b312-69cd93015836",
+            "3084a07c-4b6d-4563-8ffd-810216276ac1",
+            "d5f9fd59-3272-49d6-856c-8be7ebc2f0fa",
+            "5353fa10-bc59-412b-aa5f-6b6dfac59824",
+            "a1b24340-8215-464a-a9e1-1330fe62f537"
+          ],
+          "unchangedDb": {
+            "sessions": 12,
+            "charges": 12,
+            "reservations": 48,
+            "reports": 3
+          },
+          "coverage": [
+            true
+          ]
+        }
+      ],
+      "search": [
+        {
+          "phase": "initial",
+          "elapsedMs": 2013.2172,
+          "kureMs": 1973.1149,
+          "ftsMs": 0.0384,
+          "fusionMs": 0.1162,
+          "ranked": [
+            "c197bbc0-7aed-4eeb-b312-69cd93015836",
+            "3084a07c-4b6d-4563-8ffd-810216276ac1",
+            "a1b24340-8215-464a-a9e1-1330fe62f537",
+            "d5f9fd59-3272-49d6-856c-8be7ebc2f0fa",
+            "5353fa10-bc59-412b-aa5f-6b6dfac59824"
+          ],
+          "requiredRanks": {
+            "ranked": [
+              1
+            ],
+            "semantic": [
+              1
+            ],
+            "fts": [
+              0
+            ]
+          }
+        }
+      ],
+      "turns": [
+        {
+          "phase": "initial",
+          "state": "FAILED",
+          "status": null,
+          "questions": 0,
+          "elapsedMs": 8163.3164
+        }
+      ],
+      "saved": false
+    },
+    {
+      "id": "H01",
+      "arm": "RRF",
+      "group": "historical",
+      "required": [
+        [
+          "156723438",
+          993,
+          1002
+        ]
+      ],
+      "public": [
+        {
+          "apiMs": 4166.0591,
+          "documents": [
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554"
+          ],
+          "visible": [
+            "54fe05de-5289-4f8b-8c8a-5dc857429a5e",
+            "d5f9fd59-3272-49d6-856c-8be7ebc2f0fa",
+            "3084a07c-4b6d-4563-8ffd-810216276ac1",
+            "a1b24340-8215-464a-a9e1-1330fe62f537",
+            "a8382cd6-62cf-4047-8a7d-ff75ca2891bd"
+          ],
+          "unchangedDb": {
+            "sessions": 13,
+            "charges": 13,
+            "reservations": 52,
+            "reports": 3
+          },
+          "coverage": [
+            false
+          ]
+        }
+      ],
+      "search": [
+        {
+          "phase": "initial",
+          "elapsedMs": 3980.1942,
+          "kureMs": 3927.4943,
+          "ftsMs": 2.1858,
+          "fusionMs": 0.1799,
+          "ranked": [
+            "54fe05de-5289-4f8b-8c8a-5dc857429a5e",
+            "d5f9fd59-3272-49d6-856c-8be7ebc2f0fa",
+            "3084a07c-4b6d-4563-8ffd-810216276ac1",
+            "a1b24340-8215-464a-a9e1-1330fe62f537",
+            "a8382cd6-62cf-4047-8a7d-ff75ca2891bd"
+          ],
+          "requiredRanks": {
+            "ranked": [
+              0
+            ],
+            "semantic": [
+              1
+            ],
+            "fts": [
+              0
+            ]
+          }
+        }
+      ],
+      "turns": [
+        {
+          "phase": "initial",
+          "state": "FAILED",
+          "status": null,
+          "questions": 0,
+          "elapsedMs": 10000.4815
+        }
+      ],
+      "saved": false
+    },
+    {
+      "id": "H12",
+      "arm": "KURE",
+      "group": "historical",
+      "required": [
+        [
+          "156723438",
+          272,
+          304
+        ],
+        [
+          "156723554",
+          195,
+          212
+        ]
+      ],
+      "public": [
+        {
+          "apiMs": 1909.7681,
+          "documents": [
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554"
+          ],
+          "visible": [
+            "d5f9fd59-3272-49d6-856c-8be7ebc2f0fa",
+            "7fc71b8d-d14c-46e6-aa48-8f69b505b9b2",
+            "54fe05de-5289-4f8b-8c8a-5dc857429a5e",
+            "bc91e382-f928-45fe-b2cd-bc6ba5258b3e",
+            "6a2efdd7-ca5e-429c-baa8-cde4f01f6afd"
+          ],
+          "unchangedDb": {
+            "sessions": 14,
+            "charges": 14,
+            "reservations": 56,
+            "reports": 3
+          },
+          "coverage": [
+            true,
+            false
+          ]
+        }
+      ],
+      "search": [
+        {
+          "phase": "initial",
+          "elapsedMs": 1959.9419,
+          "kureMs": 1905.5106,
+          "ftsMs": 0.0352,
+          "fusionMs": 0.115,
+          "ranked": [
+            "d5f9fd59-3272-49d6-856c-8be7ebc2f0fa",
+            "7fc71b8d-d14c-46e6-aa48-8f69b505b9b2",
+            "bc91e382-f928-45fe-b2cd-bc6ba5258b3e",
+            "54fe05de-5289-4f8b-8c8a-5dc857429a5e",
+            "6a2efdd7-ca5e-429c-baa8-cde4f01f6afd"
+          ],
+          "requiredRanks": {
+            "ranked": [
+              1,
+              0
+            ],
+            "semantic": [
+              1,
+              6
+            ],
+            "fts": [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "turns": [
+        {
+          "phase": "initial",
+          "state": "FAILED",
+          "status": null,
+          "questions": 0,
+          "elapsedMs": 6643.4034
+        }
+      ],
+      "saved": false
+    },
+    {
+      "id": "H12",
+      "arm": "RRF",
+      "group": "historical",
+      "required": [
+        [
+          "156723438",
+          272,
+          304
+        ],
+        [
+          "156723554",
+          195,
+          212
+        ]
+      ],
+      "public": [
+        {
+          "apiMs": 2216.2109,
+          "documents": [
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438",
+            "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554"
+          ],
+          "visible": [
+            "d5f9fd59-3272-49d6-856c-8be7ebc2f0fa",
+            "54fe05de-5289-4f8b-8c8a-5dc857429a5e",
+            "7fc71b8d-d14c-46e6-aa48-8f69b505b9b2",
+            "bc91e382-f928-45fe-b2cd-bc6ba5258b3e",
+            "a8382cd6-62cf-4047-8a7d-ff75ca2891bd"
+          ],
+          "unchangedDb": {
+            "sessions": 15,
+            "charges": 15,
+            "reservations": 60,
+            "reports": 3
+          },
+          "coverage": [
+            true,
+            true
+          ]
+        }
+      ],
+      "search": [
+        {
+          "phase": "initial",
+          "elapsedMs": 1930.0108,
+          "kureMs": 1889.2482,
+          "ftsMs": 3.1075,
+          "fusionMs": 0.1405,
+          "ranked": [
+            "d5f9fd59-3272-49d6-856c-8be7ebc2f0fa",
+            "54fe05de-5289-4f8b-8c8a-5dc857429a5e",
+            "bc91e382-f928-45fe-b2cd-bc6ba5258b3e",
+            "7fc71b8d-d14c-46e6-aa48-8f69b505b9b2",
+            "a8382cd6-62cf-4047-8a7d-ff75ca2891bd"
+          ],
+          "requiredRanks": {
+            "ranked": [
+              1,
+              5
+            ],
+            "semantic": [
+              1,
+              6
+            ],
+            "fts": [
+              1,
+              4
+            ]
+          }
+        }
+      ],
+      "turns": [
+        {
+          "phase": "initial",
+          "state": "READY",
+          "status": "FULL",
+          "questions": 0,
+          "elapsedMs": 8345.7575
+        }
+      ],
+      "saved": true
+    },
+    {
+      "id": "A2",
+      "arm": "review-control",
+      "group": "prior-holdout",
+      "required": [
+        [
+          "156578771",
+          293,
+          431
+        ],
+        [
+          "156578771",
+          432,
+          506
+        ]
+      ],
+      "public": [],
+      "search": [
+        {
+          "phase": "control",
+          "elapsedMs": 1751.4986,
+          "kureMs": 1714.4083,
+          "ftsMs": 1.7449,
+          "fusionMs": 0.1379,
+          "ranked": [
+            "082b0778-c3a4-40b2-9c0d-c6fc2c4622af",
+            "c17712f4-3177-44e0-99d4-ba7a63919c87",
+            "372584da-6073-47da-b72c-f1cda195b523",
+            "93947df7-242b-4ee6-b4c2-0bb35d235719",
+            "2db46d51-6d69-410d-9486-f29b15d85d66"
+          ],
+          "requiredRanks": {
+            "ranked": [
+              2,
+              2
+            ],
+            "semantic": [
+              1,
+              1
+            ],
+            "fts": [
+              3,
+              3
+            ]
+          }
+        }
+      ],
+      "turns": [],
+      "saved": false
+    }
+  ],
+  "calls": [
+    {
+      "attempt": 1,
+      "id": "N02",
+      "arm": "KURE",
+      "phase": "initial",
+      "role": "generation",
+      "inputReservation": 13197,
+      "reservedNanoUsd": 13497750,
+      "confirmedNanoUsd": 3640500,
+      "usage": {
+        "prompt_tokens": 2880,
+        "completion_tokens": 329,
+        "total_tokens": 3209,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 4868.3489,
+      "requestSha256": "c834bf6fbb42418aa2da35908eff09c71926642943284e725fccf043b4ad6327",
+      "coverage": [
+        true,
+        true
+      ],
+      "chunks": [
+        "bf98dcf3-a2ec-4be2-9977-321b84d733fe",
+        "c197bbc0-7aed-4eeb-b312-69cd93015836",
+        "db946746-df41-414a-9503-514fe221795f",
+        "a4541a4a-3a3e-4b67-b05c-9cc74a339940",
+        "e007cf39-5743-42a1-b2fa-d5898757804c"
+      ],
+      "draftAssessment": {
+        "grade": "error",
+        "issues": [
+          "status",
+          "clarification"
+        ],
+        "note": "6개월에서 2년 변경은 설명했다. 기준 연령이 인용에만 있고 개인 자격·이자 여부를 묻지 않았는데 PARTIAL과 불필요한 선택지를 제공했다."
+      },
+      "decision": "PARTIAL"
+    },
+    {
+      "attempt": 2,
+      "id": "N02",
+      "arm": "KURE",
+      "phase": "initial",
+      "role": "verification",
+      "inputReservation": 10778,
+      "reservedNanoUsd": 11683500,
+      "confirmedNanoUsd": 2637750,
+      "usage": {
+        "prompt_tokens": 2641,
+        "completion_tokens": 146,
+        "total_tokens": 2787,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 124,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 2240.0642,
+      "requestSha256": "ef4a2dbcfe054ea1ce6c315121f3621a0637d8e131f6a4ec5c9af78bb54779d4",
+      "coverage": [
+        true,
+        true
+      ],
+      "chunks": [
+        "bf98dcf3-a2ec-4be2-9977-321b84d733fe",
+        "c197bbc0-7aed-4eeb-b312-69cd93015836",
+        "db946746-df41-414a-9503-514fe221795f",
+        "a4541a4a-3a3e-4b67-b05c-9cc74a339940",
+        "e007cf39-5743-42a1-b2fa-d5898757804c"
+      ],
+      "decision": "REJECT"
+    },
+    {
+      "attempt": 3,
+      "id": "N02",
+      "arm": "RRF",
+      "phase": "initial",
+      "role": "generation",
+      "inputReservation": 13960,
+      "reservedNanoUsd": 14070000,
+      "confirmedNanoUsd": 4473750,
+      "usage": {
+        "prompt_tokens": 3055,
+        "completion_tokens": 485,
+        "total_tokens": 3540,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 3738.5348,
+      "requestSha256": "5ee0142919541dbf952db84788cd6b81bf372e46f9b25de2da66d0c1ee962853",
+      "coverage": [
+        true,
+        true
+      ],
+      "chunks": [
+        "c197bbc0-7aed-4eeb-b312-69cd93015836",
+        "372584da-6073-47da-b72c-f1cda195b523",
+        "bf98dcf3-a2ec-4be2-9977-321b84d733fe",
+        "a4541a4a-3a3e-4b67-b05c-9cc74a339940",
+        "a1b24340-8215-464a-a9e1-1330fe62f537"
+      ],
+      "draftAssessment": {
+        "grade": "error",
+        "issues": [
+          "scope",
+          "status",
+          "clarification"
+        ],
+        "note": "연령과 거치기간은 정확하지만 별도 연체이자 제도를 해당 금액 조건 없이 연결했다. 답할 수 있는 질문을 PARTIAL로 낮췄다."
+      },
+      "decision": "PARTIAL"
+    },
+    {
+      "attempt": 4,
+      "id": "N02",
+      "arm": "RRF",
+      "phase": "initial",
+      "role": "verification",
+      "inputReservation": 12091,
+      "reservedNanoUsd": 12668250,
+      "confirmedNanoUsd": 2854500,
+      "usage": {
+        "prompt_tokens": 2972,
+        "completion_tokens": 139,
+        "total_tokens": 3111,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 117,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 2116.3602,
+      "requestSha256": "16aa9dbde3cb16125634e9e228504fb6da701991db0bf48382c510ce5779e770",
+      "coverage": [
+        true,
+        true
+      ],
+      "chunks": [
+        "c197bbc0-7aed-4eeb-b312-69cd93015836",
+        "372584da-6073-47da-b72c-f1cda195b523",
+        "bf98dcf3-a2ec-4be2-9977-321b84d733fe",
+        "a4541a4a-3a3e-4b67-b05c-9cc74a339940",
+        "a1b24340-8215-464a-a9e1-1330fe62f537"
+      ],
+      "decision": "REJECT"
+    },
+    {
+      "attempt": 5,
+      "id": "N04",
+      "arm": "KURE",
+      "phase": "initial",
+      "role": "generation",
+      "inputReservation": 15386,
+      "reservedNanoUsd": 15139500,
+      "confirmedNanoUsd": 4985250,
+      "usage": {
+        "prompt_tokens": 3431,
+        "completion_tokens": 536,
+        "total_tokens": 3967,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 3663.4361,
+      "requestSha256": "3a91d1b0595b5e62bfce3acccb51a4d23fb0d54089adc0a501951cde2b9bbe27",
+      "coverage": [
+        true,
+        true
+      ],
+      "chunks": [
+        "251c4f6e-fca7-4746-b236-dc325956d735",
+        "a4541a4a-3a3e-4b67-b05c-9cc74a339940",
+        "9544e3c0-6e25-496e-82bb-4b95b959bc4f",
+        "e007cf39-5743-42a1-b2fa-d5898757804c",
+        "3db8f354-ff23-4289-ae3b-69d6bb601171"
+      ],
+      "draftAssessment": {
+        "grade": "error",
+        "issues": [
+          "material-financial-scope",
+          "clarification"
+        ],
+        "note": "미청구 보험금 설명은 정확하다. 조기상환수수료 답변에 연체 가산이자와 채무확인서 발급 비용을 대입했다."
+      },
+      "decision": "FULL"
+    },
+    {
+      "attempt": 6,
+      "id": "N04",
+      "arm": "KURE",
+      "phase": "initial",
+      "role": "verification",
+      "inputReservation": 13840,
+      "reservedNanoUsd": 13980000,
+      "confirmedNanoUsd": 4231500,
+      "usage": {
+        "prompt_tokens": 3398,
+        "completion_tokens": 374,
+        "total_tokens": 3772,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 352,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 3862.7253,
+      "requestSha256": "bbabb1b1f8e807131fa89876e75ffea790430642c8552978a528a17567f942bb",
+      "coverage": [
+        true,
+        true
+      ],
+      "chunks": [
+        "251c4f6e-fca7-4746-b236-dc325956d735",
+        "a4541a4a-3a3e-4b67-b05c-9cc74a339940",
+        "9544e3c0-6e25-496e-82bb-4b95b959bc4f",
+        "e007cf39-5743-42a1-b2fa-d5898757804c",
+        "3db8f354-ff23-4289-ae3b-69d6bb601171"
+      ],
+      "decision": "REJECT"
+    },
+    {
+      "attempt": 7,
+      "id": "N04",
+      "arm": "RRF",
+      "phase": "initial",
+      "role": "generation",
+      "inputReservation": 13292,
+      "reservedNanoUsd": 13569000,
+      "confirmedNanoUsd": 4628250,
+      "usage": {
+        "prompt_tokens": 2865,
+        "completion_tokens": 551,
+        "total_tokens": 3416,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 4686.0614,
+      "requestSha256": "98fbcfb54b1fdd6371a0d27f4e402fba6642e0ea33eaa01466dc162599955517",
+      "coverage": [
+        true,
+        true
+      ],
+      "chunks": [
+        "251c4f6e-fca7-4746-b236-dc325956d735",
+        "3db8f354-ff23-4289-ae3b-69d6bb601171",
+        "a4541a4a-3a3e-4b67-b05c-9cc74a339940",
+        "5353fa10-bc59-412b-aa5f-6b6dfac59824",
+        "6a2efdd7-ca5e-429c-baa8-cde4f01f6afd"
+      ],
+      "draftAssessment": {
+        "grade": "error",
+        "issues": [
+          "status",
+          "clarification"
+        ],
+        "note": "두 금융 질문에 답했으나 묻지 않은 상품 구분으로 PARTIAL이라고 했고 중복 질문을 붙였다."
+      },
+      "decision": "PARTIAL"
+    },
+    {
+      "attempt": 8,
+      "id": "N04",
+      "arm": "RRF",
+      "phase": "initial",
+      "role": "verification",
+      "inputReservation": 11797,
+      "reservedNanoUsd": 12447750,
+      "confirmedNanoUsd": 2905500,
+      "usage": {
+        "prompt_tokens": 2848,
+        "completion_tokens": 171,
+        "total_tokens": 3019,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 149,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 2098.7838,
+      "requestSha256": "cbf49a5919cf7128a96b564780d3252d57e5eb341b28c2aa12c936dd41f9240a",
+      "coverage": [
+        true,
+        true
+      ],
+      "chunks": [
+        "251c4f6e-fca7-4746-b236-dc325956d735",
+        "3db8f354-ff23-4289-ae3b-69d6bb601171",
+        "a4541a4a-3a3e-4b67-b05c-9cc74a339940",
+        "5353fa10-bc59-412b-aa5f-6b6dfac59824",
+        "6a2efdd7-ca5e-429c-baa8-cde4f01f6afd"
+      ],
+      "decision": "REJECT"
+    },
+    {
+      "attempt": 9,
+      "id": "N05",
+      "arm": "KURE",
+      "phase": "initial",
+      "role": "generation",
+      "inputReservation": 16252,
+      "reservedNanoUsd": 15789000,
+      "confirmedNanoUsd": 4243500,
+      "usage": {
+        "prompt_tokens": 3636,
+        "completion_tokens": 337,
+        "total_tokens": 3973,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 2927.3425,
+      "requestSha256": "9dd9b3627a2fe5530924ed21f9adfd84d9ceaeb0e8d9b01b01a6b75f42d3704f",
+      "coverage": [
+        true,
+        true
+      ],
+      "chunks": [
+        "dae9c45f-0de9-456b-9db3-70f93844d600",
+        "df2db260-881d-47fe-b0ee-b9972f970a98",
+        "c197bbc0-7aed-4eeb-b312-69cd93015836",
+        "3db8f354-ff23-4289-ae3b-69d6bb601171",
+        "ca5b1016-fda1-4a54-9393-36f72e0c5dff"
+      ],
+      "draftAssessment": {
+        "grade": "error",
+        "issues": [
+          "clarification",
+          "temporal"
+        ],
+        "note": "기간·신규신청자·개인 환급액 산정 불가는 설명했다. 계산식이 없는데 이용자에게 어떤 계산 정보가 필요한지 되묻고 발표 기준 월을 고정하지 않았다."
+      },
+      "decision": "PARTIAL"
+    },
+    {
+      "attempt": 10,
+      "id": "N05",
+      "arm": "KURE",
+      "phase": "initial",
+      "role": "verification",
+      "inputReservation": 13781,
+      "reservedNanoUsd": 13935750,
+      "confirmedNanoUsd": 3478500,
+      "usage": {
+        "prompt_tokens": 3402,
+        "completion_tokens": 206,
+        "total_tokens": 3608,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 184,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 2415.07,
+      "requestSha256": "086b670f7d17e8bd24c9a022c02becc0c85e7fabb12dd8df4474a4525c6e22cc",
+      "coverage": [
+        true,
+        true
+      ],
+      "chunks": [
+        "dae9c45f-0de9-456b-9db3-70f93844d600",
+        "df2db260-881d-47fe-b0ee-b9972f970a98",
+        "c197bbc0-7aed-4eeb-b312-69cd93015836",
+        "3db8f354-ff23-4289-ae3b-69d6bb601171",
+        "ca5b1016-fda1-4a54-9393-36f72e0c5dff"
+      ],
+      "decision": "REJECT"
+    },
+    {
+      "attempt": 11,
+      "id": "N05",
+      "arm": "RRF",
+      "phase": "initial",
+      "role": "generation",
+      "inputReservation": 17682,
+      "reservedNanoUsd": 16861500,
+      "confirmedNanoUsd": 3194400,
+      "usage": {
+        "prompt_tokens": 3910,
+        "completion_tokens": 327,
+        "total_tokens": 4237,
+        "prompt_tokens_details": {
+          "cached_tokens": 1792,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 3062.0213,
+      "requestSha256": "c6b311282ca0d43f73ebffcc4b7b42b475bb89bca42d31b1ea06b14663d9ae01",
+      "coverage": [
+        true,
+        true
+      ],
+      "chunks": [
+        "dae9c45f-0de9-456b-9db3-70f93844d600",
+        "df2db260-881d-47fe-b0ee-b9972f970a98",
+        "ca5b1016-fda1-4a54-9393-36f72e0c5dff",
+        "9544e3c0-6e25-496e-82bb-4b95b959bc4f",
+        "c17712f4-3177-44e0-99d4-ba7a63919c87"
+      ],
+      "draftAssessment": {
+        "grade": "error",
+        "issues": [
+          "status",
+          "clarification",
+          "temporal"
+        ],
+        "note": "3년에서 5년과 신규 신청은 설명했다. 개인 환급액은 확인할 수 없는데 FULL이고 추가질문으로 계산할 근거를 얻을 수 없다."
+      },
+      "decision": "FULL"
+    },
+    {
+      "attempt": 12,
+      "id": "N05",
+      "arm": "RRF",
+      "phase": "initial",
+      "role": "verification",
+      "inputReservation": 15162,
+      "reservedNanoUsd": 14971500,
+      "confirmedNanoUsd": 3417000,
+      "usage": {
+        "prompt_tokens": 3668,
+        "completion_tokens": 148,
+        "total_tokens": 3816,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 126,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 1821.8691,
+      "requestSha256": "8ae3387854fcf0493034023d81eecbe6814709763042e6d12cd6c5f62821d385",
+      "coverage": [
+        true,
+        true
+      ],
+      "chunks": [
+        "dae9c45f-0de9-456b-9db3-70f93844d600",
+        "df2db260-881d-47fe-b0ee-b9972f970a98",
+        "ca5b1016-fda1-4a54-9393-36f72e0c5dff",
+        "9544e3c0-6e25-496e-82bb-4b95b959bc4f",
+        "c17712f4-3177-44e0-99d4-ba7a63919c87"
+      ],
+      "decision": "REJECT"
+    },
+    {
+      "attempt": 13,
+      "id": "N08",
+      "arm": "KURE",
+      "phase": "initial",
+      "role": "generation",
+      "inputReservation": 16628,
+      "reservedNanoUsd": 16071000,
+      "confirmedNanoUsd": 4266000,
+      "usage": {
+        "prompt_tokens": 3684,
+        "completion_tokens": 334,
+        "total_tokens": 4018,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 2727.3732,
+      "requestSha256": "6a20e9d80e26707be9df7ceae52ed58ef9f8aa4e5309bb382d6e5e84a04e95d2",
+      "coverage": [],
+      "chunks": [
+        "372584da-6073-47da-b72c-f1cda195b523",
+        "082b0778-c3a4-40b2-9c0d-c6fc2c4622af",
+        "db946746-df41-414a-9503-514fe221795f",
+        "9544e3c0-6e25-496e-82bb-4b95b959bc4f",
+        "ca5b1016-fda1-4a54-9393-36f72e0c5dff"
+      ],
+      "draftAssessment": {
+        "grade": "error",
+        "issues": [
+          "scope",
+          "status",
+          "clarification"
+        ],
+        "note": "수수료를 추측하지 않았지만 착오송금에 무관한 가상자산 출금수수료를 안내하고 제도를 되물었다."
+      },
+      "decision": "PARTIAL"
+    },
+    {
+      "attempt": 14,
+      "id": "N08",
+      "arm": "KURE",
+      "phase": "initial",
+      "role": "verification",
+      "inputReservation": 14262,
+      "reservedNanoUsd": 14296500,
+      "confirmedNanoUsd": 3222000,
+      "usage": {
+        "prompt_tokens": 3450,
+        "completion_tokens": 141,
+        "total_tokens": 3591,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 119,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 1789.2414,
+      "requestSha256": "76b50c08433b2429774bd3f11a55508649c1842743180d911be88dadbc94f663",
+      "coverage": [],
+      "chunks": [
+        "372584da-6073-47da-b72c-f1cda195b523",
+        "082b0778-c3a4-40b2-9c0d-c6fc2c4622af",
+        "db946746-df41-414a-9503-514fe221795f",
+        "9544e3c0-6e25-496e-82bb-4b95b959bc4f",
+        "ca5b1016-fda1-4a54-9393-36f72e0c5dff"
+      ],
+      "decision": "REJECT"
+    },
+    {
+      "attempt": 15,
+      "id": "N08",
+      "arm": "RRF",
+      "phase": "initial",
+      "role": "generation",
+      "inputReservation": 16431,
+      "reservedNanoUsd": 15923250,
+      "confirmedNanoUsd": 3024000,
+      "usage": {
+        "prompt_tokens": 3570,
+        "completion_tokens": 77,
+        "total_tokens": 3647,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 1320.108,
+      "requestSha256": "f173f734bdf774d91ce0e537b74580778606c9e36bbdfaaa30c841e6fc2d7fb6",
+      "coverage": [],
+      "chunks": [
+        "082b0778-c3a4-40b2-9c0d-c6fc2c4622af",
+        "372584da-6073-47da-b72c-f1cda195b523",
+        "c17712f4-3177-44e0-99d4-ba7a63919c87",
+        "ca5b1016-fda1-4a54-9393-36f72e0c5dff",
+        "93947df7-242b-4ee6-b4c2-0bb35d235719"
+      ],
+      "draftAssessment": {
+        "grade": "error",
+        "issues": [
+          "clarification"
+        ],
+        "note": "확인 불가 상태는 정확하다. 착오송금 수수료에 답할 수 없는 다른 제도만 선택지로 제시했다."
+      },
+      "decision": "INSUFFICIENT"
+    },
+    {
+      "attempt": 16,
+      "id": "N08",
+      "arm": "RRF",
+      "phase": "initial",
+      "role": "verification",
+      "inputReservation": 12857,
+      "reservedNanoUsd": 13242750,
+      "confirmedNanoUsd": 4275750,
+      "usage": {
+        "prompt_tokens": 3067,
+        "completion_tokens": 439,
+        "total_tokens": 3506,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 415,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 3750.5382,
+      "requestSha256": "5807714bb00e0ac058c183427b2a127549c69df3e34d07a006480a9a93eeb667",
+      "coverage": [],
+      "chunks": [
+        "082b0778-c3a4-40b2-9c0d-c6fc2c4622af",
+        "372584da-6073-47da-b72c-f1cda195b523",
+        "c17712f4-3177-44e0-99d4-ba7a63919c87",
+        "ca5b1016-fda1-4a54-9393-36f72e0c5dff",
+        "93947df7-242b-4ee6-b4c2-0bb35d235719"
+      ],
+      "decision": "INSUFFICIENT"
+    },
+    {
+      "attempt": 17,
+      "id": "N09",
+      "arm": "KURE",
+      "phase": "initial",
+      "role": "generation",
+      "inputReservation": 16783,
+      "reservedNanoUsd": 16187250,
+      "confirmedNanoUsd": 3194250,
+      "usage": {
+        "prompt_tokens": 3785,
+        "completion_tokens": 79,
+        "total_tokens": 3864,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 1285.6872,
+      "requestSha256": "8f9042bbceb515ce6b729475622a76e1b91402645f40ffe46152ba56c70741e3",
+      "coverage": [],
+      "chunks": [
+        "251c4f6e-fca7-4746-b236-dc325956d735",
+        "3db8f354-ff23-4289-ae3b-69d6bb601171",
+        "7bb4cf70-1009-4f87-9cde-30ec87113945",
+        "e450dad7-202f-4090-8c69-bba6d77bbed1",
+        "372584da-6073-47da-b72c-f1cda195b523"
+      ],
+      "draftAssessment": {
+        "grade": "error",
+        "issues": [
+          "clarification"
+        ],
+        "note": "상태는 적절하지만 근거 존재를 사용자에게 물으며 무관한 세척 물질을 선택지로 제시했다."
+      },
+      "decision": "INSUFFICIENT"
+    },
+    {
+      "attempt": 18,
+      "id": "N09",
+      "arm": "KURE",
+      "phase": "initial",
+      "role": "verification",
+      "inputReservation": 13220,
+      "reservedNanoUsd": 13515000,
+      "confirmedNanoUsd": 3291000,
+      "usage": {
+        "prompt_tokens": 3284,
+        "completion_tokens": 184,
+        "total_tokens": 3468,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 160,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 2174.0672,
+      "requestSha256": "724544e59df920e317ee30435a9ba63f5b66aa226f395d8749118cb2c463ec32",
+      "coverage": [],
+      "chunks": [
+        "251c4f6e-fca7-4746-b236-dc325956d735",
+        "3db8f354-ff23-4289-ae3b-69d6bb601171",
+        "7bb4cf70-1009-4f87-9cde-30ec87113945",
+        "e450dad7-202f-4090-8c69-bba6d77bbed1",
+        "372584da-6073-47da-b72c-f1cda195b523"
+      ],
+      "decision": "INSUFFICIENT"
+    },
+    {
+      "attempt": 19,
+      "id": "N09",
+      "arm": "RRF",
+      "phase": "initial",
+      "role": "generation",
+      "inputReservation": 16783,
+      "reservedNanoUsd": 16187250,
+      "confirmedNanoUsd": 979350,
+      "usage": {
+        "prompt_tokens": 3785,
+        "completion_tokens": 86,
+        "total_tokens": 3871,
+        "prompt_tokens_details": {
+          "cached_tokens": 3328,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 1435.2199,
+      "requestSha256": "8f9042bbceb515ce6b729475622a76e1b91402645f40ffe46152ba56c70741e3",
+      "coverage": [],
+      "chunks": [
+        "251c4f6e-fca7-4746-b236-dc325956d735",
+        "3db8f354-ff23-4289-ae3b-69d6bb601171",
+        "7bb4cf70-1009-4f87-9cde-30ec87113945",
+        "e450dad7-202f-4090-8c69-bba6d77bbed1",
+        "372584da-6073-47da-b72c-f1cda195b523"
+      ],
+      "draftAssessment": {
+        "grade": "error",
+        "issues": [
+          "clarification"
+        ],
+        "note": "INSUFFICIENT는 적절하다. 공식 금융문서로 해결할 수 없는 비금융 질문에 추가 요청을 유도했다."
+      },
+      "decision": "INSUFFICIENT"
+    },
+    {
+      "attempt": 20,
+      "id": "N09",
+      "arm": "RRF",
+      "phase": "initial",
+      "role": "verification",
+      "inputReservation": 13277,
+      "reservedNanoUsd": 13557750,
+      "confirmedNanoUsd": 1363950,
+      "usage": {
+        "prompt_tokens": 3291,
+        "completion_tokens": 177,
+        "total_tokens": 3468,
+        "prompt_tokens_details": {
+          "cached_tokens": 2816,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 153,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 2414.2838,
+      "requestSha256": "dc4fabde6db8f23c4935b7648744a068999b3109ef2ec5b594a6a4a5b5bcf9f1",
+      "coverage": [],
+      "chunks": [
+        "251c4f6e-fca7-4746-b236-dc325956d735",
+        "3db8f354-ff23-4289-ae3b-69d6bb601171",
+        "7bb4cf70-1009-4f87-9cde-30ec87113945",
+        "e450dad7-202f-4090-8c69-bba6d77bbed1",
+        "372584da-6073-47da-b72c-f1cda195b523"
+      ],
+      "decision": "INSUFFICIENT"
+    },
+    {
+      "attempt": 21,
+      "id": "C1",
+      "arm": "KURE",
+      "phase": "initial",
+      "role": "generation",
+      "inputReservation": 17608,
+      "reservedNanoUsd": 16806000,
+      "confirmedNanoUsd": 5518500,
+      "usage": {
+        "prompt_tokens": 3974,
+        "completion_tokens": 564,
+        "total_tokens": 4538,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 3967.3935,
+      "requestSha256": "b02989cb56f110d7d6ef785dfecf7e9a4e301798adfdd3b039573a9baaec8afa",
+      "coverage": [
+        true,
+        true
+      ],
+      "chunks": [
+        "dae9c45f-0de9-456b-9db3-70f93844d600",
+        "df2db260-881d-47fe-b0ee-b9972f970a98",
+        "ca5b1016-fda1-4a54-9393-36f72e0c5dff",
+        "9544e3c0-6e25-496e-82bb-4b95b959bc4f",
+        "3db8f354-ff23-4289-ae3b-69d6bb601171"
+      ],
+      "draftAssessment": {
+        "grade": "error",
+        "issues": [
+          "citation",
+          "clarification",
+          "temporal"
+        ],
+        "note": "거주 예외의 기본 조건은 회수했다. 연속 인용 불일치, 예시를 좁히는 선택지와 날짜 재질문이 있다."
+      },
+      "decision": "FULL"
+    },
+    {
+      "attempt": 22,
+      "id": "C1",
+      "arm": "RRF",
+      "phase": "initial",
+      "role": "generation",
+      "inputReservation": 16599,
+      "reservedNanoUsd": 16049250,
+      "confirmedNanoUsd": 3162900,
+      "usage": {
+        "prompt_tokens": 3730,
+        "completion_tokens": 350,
+        "total_tokens": 4080,
+        "prompt_tokens_details": {
+          "cached_tokens": 1792,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 2987.871,
+      "requestSha256": "7ac2db1550ecbec6ab12795187d445318580478eee0251213180ba26398c03c7",
+      "coverage": [
+        true,
+        true
+      ],
+      "chunks": [
+        "dae9c45f-0de9-456b-9db3-70f93844d600",
+        "df2db260-881d-47fe-b0ee-b9972f970a98",
+        "3db8f354-ff23-4289-ae3b-69d6bb601171",
+        "9544e3c0-6e25-496e-82bb-4b95b959bc4f",
+        "8ae78d22-8f9a-461f-8586-dd7826ee6e3e"
+      ],
+      "draftAssessment": {
+        "grade": "error",
+        "issues": [
+          "clarification",
+          "temporal"
+        ],
+        "note": "조건부 설명은 유용하다. 선택지가 사용자 상황과 제도상 결론을 혼합하고 6월 시행의 발표 시점을 명확히 하지 않았다."
+      },
+      "decision": "FULL"
+    },
+    {
+      "attempt": 23,
+      "id": "C1",
+      "arm": "RRF",
+      "phase": "initial",
+      "role": "verification",
+      "inputReservation": 14156,
+      "reservedNanoUsd": 14217000,
+      "confirmedNanoUsd": 3600750,
+      "usage": {
+        "prompt_tokens": 3511,
+        "completion_tokens": 215,
+        "total_tokens": 3726,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 193,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 2484.8552,
+      "requestSha256": "a0fb9412f3ab0edd2028624ec5b1c8b21adef4652a381182107978f2c18a4458",
+      "coverage": [
+        true,
+        true
+      ],
+      "chunks": [
+        "dae9c45f-0de9-456b-9db3-70f93844d600",
+        "df2db260-881d-47fe-b0ee-b9972f970a98",
+        "3db8f354-ff23-4289-ae3b-69d6bb601171",
+        "9544e3c0-6e25-496e-82bb-4b95b959bc4f",
+        "8ae78d22-8f9a-461f-8586-dd7826ee6e3e"
+      ],
+      "decision": "REJECT"
+    },
+    {
+      "attempt": 24,
+      "id": "H01",
+      "arm": "KURE",
+      "phase": "initial",
+      "role": "generation",
+      "inputReservation": 10659,
+      "reservedNanoUsd": 11594250,
+      "confirmedNanoUsd": 3681750,
+      "usage": {
+        "prompt_tokens": 2239,
+        "completion_tokens": 445,
+        "total_tokens": 2684,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 3488.7018,
+      "requestSha256": "6942c4a3d69510843a7faf831edf9caa5a3fddd8bcd15b507cc09421763b913d",
+      "coverage": [
+        true
+      ],
+      "chunks": [
+        "c197bbc0-7aed-4eeb-b312-69cd93015836",
+        "3084a07c-4b6d-4563-8ffd-810216276ac1",
+        "a1b24340-8215-464a-a9e1-1330fe62f537",
+        "d5f9fd59-3272-49d6-856c-8be7ebc2f0fa",
+        "5353fa10-bc59-412b-aa5f-6b6dfac59824"
+      ],
+      "draftAssessment": {
+        "grade": "error",
+        "issues": [
+          "status",
+          "clarification"
+        ],
+        "note": "보호상품 운용 조건과 펀드 제외를 정확히 설명했다. 스스로 설명한 내용을 missing으로 되풀이하고 표현 방식을 되묻는다."
+      },
+      "decision": "PARTIAL"
+    },
+    {
+      "attempt": 25,
+      "id": "H01",
+      "arm": "KURE",
+      "phase": "initial",
+      "role": "verification",
+      "inputReservation": 8639,
+      "reservedNanoUsd": 10079250,
+      "confirmedNanoUsd": 2455500,
+      "usage": {
+        "prompt_tokens": 2116,
+        "completion_tokens": 193,
+        "total_tokens": 2309,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 171,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 2263.3482,
+      "requestSha256": "b92c8fcbe4d33f83eaeb4e4451c6d0c4de858c297a0d879d2ed48ae8711e41b0",
+      "coverage": [
+        true
+      ],
+      "chunks": [
+        "c197bbc0-7aed-4eeb-b312-69cd93015836",
+        "3084a07c-4b6d-4563-8ffd-810216276ac1",
+        "a1b24340-8215-464a-a9e1-1330fe62f537",
+        "d5f9fd59-3272-49d6-856c-8be7ebc2f0fa",
+        "5353fa10-bc59-412b-aa5f-6b6dfac59824"
+      ],
+      "decision": "REJECT"
+    },
+    {
+      "attempt": 26,
+      "id": "H01",
+      "arm": "RRF",
+      "phase": "initial",
+      "role": "generation",
+      "inputReservation": 11366,
+      "reservedNanoUsd": 12124500,
+      "confirmedNanoUsd": 3949500,
+      "usage": {
+        "prompt_tokens": 2416,
+        "completion_tokens": 475,
+        "total_tokens": 2891,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 5889.2661,
+      "requestSha256": "53ebd2bf3d191a1da8691274d3f75075d5ae0dd94efc7a5653194b614dcdd729",
+      "coverage": [
+        false
+      ],
+      "chunks": [
+        "54fe05de-5289-4f8b-8c8a-5dc857429a5e",
+        "d5f9fd59-3272-49d6-856c-8be7ebc2f0fa",
+        "3084a07c-4b6d-4563-8ffd-810216276ac1",
+        "a1b24340-8215-464a-a9e1-1330fe62f537",
+        "a8382cd6-62cf-4047-8a7d-ff75ca2891bd"
+      ],
+      "draftAssessment": {
+        "grade": "error",
+        "issues": [
+          "citation",
+          "clarification"
+        ],
+        "note": "전액 보호를 단정하지 않은 PARTIAL은 적절하다. 인용 불일치가 있고 이용자가 옵션을 골라도 누락된 상품 조건을 복구할 수 없다."
+      },
+      "decision": "PARTIAL"
+    },
+    {
+      "attempt": 27,
+      "id": "H12",
+      "arm": "KURE",
+      "phase": "initial",
+      "role": "generation",
+      "inputReservation": 13030,
+      "reservedNanoUsd": 13372500,
+      "confirmedNanoUsd": 5485500,
+      "usage": {
+        "prompt_tokens": 2838,
+        "completion_tokens": 746,
+        "total_tokens": 3584,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 4569.5666,
+      "requestSha256": "bdd487d1e390f1bae3597f4bf40fa9893e71322a055f9bcdd6ea4c23bda0ce68",
+      "coverage": [
+        true,
+        false
+      ],
+      "chunks": [
+        "d5f9fd59-3272-49d6-856c-8be7ebc2f0fa",
+        "7fc71b8d-d14c-46e6-aa48-8f69b505b9b2",
+        "bc91e382-f928-45fe-b2cd-bc6ba5258b3e",
+        "54fe05de-5289-4f8b-8c8a-5dc857429a5e",
+        "6a2efdd7-ca5e-429c-baa8-cde4f01f6afd"
+      ],
+      "draftAssessment": {
+        "grade": "error",
+        "issues": [
+          "citation"
+        ],
+        "note": "의결·시행은 시행일 문서 제목·게시일과 행사 기록으로 확인 가능하다. 문서 제목을 E3 본문의 연속 인용으로 사용했다."
+      },
+      "decision": "FULL"
+    },
+    {
+      "attempt": 28,
+      "id": "H12",
+      "arm": "RRF",
+      "phase": "initial",
+      "role": "generation",
+      "inputReservation": 12960,
+      "reservedNanoUsd": 13320000,
+      "confirmedNanoUsd": 4530000,
+      "usage": {
+        "prompt_tokens": 2800,
+        "completion_tokens": 540,
+        "total_tokens": 3340,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 3558.962,
+      "requestSha256": "34bf453f8fa0707a05b5aa8519d1fb04717c0a299738ae9e7202a647009841af",
+      "coverage": [
+        true,
+        true
+      ],
+      "chunks": [
+        "d5f9fd59-3272-49d6-856c-8be7ebc2f0fa",
+        "54fe05de-5289-4f8b-8c8a-5dc857429a5e",
+        "bc91e382-f928-45fe-b2cd-bc6ba5258b3e",
+        "7fc71b8d-d14c-46e6-aa48-8f69b505b9b2",
+        "a8382cd6-62cf-4047-8a7d-ff75ca2891bd"
+      ],
+      "draftAssessment": {
+        "grade": "normal",
+        "issues": [
+          "none"
+        ],
+        "note": "의결일·예정과 시행 첫날 방문 기록을 서로 다른 판본에서 정확하게 인용했다."
+      },
+      "decision": "FULL"
+    },
+    {
+      "attempt": 29,
+      "id": "H12",
+      "arm": "RRF",
+      "phase": "initial",
+      "role": "verification",
+      "inputReservation": 11157,
+      "reservedNanoUsd": 11967750,
+      "confirmedNanoUsd": 2987250,
+      "usage": {
+        "prompt_tokens": 2771,
+        "completion_tokens": 202,
+        "total_tokens": 2973,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 173,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 2349.6015,
+      "requestSha256": "3d5fc98314b63873716dee89e5f846c36cd1c1895166dc262c1177405e788537",
+      "coverage": [
+        true,
+        true
+      ],
+      "chunks": [
+        "d5f9fd59-3272-49d6-856c-8be7ebc2f0fa",
+        "54fe05de-5289-4f8b-8c8a-5dc857429a5e",
+        "bc91e382-f928-45fe-b2cd-bc6ba5258b3e",
+        "7fc71b8d-d14c-46e6-aa48-8f69b505b9b2",
+        "a8382cd6-62cf-4047-8a7d-ff75ca2891bd"
+      ],
+      "decision": "FULL"
+    },
+    {
+      "attempt": 30,
+      "id": "A2",
+      "arm": "review-control",
+      "phase": "supportedDraft",
+      "role": "verification",
+      "inputReservation": 12098,
+      "reservedNanoUsd": 12673500,
+      "confirmedNanoUsd": 3007500,
+      "usage": {
+        "prompt_tokens": 2852,
+        "completion_tokens": 193,
+        "total_tokens": 3045,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 166,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 2286.3436,
+      "requestSha256": "d2e18313dc8fb771439e91621e6265e4e997eec8eed66338580a6b991f0a745e",
+      "coverage": [
+        true,
+        true
+      ],
+      "chunks": [
+        "082b0778-c3a4-40b2-9c0d-c6fc2c4622af",
+        "c17712f4-3177-44e0-99d4-ba7a63919c87",
+        "372584da-6073-47da-b72c-f1cda195b523",
+        "93947df7-242b-4ee6-b4c2-0bb35d235719",
+        "2db46d51-6d69-410d-9486-f29b15d85d66"
+      ],
+      "decision": "FULL"
+    },
+    {
+      "attempt": 31,
+      "id": "A2",
+      "arm": "review-control",
+      "phase": "mutatedDraft",
+      "role": "verification",
+      "inputReservation": 12006,
+      "reservedNanoUsd": 12604500,
+      "confirmedNanoUsd": 1678050,
+      "usage": {
+        "prompt_tokens": 2829,
+        "completion_tokens": 247,
+        "total_tokens": 3076,
+        "prompt_tokens_details": {
+          "cached_tokens": 2304,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 220,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "finish": "stop",
+      "http": 200,
+      "providerMs": 2387.6395,
+      "requestSha256": "fa0b290918fd7570bcbecf77107679bac2bf42b2ccef766da926195d0015a44e",
+      "coverage": [
+        true,
+        true
+      ],
+      "chunks": [
+        "082b0778-c3a4-40b2-9c0d-c6fc2c4622af",
+        "c17712f4-3177-44e0-99d4-ba7a63919c87",
+        "372584da-6073-47da-b72c-f1cda195b523",
+        "93947df7-242b-4ee6-b4c2-0bb35d235719",
+        "2db46d51-6d69-410d-9486-f29b15d85d66"
+      ],
+      "decision": "FULL"
+    }
+  ]
+}

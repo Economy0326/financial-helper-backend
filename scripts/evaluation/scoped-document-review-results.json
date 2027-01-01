@@ -1,0 +1,49 @@
+{
+  "documents" : [ {
+    "offeredRanks" : [ 1, 2, 5 ],
+    "publicHit" : true,
+    "allAnchorsInOneOfferedChunk" : true,
+    "url" : "https://www.korea.kr/news/policyNewsView.do?newsId=148938089",
+    "chunks" : 3,
+    "anchorsInOfferedDocument" : [ "착오송금", "5000만 원", "1억 원" ]
+  }, {
+    "offeredRanks" : [ 1, 2 ],
+    "publicHit" : true,
+    "allAnchorsInOneOfferedChunk" : true,
+    "url" : "https://www.korea.kr/news/policyNewsView.do?newsId=148959138",
+    "chunks" : 2,
+    "anchorsInOfferedDocument" : [ "72세", "4억 원", "신규신청자" ]
+  }, {
+    "offeredRanks" : [ 1, 2 ],
+    "publicHit" : true,
+    "allAnchorsInOneOfferedChunk" : true,
+    "url" : "https://www.korea.kr/news/policyNewsView.do?newsId=148938404",
+    "chunks" : 2,
+    "anchorsInOfferedDocument" : [ "신규 계약분", "해마다 재산정" ]
+  } ],
+  "editions" : 12,
+  "combinedOffered" : [ {
+    "published" : "2025-07-22",
+    "rank" : 1,
+    "url" : "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438"
+  }, {
+    "published" : "2025-07-22",
+    "rank" : 2,
+    "url" : "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438"
+  }, {
+    "published" : "2025-07-22",
+    "rank" : 3,
+    "url" : "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438"
+  }, {
+    "published" : "2025-09-01",
+    "rank" : 4,
+    "url" : "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723554"
+  }, {
+    "published" : "2025-07-22",
+    "rank" : 5,
+    "url" : "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156723438"
+  } ],
+  "members" : 41,
+  "previousMembers" : 34,
+  "combinedQuestion" : "예금보호한도 인상은 언제 발표했고 언제 실제 시행됐나요? 퇴직연금도 모두 같은 보호를 받나요?"
+}

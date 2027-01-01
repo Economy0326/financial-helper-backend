@@ -1,0 +1,19 @@
+{
+  "trial": "responses-followup-v1",
+  "closed": true,
+  "case": "G05",
+  "corpus": {"editions": 12, "chunks": 45, "generation": "b30a5687-518d-44f3-a7e4-68df714cfd1e", "topK": 5},
+  "budgetNanoUsd": 154200000,
+  "slots": [
+    {"stage":"initial-generation","model":"gpt-5.4-2026-03-05","reservedNanoUsd":63000000,"countedInput":3924,"input":3924,"cache":0,"outputLimit":1200,"output":969,"reasoning":0,"countMs":2073.6846,"modelMs":9305.1547,"costNanoUsd":24345000,"http":200,"status":"completed"},
+    {"stage":"initial-review","model":"gpt-5.4-mini-2026-03-17","reservedNanoUsd":17100000,"countedInput":4322,"input":4322,"cache":0,"outputLimit":800,"output":535,"reasoning":516,"countMs":205.5611,"modelMs":5671.3781,"costNanoUsd":5649000,"http":200,"status":"completed"},
+    {"stage":"followup-generation","reservedNanoUsd":57000000,"dispatched":false},
+    {"stage":"followup-review","reservedNanoUsd":17100000,"dispatched":false}
+  ],
+  "searchMs": {"total":4970.9048,"kure":4027.9086,"fts":4.49,"rrf":0.6112},
+  "initial": {"state":"FAILED","verifiedQuestions":0,"controllerMs":24090.8904,"sessionTransactionMs":335.32,"modelLedgerMs":89.3263,"reviewVerdict":null},
+  "followup": {"eligible":0,"started":0,"saved":false,"printed":false},
+  "confirmedNanoUsd":29994000,
+  "unknownNanoUsd":0,
+  "cumulative":{"paid":67,"confirmedNanoUsd":476826850,"unknownNanoUsd":47045000,"conservativeNanoUsd":523871850}
+}

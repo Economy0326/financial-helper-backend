@@ -1,0 +1,20 @@
+[
+  {
+    "url":"https://www.korea.kr/news/policyNewsView.do?newsId=148938089",
+    "edition":"42f748cb512e4c89b49bb2f2c8970b4450a44a02c0fea91fb4d9bf2a19bfefc2",
+    "question":"2025년 새해 금융제도 발표에서 잘못 보낸 돈의 반환 지원 대상 금액은 어떻게 바뀐다고 했나요?",
+    "anchors":["착오송금","5000만 원","1억 원"]
+  },
+  {
+    "url":"https://www.korea.kr/news/policyNewsView.do?newsId=148959138",
+    "edition":"08b282411e2d97473dd119953aca63936513aac867b776b1edb23bd72382024c",
+    "question":"2026년 2월 발표한 주택연금 수령액 예시는 어떤 가입자와 신청 시점을 기준으로 했나요?",
+    "anchors":["72세","4억 원","신규신청자"]
+  },
+  {
+    "url":"https://www.korea.kr/news/policyNewsView.do?newsId=148938404",
+    "edition":"2935008a0746d0c4dc6ecc28306e4ede64b3a75c0612c559c0e51f21f06885ea",
+    "question":"2025년 중도상환수수료 공시는 기존 계약에도 적용되나요? 이 수수료율은 매년 다시 정하나요?",
+    "anchors":["신규 계약분","해마다 재산정"]
+  }
+]

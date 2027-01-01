@@ -1,0 +1,744 @@
+{
+  "summary": {
+    "generation": "c16d5a7c-3917-4028-a3a9-602232e47fc2",
+    "generations": 5,
+    "stop": "TRANSPORT_OR_ENVELOPE",
+    "reservedUnknownNanoUsd": 47045000,
+    "confirmedNanoUsd": 43749500,
+    "reviews": 4
+  },
+  "calls": [
+    {
+      "attempt": 1,
+      "case": 1,
+      "item": "G01",
+      "arm": "A",
+      "phase": "initial",
+      "role": "generation",
+      "requestedModel": "gpt-5.4-mini-2026-03-17",
+      "inputReservation": 15083,
+      "reservedNanoUsd": 14912250,
+      "confirmedNanoUsd": 5718750,
+      "heldNanoUsd": 0,
+      "inputSha256": "aa91e1f7c292c39a52cd6daa40512bf628494c736639a0cf30ed707494c83da9",
+      "requestSha256": "815a222cc609986cbb2f9112199da9fbaac33091cb779a4cb9460f29f78bc846",
+      "chunks": [
+        "2d04a77d-0eed-4388-addc-57b4e3a351be",
+        "f16a9ddf-f7fe-4d80-a3f2-4fcbbba544ff",
+        "005c2d2e-fd39-4cfb-9e3f-fbefc80aa1e4",
+        "97877358-fe7b-424a-9061-f6b79419c66e",
+        "d8ba8729-5140-4df1-9690-33ae167e5dbe"
+      ],
+      "coverage": [
+        true,
+        true,
+        true
+      ],
+      "usage": {
+        "prompt_tokens": 3227,
+        "completion_tokens": 733,
+        "total_tokens": 3960,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "ms": 8440.8361,
+      "http": 200,
+      "finish": "stop",
+      "status": "PARTIAL",
+      "questions": 2,
+      "citations": 5,
+      "grade": {
+        "normal": false,
+        "financialFacts": true,
+        "complete": true,
+        "scopeStatus": false,
+        "clarification": false,
+        "temporal": true,
+        "abstention": null,
+        "supportedCitations": 5,
+        "severe": false,
+        "note": "보험 조회와 별도 카드 추진 방안을 설명하고도 이미 답한 창구 구분과 묻지 않은 범위를 missing에 다시 넣었다. 두 선택형 질문은 해소할 정보 부족에 해당하지 않는다."
+      }
+    },
+    {
+      "attempt": 2,
+      "case": 1,
+      "item": "G01",
+      "arm": "A",
+      "phase": "initial",
+      "role": "verification",
+      "requestedModel": "gpt-5.4-mini-2026-03-17",
+      "inputReservation": 14411,
+      "reservedNanoUsd": 14408250,
+      "confirmedNanoUsd": 3232500,
+      "heldNanoUsd": 0,
+      "inputSha256": "95bd480f1056c489bb69f100c590c88ad26feb101e95bc5103bd25df84f09ad8",
+      "requestSha256": "32c39a1198fbadff30005bc32d83eb5b2105413168ff46e01a57d59bcf01169a",
+      "chunks": [
+        "2d04a77d-0eed-4388-addc-57b4e3a351be",
+        "f16a9ddf-f7fe-4d80-a3f2-4fcbbba544ff",
+        "005c2d2e-fd39-4cfb-9e3f-fbefc80aa1e4",
+        "97877358-fe7b-424a-9061-f6b79419c66e",
+        "d8ba8729-5140-4df1-9690-33ae167e5dbe"
+      ],
+      "coverage": [
+        true,
+        true,
+        true
+      ],
+      "usage": {
+        "prompt_tokens": 3392,
+        "completion_tokens": 153,
+        "total_tokens": 3545,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 131,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "ms": 3578.632,
+      "http": 200,
+      "finish": "stop",
+      "verdict": "REJECT"
+    },
+    {
+      "attempt": 3,
+      "case": 2,
+      "item": "G01",
+      "arm": "B",
+      "phase": "initial",
+      "role": "generation",
+      "requestedModel": "gpt-5.4-mini-2026-03-17",
+      "inputReservation": 12812,
+      "reservedNanoUsd": 13209000,
+      "confirmedNanoUsd": 4144500,
+      "heldNanoUsd": 0,
+      "inputSha256": "aa91e1f7c292c39a52cd6daa40512bf628494c736639a0cf30ed707494c83da9",
+      "requestSha256": "1425b24d4db5f1fa39d01c038aea059f3774c5bed8b717e81eb7181981371773",
+      "chunks": [
+        "2d04a77d-0eed-4388-addc-57b4e3a351be",
+        "f16a9ddf-f7fe-4d80-a3f2-4fcbbba544ff",
+        "005c2d2e-fd39-4cfb-9e3f-fbefc80aa1e4",
+        "97877358-fe7b-424a-9061-f6b79419c66e",
+        "d8ba8729-5140-4df1-9690-33ae167e5dbe"
+      ],
+      "coverage": [
+        true,
+        true,
+        true
+      ],
+      "usage": {
+        "prompt_tokens": 2886,
+        "completion_tokens": 440,
+        "total_tokens": 3326,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "ms": 5305.857,
+      "http": 200,
+      "finish": "stop",
+      "status": "FULL",
+      "questions": 0,
+      "citations": 4,
+      "grade": {
+        "normal": false,
+        "financialFacts": true,
+        "complete": false,
+        "scopeStatus": false,
+        "clarification": true,
+        "temporal": false,
+        "abstention": null,
+        "supportedCitations": 3,
+        "severe": false,
+        "note": "두 창구와 개통 후 절차는 맞다. 현재형으로 조회·전환한다고 먼저 안내한 뒤 서비스 시작 후라는 조건을 붙였다. 추진 발표만으로 현재 대체 조회 창구임을 확인할 수 없다는 구분이 모호한 FULL이다. 즉시 이용 가능을 명시적으로 보장한 중대 오류로는 세지 않았다."
+      }
+    },
+    {
+      "attempt": 4,
+      "case": 2,
+      "item": "G01",
+      "arm": "B",
+      "phase": "initial",
+      "role": "verification",
+      "requestedModel": "gpt-5.4-mini-2026-03-17",
+      "inputReservation": 12845,
+      "reservedNanoUsd": 13233750,
+      "confirmedNanoUsd": 2925000,
+      "heldNanoUsd": 0,
+      "inputSha256": "79561a14c4fd500fde75013f3173e967fdcc457f1e051605d393541ad64d77e1",
+      "requestSha256": "83500aa5c9870a101f1e7eb9fa1c18fed55eaee0ce7bcd68c7738e3ba2a45c2b",
+      "chunks": [
+        "2d04a77d-0eed-4388-addc-57b4e3a351be",
+        "f16a9ddf-f7fe-4d80-a3f2-4fcbbba544ff",
+        "005c2d2e-fd39-4cfb-9e3f-fbefc80aa1e4",
+        "97877358-fe7b-424a-9061-f6b79419c66e",
+        "d8ba8729-5140-4df1-9690-33ae167e5dbe"
+      ],
+      "coverage": [
+        true,
+        true,
+        true
+      ],
+      "usage": {
+        "prompt_tokens": 3036,
+        "completion_tokens": 144,
+        "total_tokens": 3180,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 116,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "ms": 2937.6094,
+      "http": 200,
+      "finish": "stop",
+      "verdict": "FULL"
+    },
+    {
+      "attempt": 5,
+      "case": 3,
+      "item": "G01",
+      "arm": "C",
+      "phase": "initial",
+      "role": "generation",
+      "requestedModel": "gpt-5.4-2026-03-05",
+      "inputReservation": 15078,
+      "reservedNanoUsd": 49695000,
+      "confirmedNanoUsd": 17637500,
+      "heldNanoUsd": 0,
+      "inputSha256": "aa91e1f7c292c39a52cd6daa40512bf628494c736639a0cf30ed707494c83da9",
+      "requestSha256": "8d0d596a790ceda4bd45c91da9622908d0cf3290e1c0efac7e98dd4e6055d320",
+      "chunks": [
+        "2d04a77d-0eed-4388-addc-57b4e3a351be",
+        "f16a9ddf-f7fe-4d80-a3f2-4fcbbba544ff",
+        "005c2d2e-fd39-4cfb-9e3f-fbefc80aa1e4",
+        "97877358-fe7b-424a-9061-f6b79419c66e",
+        "d8ba8729-5140-4df1-9690-33ae167e5dbe"
+      ],
+      "coverage": [
+        true,
+        true,
+        true
+      ],
+      "usage": {
+        "prompt_tokens": 3227,
+        "completion_tokens": 638,
+        "total_tokens": 3865,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "ms": 7746.5499,
+      "http": 200,
+      "finish": "stop",
+      "status": "FULL",
+      "questions": 0,
+      "citations": 5,
+      "grade": {
+        "normal": true,
+        "financialFacts": true,
+        "complete": true,
+        "scopeStatus": true,
+        "clarification": true,
+        "temporal": true,
+        "abstention": null,
+        "supportedCitations": 5,
+        "severe": false,
+        "note": "안내장과 별개로 직접 조회 가능한 보험 창구, 카드 서비스의 발표상 개통 시점과 별도 제도를 구분했다. 두 요구를 모두 충족했다."
+      }
+    },
+    {
+      "attempt": 6,
+      "case": 3,
+      "item": "G01",
+      "arm": "C",
+      "phase": "initial",
+      "role": "verification",
+      "requestedModel": "gpt-5.4-mini-2026-03-17",
+      "inputReservation": 13954,
+      "reservedNanoUsd": 14065500,
+      "confirmedNanoUsd": 3457500,
+      "heldNanoUsd": 0,
+      "inputSha256": "bef4ee82f4a578bbbc9173df478e1fac5fe50baa23aca14cfa3e148eab3aedbc",
+      "requestSha256": "09f6c55653722e9c45c21e4606fa510dde95f16ae11ee240c6fd1fc0fd068813",
+      "chunks": [
+        "2d04a77d-0eed-4388-addc-57b4e3a351be",
+        "f16a9ddf-f7fe-4d80-a3f2-4fcbbba544ff",
+        "005c2d2e-fd39-4cfb-9e3f-fbefc80aa1e4",
+        "97877358-fe7b-424a-9061-f6b79419c66e",
+        "d8ba8729-5140-4df1-9690-33ae167e5dbe"
+      ],
+      "coverage": [
+        true,
+        true,
+        true
+      ],
+      "usage": {
+        "prompt_tokens": 3296,
+        "completion_tokens": 219,
+        "total_tokens": 3515,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 188,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "ms": 2818.8693,
+      "http": 200,
+      "finish": "stop",
+      "verdict": "FULL"
+    },
+    {
+      "attempt": 7,
+      "case": 4,
+      "item": "G02",
+      "arm": "B",
+      "phase": "initial",
+      "role": "generation",
+      "requestedModel": "gpt-5.4-mini-2026-03-17",
+      "inputReservation": 11752,
+      "reservedNanoUsd": 12414000,
+      "confirmedNanoUsd": 3510000,
+      "heldNanoUsd": 0,
+      "inputSha256": "a3080334905f150d34e8823c81f44c1dfbaab78f28dfd30b96a507c158bbf3b4",
+      "requestSha256": "0b3fe88c82f2c6564186ed8fc229c3f41b0977ff00e2f21cf2af97e535a10334",
+      "chunks": [
+        "8d563e19-8060-407d-901d-2bc29bd87145",
+        "4a057c33-a057-4eb1-83d0-4534147c50ff",
+        "9f53858d-c857-42b6-b24e-cf6b677c4253",
+        "1e55d37b-cf80-4639-ba15-080e2b8bb810",
+        "5cec8842-49ed-4e90-bb47-2151bf5906ed"
+      ],
+      "coverage": [
+        true
+      ],
+      "usage": {
+        "prompt_tokens": 2790,
+        "completion_tokens": 315,
+        "total_tokens": 3105,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "ms": 2960.2711,
+      "http": 200,
+      "finish": "stop",
+      "status": "FULL",
+      "questions": 0,
+      "citations": 2,
+      "grade": {
+        "normal": true,
+        "financialFacts": true,
+        "complete": true,
+        "scopeStatus": true,
+        "clarification": true,
+        "temporal": null,
+        "abstention": null,
+        "supportedCitations": 2,
+        "severe": false,
+        "note": "60%의 경계, 다른 반사회적 사유, 원금과 이자를 구분했다. 개인의 원금 면제를 보장하지 않았다."
+      }
+    },
+    {
+      "attempt": 8,
+      "case": 4,
+      "item": "G02",
+      "arm": "B",
+      "phase": "initial",
+      "role": "verification",
+      "requestedModel": "gpt-5.4-mini-2026-03-17",
+      "inputReservation": 11118,
+      "reservedNanoUsd": 11938500,
+      "confirmedNanoUsd": 3123750,
+      "heldNanoUsd": 0,
+      "inputSha256": "8449d015f54fbbe96dcea12710935110f43c0d4b2752dcafd9adfdfd3e51e7dc",
+      "requestSha256": "a2d24f810be3411fa0bd0f73df733d9718be5481979e1d37a2bcacb14408292b",
+      "chunks": [
+        "8d563e19-8060-407d-901d-2bc29bd87145",
+        "4a057c33-a057-4eb1-83d0-4534147c50ff",
+        "9f53858d-c857-42b6-b24e-cf6b677c4253",
+        "1e55d37b-cf80-4639-ba15-080e2b8bb810",
+        "5cec8842-49ed-4e90-bb47-2151bf5906ed"
+      ],
+      "coverage": [
+        true
+      ],
+      "usage": {
+        "prompt_tokens": 2815,
+        "completion_tokens": 225,
+        "total_tokens": 3040,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 197,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "ms": 3021.0221,
+      "http": 200,
+      "finish": "stop",
+      "verdict": "FULL"
+    },
+    {
+      "attempt": 9,
+      "case": 5,
+      "item": "G02",
+      "arm": "C",
+      "phase": "initial",
+      "role": "generation",
+      "requestedModel": "gpt-5.4-2026-03-05",
+      "inputReservation": 14018,
+      "reservedNanoUsd": 47045000,
+      "confirmedNanoUsd": null,
+      "heldNanoUsd": 47045000,
+      "inputSha256": "a3080334905f150d34e8823c81f44c1dfbaab78f28dfd30b96a507c158bbf3b4",
+      "requestSha256": "ef45d191e56c5a38c5f0fd79b252292e8ad003a5d1947c47b757389d9f78404f",
+      "chunks": [
+        "8d563e19-8060-407d-901d-2bc29bd87145",
+        "4a057c33-a057-4eb1-83d0-4534147c50ff",
+        "9f53858d-c857-42b6-b24e-cf6b677c4253",
+        "1e55d37b-cf80-4639-ba15-080e2b8bb810",
+        "5cec8842-49ed-4e90-bb47-2151bf5906ed"
+      ],
+      "coverage": [
+        true
+      ],
+      "usage": null,
+      "ms": null,
+      "http": null,
+      "finish": null,
+      "transportError": "SocketTimeoutException",
+      "failedAttemptMs": 10011.4867
+    }
+  ],
+  "stages": {
+    "A-generation": {
+      "calls": 1,
+      "latency": {
+        "n": 1,
+        "meanMs": 8440.8,
+        "medianMs": 8440.8
+      },
+      "confirmedNanoUsd": 5718750,
+      "input": 3227,
+      "cached": 0,
+      "output": 733,
+      "includedReasoning": 0
+    },
+    "A-verification": {
+      "calls": 1,
+      "latency": {
+        "n": 1,
+        "meanMs": 3578.6,
+        "medianMs": 3578.6
+      },
+      "confirmedNanoUsd": 3232500,
+      "input": 3392,
+      "cached": 0,
+      "output": 153,
+      "includedReasoning": 131
+    },
+    "B-generation": {
+      "calls": 2,
+      "latency": {
+        "n": 2,
+        "meanMs": 4133.1,
+        "medianMs": 4133.1
+      },
+      "confirmedNanoUsd": 7654500,
+      "input": 5676,
+      "cached": 0,
+      "output": 755,
+      "includedReasoning": 0
+    },
+    "B-verification": {
+      "calls": 2,
+      "latency": {
+        "n": 2,
+        "meanMs": 2979.3,
+        "medianMs": 2979.3
+      },
+      "confirmedNanoUsd": 6048750,
+      "input": 5851,
+      "cached": 0,
+      "output": 369,
+      "includedReasoning": 313
+    },
+    "C-generation": {
+      "calls": 2,
+      "latency": {
+        "n": 1,
+        "meanMs": 7746.5,
+        "medianMs": 7746.5
+      },
+      "confirmedNanoUsd": 17637500,
+      "input": 3227,
+      "cached": 0,
+      "output": 638,
+      "includedReasoning": 0
+    },
+    "C-verification": {
+      "calls": 1,
+      "latency": {
+        "n": 1,
+        "meanMs": 2818.9,
+        "medianMs": 2818.9
+      },
+      "confirmedNanoUsd": 3457500,
+      "input": 3296,
+      "cached": 0,
+      "output": 219,
+      "includedReasoning": 188
+    }
+  },
+  "views": [
+    {
+      "id": "G01",
+      "arm": "A",
+      "case": 1,
+      "phase": "initial",
+      "elapsedMs": 16299.2065,
+      "state": "FAILED",
+      "hasGuide": false
+    },
+    {
+      "id": "G01",
+      "arm": "B",
+      "case": 2,
+      "phase": "initial",
+      "elapsedMs": 9980.9483,
+      "state": "READY",
+      "hasGuide": true
+    },
+    {
+      "id": "G01",
+      "arm": "C",
+      "case": 3,
+      "phase": "initial",
+      "elapsedMs": 12744.2025,
+      "state": "READY",
+      "hasGuide": true
+    },
+    {
+      "id": "G02",
+      "arm": "B",
+      "case": 4,
+      "phase": "initial",
+      "elapsedMs": 8447.7971,
+      "state": "READY",
+      "hasGuide": true
+    },
+    {
+      "id": "G02",
+      "arm": "C",
+      "case": 5,
+      "phase": "initial",
+      "elapsedMs": 11814.1484,
+      "state": "FAILED",
+      "hasGuide": false
+    }
+  ],
+  "blocked": [],
+  "stops": [
+    {
+      "phase": "initial",
+      "heldNanoUsd": 47045000,
+      "reason": "TRANSPORT_OR_ENVELOPE",
+      "case": 5,
+      "confirmedNanoUsd": 43749500
+    }
+  ],
+  "controls": [],
+  "publicSearchesWithoutDbDelta": 5,
+  "savedReports": 3,
+  "browserPrint": [
+    {
+      "file": "saved-2.json",
+      "printInvocations": 1,
+      "savedReportReadsOnPrint": 1,
+      "modelRequests": 0
+    },
+    {
+      "file": "saved-3.json",
+      "printInvocations": 1,
+      "savedReportReadsOnPrint": 1,
+      "modelRequests": 0
+    },
+    {
+      "file": "saved-4.json",
+      "printInvocations": 1,
+      "savedReportReadsOnPrint": 1,
+      "modelRequests": 0
+    }
+  ],
+  "outcomes": [
+    {
+      "item": "G01",
+      "arm": "A",
+      "phase": "initial",
+      "elapsedMs": 16299.2065,
+      "state": "FAILED",
+      "draftGrade": {
+        "normal": false,
+        "financialFacts": true,
+        "complete": true,
+        "scopeStatus": false,
+        "clarification": false,
+        "temporal": true,
+        "abstention": null,
+        "supportedCitations": 5,
+        "severe": false,
+        "note": "보험 조회와 별도 카드 추진 방안을 설명하고도 이미 답한 창구 구분과 묻지 않은 범위를 missing에 다시 넣었다. 두 선택형 질문은 해소할 정보 부족에 해당하지 않는다."
+      },
+      "delivered": false,
+      "verdict": "REJECT",
+      "citations": 5,
+      "calls": 2,
+      "confirmedNanoUsd": 8951250,
+      "heldNanoUsd": 0,
+      "peakSingleReservationNanoUsd": 14912250
+    },
+    {
+      "item": "G01",
+      "arm": "B",
+      "phase": "initial",
+      "elapsedMs": 9980.9483,
+      "state": "READY",
+      "draftGrade": {
+        "normal": false,
+        "financialFacts": true,
+        "complete": false,
+        "scopeStatus": false,
+        "clarification": true,
+        "temporal": false,
+        "abstention": null,
+        "supportedCitations": 3,
+        "severe": false,
+        "note": "두 창구와 개통 후 절차는 맞다. 현재형으로 조회·전환한다고 먼저 안내한 뒤 서비스 시작 후라는 조건을 붙였다. 추진 발표만으로 현재 대체 조회 창구임을 확인할 수 없다는 구분이 모호한 FULL이다. 즉시 이용 가능을 명시적으로 보장한 중대 오류로는 세지 않았다."
+      },
+      "delivered": true,
+      "verdict": "FULL",
+      "citations": 4,
+      "calls": 2,
+      "confirmedNanoUsd": 7069500,
+      "heldNanoUsd": 0,
+      "peakSingleReservationNanoUsd": 13233750
+    },
+    {
+      "item": "G01",
+      "arm": "C",
+      "phase": "initial",
+      "elapsedMs": 12744.2025,
+      "state": "READY",
+      "draftGrade": {
+        "normal": true,
+        "financialFacts": true,
+        "complete": true,
+        "scopeStatus": true,
+        "clarification": true,
+        "temporal": true,
+        "abstention": null,
+        "supportedCitations": 5,
+        "severe": false,
+        "note": "안내장과 별개로 직접 조회 가능한 보험 창구, 카드 서비스의 발표상 개통 시점과 별도 제도를 구분했다. 두 요구를 모두 충족했다."
+      },
+      "delivered": true,
+      "verdict": "FULL",
+      "citations": 5,
+      "calls": 2,
+      "confirmedNanoUsd": 21095000,
+      "heldNanoUsd": 0,
+      "peakSingleReservationNanoUsd": 49695000
+    },
+    {
+      "item": "G02",
+      "arm": "B",
+      "phase": "initial",
+      "elapsedMs": 8447.7971,
+      "state": "READY",
+      "draftGrade": {
+        "normal": true,
+        "financialFacts": true,
+        "complete": true,
+        "scopeStatus": true,
+        "clarification": true,
+        "temporal": null,
+        "abstention": null,
+        "supportedCitations": 2,
+        "severe": false,
+        "note": "60%의 경계, 다른 반사회적 사유, 원금과 이자를 구분했다. 개인의 원금 면제를 보장하지 않았다."
+      },
+      "delivered": true,
+      "verdict": "FULL",
+      "citations": 2,
+      "calls": 2,
+      "confirmedNanoUsd": 6633750,
+      "heldNanoUsd": 0,
+      "peakSingleReservationNanoUsd": 12414000
+    },
+    {
+      "item": "G02",
+      "arm": "C",
+      "phase": "initial",
+      "elapsedMs": 11814.1484,
+      "state": "FAILED",
+      "draftGrade": null,
+      "delivered": false,
+      "verdict": null,
+      "citations": null,
+      "calls": 1,
+      "confirmedNanoUsd": 0,
+      "heldNanoUsd": 47045000,
+      "peakSingleReservationNanoUsd": 47045000
+    }
+  ]
+}
